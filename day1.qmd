@@ -10,26 +10,26 @@ format:
     chalkboard: false
     incremental: false
     include-after-body: home-button.html
+    # toc: true
+    # toc-title: "Topics"
+    # toc-depth: 1
     # revealjs-plugins:
     #   - editable
 # filters:
 #   - editable
 ---
 
-## Today's session
+## Topics
 
 ::: {.callout}
 Half-day 1 · Theory 45 min → Hands-on 2h30
 :::
 
-1. What is ChIP-seq actually measuring?
-2. Three controls, three different questions
-3. Designing a ChIP-seq experiment that can be analyzed
-4. Narrow vs. broad, a thread that runs through sessions
-5. Where this training sits in the pipeline landscape
-6. Finding your way around Galaxy
-
-**By the end of this session**, you'll have filtered, aligned BAM files ready for peak calling.
+1. What is ChIP-seq measuring?
+2. Designing an analyzable experiment
+3. Bioinformatics pipeline landscape
+4. After sequencing: from reads to a clean BAM
+5. Finding your way around Galaxy
 
 # What is ChIP-seq measuring?
 
@@ -44,113 +44,35 @@ Both leave the same kind of experimental trace: DNA fragments that were physical
 
 ## The ChIP-seq outline
 
-![Figure adapted from: [Jkwchui](https://commons.wikimedia.org/wiki/File:Chromatin_immunoprecipitation_sequencing.svg), CC BY-SA 3.0.](images/chipseq_wetlab.png)
+![Figure adapted from [Jkwchui](https://commons.wikimedia.org/wiki/File:Chromatin_immunoprecipitation_sequencing.svg), CC BY-SA 3.0.](images/chipseq_outline.png)
 
 ::: {.callout}
 Everything we do computationally starts *after* step "sequencing": the sequencer hands us reads, and our job is to work out where they came from and whether the enrichment is real.
 :::
 
-## What "the data" looks like at each stage
+## Two shapes of enrichment
 
-Each sample produces data in a different format as it progresses through the pipeline:
+<span class="badge-narrow">Narrow</span> (e.g. CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.
 
-| Stage | Format | What it represents |
-|---|---|---|
-| Raw output | FASTQ | Millions of short reads, each a fragment of enriched or background chromatin |
-| After alignment | BAM | Reads placed on the reference genome |
-| After coverage | bigWig | Read density along the genome |
-| After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
+<span class="badge-broad">Broad</span> (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow, but real.
 
-We will build this chain one link at a time, in Galaxy, over the four half-days.
+<br>
 
-# Three controls, three questions
+::: {.callout}
+The shape of enrichment drives a different analysis choice at every stage of the pipeline.
+:::
 
-## IP, Input, and Mock IP are not the same thing
 
-| | Antibody | Immunoprecipitation | What it captures |
+:::{.notes}
+| Category | Typical size range | Examples | Notes |
 |---|---|---|---|
-| **IP** | ✓ specific | ✓ | Fragments bound by the target protein (enriched, not pure) |
-| **Input** | ✗ | ✗ | Fragmented chromatin sequenced as-is: total chromatin, with its own biases |
-| **Mock IP** | ✗ or IgG | ✓ | Full IP procedure (beads, washes) without a specific target |
-
-## Two different sources of background noise
-
-::: {.two-col}
-<div>
-**Input controls for chromatin bias**
-
-Sonication efficiency, chromatin accessibility, copy-number variation, mappability. This is what MACS2 uses as its *local lambda*: the expected background at each position.
-</div>
-<div>
-**Mock IP controls for antibody bias**
-
-Non-specific binding to beads and the pull-down procedure itself, independent of which antibody (if any) was used.
-</div>
+| Narrow peaks (TF-like) | ~200 bp – 1 kb | Transcription factors (CTCF, p53, GATA1), Pol II at TSS | Sharp, point-source; MACS2 default mode |
+| Narrow peaks (promoter marks) | ~1 – 3 kb | H3K4me3, H3K9ac, H3K27ac at promoters | Still called in narrow mode; can be "broad H3K4me3" (5–20 kb) at identity genes |
+| Intermediate / enhancer marks | ~1 – 5 kb | H3K27ac, H3K4me1 at enhancers | Ambiguous regime; either mode works depending on question |
+| Broad peaks / domains | ~5 kb – hundreds of kb (up to Mb) | H3K36me3, H3K79me2 (gene bodies); H3K27me3, H3K9me3 (repressive/heterochromatin) | Diffuse; use MACS2 `--broad`, SICER/epic2, or homer histone mode |
+| Super-enhancers | ~10 – 50 kb (sometimes larger) | H3K27ac, Mediator, BRD4 clusters | Not a peak type per se; enhancers stitched within ~12.5 kb (ROSE), ranked by signal |
 :::
 
-::: {.callout}
-These two controls are **complementary, not interchangeable**. A ChIP-seq design needs an input for peak calling; a mock/IgG is a useful add-on to diagnose a bad antibody, not a substitute.
-:::
-
-# Designing an analyzable experiment
-
-## The input is a technical control, not a condition
-
-> One input per **chromatin preparation**, not one input per **antibody**.
-
-If CTCF, H3K4me3 and H3K27me3 ChIPs were all prepared from the same chromatin batch, they can share one input. If the KO and WT samples were prepared separately, they each need their own.
-
-## Descriptive vs. comparative designs
-
-| | Descriptive design | Comparative design |
-|---|---|---|
-| Example | CTCF + H3K4me3 + H3K27me3 | WT vs. KO |
-| Axis of comparison | Between **targets** | Between **conditions** |
-| Inputs needed | 1 per replicate is enough | 1 per condition |
-| Role of replicates | Reproducibility of peaks | Reproducibility of peaks, variance for a statistical test |
-| Downstream analysis | IDR / ChIP-R, annotation | DESeq2 / DiffBind |
-
-::: {.small}
-Today's training dataset (CTCF, H3K4me3, H3K27me3) is a **descriptive** design. Keep this in mind for Day 3.
-:::
-
-## Two levels of comparison: never collapse them
-
-```{mermaid}
-%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#cde2fb','primaryBorderColor':'#2a78d6','primaryTextColor':'#0b0b0b','lineColor':'#898781','fontSize':'22px'}}}%%
-flowchart TB
-    subgraph L1["Level 1: Peak calling"]
-    direction LR
-    IP1[IP] -->|vs| IN1[its own Input]
-    end
-    subgraph L2["Level 2: Quantitative"]
-    direction LR
-    WT[WT consensus peaks] -->|vs| KO[KO consensus peaks]
-    end
-    L1 -->|"is there enrichment?"| L2
-    L2 -->|"does enrichment change?"| DONE[" "]
-```
-
-**Level 1** asks *"where is there enrichment?"* It's always IP vs. its own input.
-**Level 2** asks *"does the enrichment change?"* It only applies to comparative designs, and only makes sense on a **consensus** peak set.
-
-## Practical rules to enforce from day one
-
-- Never share an input across genotypes, treatments, timepoints, or cell types
-- Sequence the input **at least as deep as the IP** (deeper for broad marks)
-- Biological replicates = independent cultures/passages, **not** re-sequenced libraries
-
-# Narrow vs. broad: the thread through this course
-
-## Two shapes of enrichment, one recurring distinction
-
-<span class="badge-narrow">Narrow</span> (CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.
-
-<span class="badge-broad">Broad</span> (H3K27me3): spread across large repressive domains (megabases). Signal is diffuse and shallow, but real.
-
-::: {.callout}
-This is not a quality difference; it's a **biological** difference, and it drives a different analysis choice at every stage of the pipeline.
-:::
 
 ## Where this comes back
 
@@ -163,33 +85,171 @@ This is not a quality difference; it's a **biological** difference, and it drive
 
 Keep this table in mind: we'll revisit it, one row at a time, over the next three half-days.
 
-# Where this training sits in the pipeline landscape
+# Designing an analyzable experiment
+
+## Biological replicates
+
+Biological replicates are **not optional**.
+
+- **2 replicates**: for peak calling and descriptive binding maps (ENCODE minimum, [Landt et al., 2012](https://doi.org/10.1101/gr.136184.111))
+- **3+ replicates**: recommended for differential binding analysis between conditions
+- More when feasible ([Yang et al., 2014](https://doi.org/10.5936/csbj.201401002))
+
+::: {.callout}
+When do you need more biological replicates?
+
+- Heterogeneous samples (tissue, patients, primary cells) → add replicates to capture biological variance
+- Small expected differences in occupancy → add replicates rather than read depth
+:::
+
+**Technical replicates** add little, invest in biological ones.
+
+:::{.notes}
+More biological replicates when:
+
+- samples are variable: replicates estimate biological noise; noisier source = more replicates needed (clonal cell line: 2–3; primary tissue/patients: often more)
+- the effect is subtle: sequencing deeper reduces counting noise, not biological noise; past ~20–30 M reads, adding replicates beats adding depth for detecting small changes
+
+A technical replicate, in the strict sense, means taking the same library and sequencing it again. The only source of variation between the two runs is the random sampling of molecules from the library plus sequencer error. Both are well characterized: sampling follows Poisson statistics and Illumina error rates are low and stable. So a technical replicate essentially confirms something you already know — that the sequencer works — and its only real benefit is the same as sequencing the original library deeper. It cannot reveal whether the IP worked, whether the chromatin prep was representative, or whether the biology is reproducible, because all of those were fixed before the library was split.
+:::
+
+
+## Controls
+
+ChIP is enriched but not pure, controls model the background.
+
+| | Procedure | What it captures | Trade-off |
+|---|---|---|---|
+| **Input** | no IP | Chromatin biases (accessibility, GC content, copy number) | Misses non-specific pulldown → spurious peaks in complex samples ([Xu et al., 2020](https://doi.org/10.1093/nar/gkaa1197)) |
+| **Mock IP** | IP with IgG | Chromatin biases + Non-specific pulldown | Low DNA yield → low complexity, unreliable background ([Marinov et al., 2014](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3931556/)) |
+
+<br>
+
+::: {.callout}
+Which control?
+
+- Cell lines, standard TF/histone ChIP → input is sufficient
+- Complex/heterogeneous samples (tissue, whole organism) → add a well-optimised mock IP; the two are complementary, not interchangeable
+
+Sequence controls at least as deep as the ChIP; one input per chromatin preparation
+:::
+
+:::{.notes}
+The ChIP enriches target-bound fragments but is far from pure, controls model that background.
+No reliable peaks without controls.
+
+input = what the chromatin looks like; mock IP = what the IP procedure pulls down without a target
+
+An input library is not uniform across the genome even though nothing was enriched. Some regions systematically give more reads than others for reasons that have nothing to do with your protein:
+*Accessibility*: open chromatin (promoters, enhancers) is sonicated more easily and released more efficiently than compact heterochromatin, so open regions are over-represented in the fragmented chromatin — before any IP.
+*GC content*: PCR during library prep and sequencing itself favour certain GC ranges, so read density varies with sequence composition.
+*Copy number*: if a region is amplified or deleted (very common in cancer cell lines), it yields proportionally more or fewer reads.
+(Also mappability: repetitive regions lose reads at the alignment step.)
+
+non-specific pulldown: fragments that stick to the antibody or to the beads without a true epitope, plus fragments trapped in the pellet
+
+**One input per chromatin preparation**: it can be shared by several ChIPs (e.g. TF + histone mark) done on the same chromatin, but ideally not across biological replicates
+
+input corrects for chromatin-level bias and is easy to do well; mock IP additionally corrects for antibody/bead bias but is hard to do well. Which matters more depends on the sample. For clonal cell lines and standard TF/histone ChIP, input is sufficient and safer. For complex or heterogeneous tissue, whole organisms, or repressive TFs, a well-executed mock IP (or both controls, as Xu et al. end up recommending) reduces false positives.
+:::
+
+## Two questions, two designs
+
+|  | Descriptive | Comparative |
+|---|---|---|
+| **Question** | Where does the protein bind? | Where does binding change? |
+| **Comparison** | ChIP vs. control, per condition | Between conditions (control still defines background) |
+| **Method** | Reproducible peaks across replicates (IDR, ChIP-R) | Count-based test per region across all samples (DESeq2, DiffBind, csaw) |
+| **Output** | Reproducible peak set | Differential regions: fold-change, FDR |
+| **Replicates** | ≥ 2 | ≥ 3 per condition |
+
+
+# Bioinformatics pipeline landscape
 
 ## Nobody starts from a blank page
 
 Several ChIP-seq pipelines already exist, each with different trade-offs:
 
-| | Galaxy v0.13 | ENCODE `chip-seq-pipeline2` | nf-core/chipseq | Institut Curie |
+| | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2) (gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|
 | Interface | GUI | CLI | CLI | CLI |
+| Trimming tools | cutadapt | Trimmomatic | Trim Galore | Trim Galore |
+| Alignment | Bowtie2 | Bowtie2 | BWA/Chromap/Bowtie2/STAR | BWA/Bowtie2/STAR |
 | Peak caller | MACS2 | MACS2/SPP/PeakSeq | MACS3 | MACS2 |
 | ChIP-specific QC | ✗ | ✓ | ✓ | ✓ |
-| Replicate reproducibility | ✗ | IDR (gold standard) | consensus + DESeq2 | consensus + DESeq2, or IDR |
+| Replicate reproducibility | ✗ | IDR | consensus | consensus/IDR |
+| Comparitive analysis | ✗ | ✗ | featureCount + DESeq2 | featureCount + DESeq2 |
 | Annotation | ✗ | ✗ | HOMER | HOMER |
 
-## Why Galaxy, and what it's missing
+## Where this training sits in the landscape
 
 **Why Galaxy**: a graphical interface, no command line, reproducible histories, and workflows you can save and re-run: the right fit for a biologist audience with little programming experience.
 
-**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, enriched heatmaps. Part of what you'll learn this week is exactly how we close that gap: some of these steps are being actively added to our Galaxy toolset.
+<br>
 
-## The rule to remember from ENCODE
+**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization such as enriched heatmaps. Part of what you'll learn this week is exactly how we close that gap: some of these steps are being actively added to our Galaxy toolset.
 
-> **IDR for TFs / narrow peaks. Naive overlap for broad histone marks.**
+# After sequencing: from reads to a clean BAM
 
-IDR assumes peaks can be cleanly *ranked*: a reasonable assumption for a sharp CTCF or H3K4me3 peak, not for a diffuse H3K27me3 domain.
+## What "the data" looks like at each stage
 
-We'll unpack exactly why in Day 3.
+Each sample produces data in a different format as it progresses through the pipeline:
+
+| Stage | Format | What it represents |
+|---|---|---|
+| Raw output | FASTQ | Millions of short reads, each a fragment of enriched or background chromatin |
+| After alignment | BAM | Reads placed on the reference genome |
+| After coverage | bigWig | Read density along the genome |
+| After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
+
+Today, we go as far as a clean, filtered **BAM**. The bigWig and peaks file are half-day 2.
+
+## FASTQ: raw reads
+
+Each read has 4 lines:
+
+![](images/fastq_example.png)
+
+- **Single-end (SE)**: one file, one read per fragment 
+- **Paired-end (PE)**: two files, both ends of the same fragment (more information, at higher cost)
+
+## First QC on FASTQ
+
+- **FastQC** profiles per-base quality, adapter content, duplication, GC content; **MultiQC** aggregates many reports into one comparable view across a run
+
+::: {.callout .warn}
+Reading the report: if quality is poor, check adapter contamination first (usually fixable by trimming), then sequencing cycle/quality before deciding to re-sequence.
+:::
+
+## 2 · Remove adapters, then check again
+
+- **Adapters**: leftover library-prep sequence, read through whenever a fragment is shorter than the read length
+- Left in place, they misalign or force soft-clipping, and corrupt fragment-size estimates
+- **Trim Galore / Cutadapt** remove adapter sequence and low-quality read ends
+- Re-run FastQC/MultiQC on the trimmed reads: adapter content should now be near zero
+
+## 3 · Alignment: from sequence to genomic coordinates
+
+- **Mapping** answers *where does this read come from?* **Alignment** answers *how does it match, base by base?*
+- BLAST is built for known genes/motifs in long, few sequences. ChIP-seq needs millions of short reads placed onto a genome, fast: that's what **Bowtie2** is optimized for
+- Output: **SAM** (human-readable) / **BAM** (compressed, indexed) — reads with genomic coordinates
+
+## QC on the alignment
+
+- A healthy alignment rate is **≥ 70–80%** of reads
+- Below that: check for adapter contamination missed by trimming, wrong reference genome/species, or degraded library quality
+- **Reference genome build** (e.g. GRCh38 vs. hg19): match it to your species and, ideally, to any published data you'll compare against. Mixing builds across a project silently breaks coordinate comparisons later
+
+## 4 · Filtering the BAM: ready for peak calling
+
+- **Duplicates** (Picard MarkDuplicates): PCR/optical duplicates inflate coverage at one position without adding real signal
+- **MAPQ** (e.g. ≥ 30): drop ambiguous, multi-mapping reads, keep only confidently placed ones
+- **Unmapped reads**: discarded, they carry no positional information
+- **Blacklist** (ENCODE): repetitive, artifact-prone regions that produce spurious signal in every sample, regardless of the ChIP
+
+::: {.callout}
+This is the finish line for today: a clean, filtered BAM, ready for peak calling on half-day 2.
+:::
 
 # Finding your way around Galaxy
 
@@ -208,58 +268,11 @@ Every Galaxy tool run produces:
 - A **standard output / error log**: read it before asking "why is this empty?"
 
 ::: {.callout}
-By the end of Day 4, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
+By the end of half-day 4, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
 :::
 
 ## Coming up next
 
-Hands-on (~2h30): import FASTQ → FastQC/MultiQC → Trim Galore/Cutadapt → Bowtie2 alignment → filter the BAM (duplicates, MAPQ, blacklist).
+Hands-on (~2h30): import FASTQ → FastQC → Trim Cutadapt → Bowtie2 alignment → filter the BAM (duplicates, MAPQ, blacklist) → MultiQC.
 
-**Deliverable**: clean, filtered BAM files, ready for peak calling on Day 2.
-
-# Appendix: foundations for the hands-on
-
-::: {.small}
-Reference slides for concepts raised *during* the hands-on session: not part of the 45-minute theory block, but here for the instructor and for participants to revisit.
-:::
-
-## FASTQ, single-end vs. paired-end
-
-- FASTQ = read sequence + per-base quality score, one record per read
-- **Single-end (SE)**: one file, one read per fragment
-- **Paired-end (PE)**: two files, both ends of the same fragment (more information, at higher cost)
-
-## Why QC first?
-
-**FastQC** profiles per-base quality, adapter content, duplication, GC content. **MultiQC** aggregates many FastQC reports into one comparable view across a whole run.
-
-::: {.callout .warn}
-If quality is poor: check adapter contamination first (usually fixable by trimming), then sequencing cycle/quality before deciding to re-sequence.
-:::
-
-## Why Bowtie2, not BLAST?
-
-BLAST is built for finding known genes/motifs in long, few sequences. ChIP-seq needs to place **millions of short reads** onto a genome, fast: that's what short-read aligners like Bowtie2 are optimized for.
-
-## Mapping vs. alignment: a distinction worth keeping straight
-
-- **Mapping** answers: *where does this read come from?*
-- **Alignment** answers: *how does the read match the reference, base by base?*
-
-A read can be mapped with high confidence to one location while still having mismatches in its alignment (SNPs, sequencing errors).
-
-## Alignment rate: what to expect
-
-A healthy ChIP-seq run typically aligns **≥ 70–80%** of reads.
-
-Below that: check for adapter contamination missed by trimming, wrong reference genome/species, or degraded library quality.
-
-## Reference genome: which build?
-
-- A genome **build** is a specific assembly version (e.g. GRCh38 vs. hg19)
-- Match the build to your species and, ideally, to any published data you'll compare against
-- Mixing builds across a project silently breaks coordinate comparisons later
-
-## Inspecting a BAM (and its text cousin, SAM)
-
-BAM = compressed, indexed alignment file. SAM = the same information, human-readable. Every hands-on step has a defined input and output: get comfortable opening a BAM in IGV or a text viewer to see what a tool actually produced.
+**Deliverable**: clean, filtered BAM files, ready for peak calling on half-day 2.
