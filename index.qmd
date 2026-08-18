@@ -1,0 +1,67 @@
+---
+pagetitle: "ChIP-seq Bioinformatics Training"
+---
+
+::: {.hero}
+# ChIP-seq Data Analysis in Galaxy
+<p class="lead">A hands-on training for biologists in the analysis of transcription factors &amp; histone marks</p>
+:::
+
+- **Audience**: biologists with little or no programming experience.
+- **Format**: 4 half-days (~3h30–4h each), all analysis performed in **Galaxy**.
+- **Dataset**: [GTN *"Formation of the Super-Structures on the Inactive X"*](https://training.galaxyproject.org/archive/2019-02-07/topics/chip-seq/tutorials/formation_of_super-structures_on_xi/tutorial.html): CTCF (TF), H3K4me3 (narrow histone mark), H3K27me3 (broad histone mark), 2 replicates each + inputs, down-sampled.
+
+By the end of the training, participants will be able to:
+
+- Explain the biological principle of ChIP-seq and the requirements of a sound experimental design (role of the input, replicates, TF vs. histone marks).
+- Run a complete ChIP-seq analysis in Galaxy, from raw FASTQ to annotated peaks.
+- Assess ChIP-seq quality (sequencing QC + ChIP-specific QC) and interpret metrics **relative to the expected mark type**.
+- Handle replicates and produce a reproducible peak set (consensus / IDR / ChIP-R).
+- Visualize, annotate, and biologically interpret peaks.
+- Save and reuse their analysis as a Galaxy workflow.
+
+This site collects the **theory slides** for each half-day. Hands-on exercises are run live in Galaxy and are not part of these decks.
+
+<div class="day-grid">
+
+::: {.day-card}
+<div class="day-label">Half-day 1</div>
+
+### [Concepts, QC & Alignment](day1.html){.stretched-link}
+
+From immunoprecipitation to sequence: experimental design, input/IP/mock, narrow vs. broad, pipeline landscape, first steps in Galaxy.
+:::
+
+::: {.day-card}
+<div class="day-label">Half-day 2</div>
+
+### [ChIP QC & Peak Calling](day2.html){.stretched-link}
+
+Fingerprint, cross-correlation, FRiP, coverage normalization, and the MACS2 peak-calling model.
+:::
+
+::: {.day-card}
+<div class="day-label">Half-day 3</div>
+
+### [Reproducibility of Replicates](day3.html){.stretched-link}
+
+Why merging isn't enough: naive overlap, IDR, ChIP-R, and when each one applies.
+:::
+
+::: {.day-card}
+<div class="day-label">Half-day 4</div>
+
+### [Visualization & Workflow](day4.html){.stretched-link}
+
+From reproducible peaks to biological insight: heatmaps, annotation, and turning a history into a reusable Galaxy workflow.
+:::
+
+</div>
+
+::: {.note-box}
+**A thread running through all four half-days:** the contrast between **narrow** signals (transcription factors, H3K4me3) and **broad** domains (H3K27me3) resurfaces at every stage: QC, peak calling, reproducibility, and visualization, because the right method depends on which one you're looking at.
+:::
+
+## Open items before delivery
+
+A few decisions in the source planning notes are not yet settled and affect what these slides can promise as "available in Galaxy": FRiP and cross-correlation (phantompeakqualtools) tooling status, and the readiness of the ChIP-R / EnrichedHeatmap wrappers and the IDR workflow. See the speaker notes on the relevant slides (Day 2 and Day 3) for where this matters.

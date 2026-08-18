@@ -1,0 +1,171 @@
+/*-- scss:defaults --*/
+
+$body-bg: #fcfcfb;
+$body-color: #0b0b0b;
+$text-muted: #52514e;
+
+$link-color: #2a78d6;
+$selection-bg: #cde2fb;
+
+$presentation-heading-color: #0b0b0b;
+$presentation-heading-font-weight: 700;
+$presentation-h2-font-size: 1.5em;
+$presentation-font-size-root: 30px;
+
+$code-block-bg: #f4f3ef;
+$code-block-border-color: #e1e0d9;
+
+/*-- scss:rules --*/
+
+.reveal .slide-number {
+  color: #898781;
+}
+
+.reveal h2 {
+  border-bottom: 2px solid #e1e0d9;
+  padding-bottom: 0.2em;
+}
+
+.reveal .subtitle {
+  color: #52514e;
+}
+
+// Fixed categorical identity used everywhere: narrow = blue, broad = orange, control = gray
+.narrow { color: #2a78d6; font-weight: 600; }
+.broad  { color: #eb6834; font-weight: 600; }
+.control { color: #52514e; font-weight: 600; }
+
+.badge-narrow, .badge-broad, .badge-control {
+  display: inline-block;
+  padding: 0.08em 0.6em;
+  border-radius: 999px;
+  font-size: 0.65em;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.badge-narrow { background: #cde2fb; color: #184f95; }
+.badge-broad  { background: #fbdccb; color: #8a3a17; }
+.badge-control{ background: #e1e0d9; color: #383835; }
+
+.reveal .callout {
+  border-left: 4px solid #2a78d6;
+  background: #f4f8fd;
+  padding: 0.5em 0.9em;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.82em;
+  margin-top: 0.6em;
+}
+
+.reveal .callout.warn {
+  border-left-color: #eda100;
+  background: #fdf6e6;
+}
+
+.reveal .callout.pitfall {
+  border-left-color: #e34948;
+  background: #fdecec;
+}
+
+.reveal .open-question {
+  border-left: 4px dashed #898781;
+  background: #f2f2f0;
+  padding: 0.5em 0.9em;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.78em;
+  color: #52514e;
+  margin-top: 0.6em;
+}
+
+.reveal table {
+  font-size: 0.72em;
+}
+
+.reveal .r-fit-text {
+  font-size: 1.4em;
+}
+
+.reveal .center-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.reveal .two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2em;
+  align-items: start;
+}
+
+.reveal .small {
+  font-size: 0.72em;
+  color: #52514e;
+}
+
+.reveal .fil-rouge-tag {
+  position: absolute;
+  top: 0.6em;
+  right: 0.9em;
+  font-size: 0.42em;
+  background: #0b0b0b;
+  color: #fcfcfb;
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+// Persistent top-right logo and top-left home button. Both live outside
+// .reveal (injected via include-after-body), so they sit above reveal's own
+// scaled .slides container and stay pinned to the real viewport corners
+// instead of scaling with slides.
+.corner-logo {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 40;
+  display: block;
+  height: 33.6px;
+  width: auto;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .corner-logo {
+    height: 22px;
+  }
+}
+
+.home-button {
+  position: fixed;
+  top: 16px;
+  left: 20px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fcfcfb;
+  border: 1px solid #e1e0d9;
+  color: #52514e;
+  font-size: 14px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.home-button:hover {
+  color: #2a78d6;
+  border-color: #2a78d6;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .home-button {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+}

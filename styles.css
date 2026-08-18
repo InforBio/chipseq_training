@@ -1,0 +1,107 @@
+:root {
+  --series-narrow: #2a78d6;
+  --series-broad: #eb6834;
+  --ink-primary: #0b0b0b;
+  --ink-secondary: #52514e;
+  --ink-muted: #898781;
+  --surface: #fcfcfb;
+  --line: #e1e0d9;
+}
+
+body {
+  color: var(--ink-primary);
+  background-color: var(--surface);
+}
+
+.hero {
+  padding: 0.5rem 0 0 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2rem;
+}
+
+.hero h2 {
+  margin-top: 0;
+  margin-bottom: 0.25rem;
+}
+
+.hero .lead {
+  color: var(--ink-secondary);
+  font-size: 1.15rem;
+  margin-bottom: 0;
+}
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 2.5rem 0;
+}
+
+.day-card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1.25rem 1.4rem;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.day-card:hover {
+  box-shadow: 0 2px 10px rgba(11, 11, 11, 0.08);
+  border-color: var(--series-narrow);
+}
+
+.day-card .day-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--series-narrow);
+  font-weight: 600;
+}
+
+.day-card h3 {
+  margin: 0.3rem 0 0.5rem 0;
+}
+
+.day-card h3 a {
+  color: var(--ink-primary);
+  text-decoration: none;
+}
+
+.day-card h3 a:hover {
+  color: var(--series-narrow);
+}
+
+/* Stretch the title link's hit area to cover the whole card,
+   so the card is clickable without wrapping block content in <a>. */
+.day-card h3 a.stretched-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.day-card p {
+  color: var(--ink-secondary);
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+.badge-narrow, .badge-broad {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-narrow { background: #cde2fb; color: #184f95; }
+.badge-broad { background: #fbdccb; color: #8a3a17; }
+
+.note-box {
+  border-left: 3px solid var(--series-narrow);
+  background: #f4f8fd;
+  padding: 0.75rem 1rem;
+  border-radius: 0 6px 6px 0;
+  margin: 1.25rem 0;
+  font-size: 0.92rem;
+}

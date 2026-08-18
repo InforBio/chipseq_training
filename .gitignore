@@ -1,0 +1,6 @@
+.notes.md
+/_site
+/.quarto
+/_extensions
+/.quarto/
+.DS_Store

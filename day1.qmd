@@ -1,0 +1,265 @@
+---
+title: "Half-day 1: Concepts, Quality Control & Alignment"
+subtitle: "ChIP-seq Training · Theory"
+format:
+  revealjs:
+    theme: [default, theme.scss]
+    slide-number: c/t
+    transition: fade
+    footer: "ChIP-seq in Galaxy · Half-day 1"
+    chalkboard: false
+    incremental: false
+    include-after-body: home-button.html
+    # revealjs-plugins:
+    #   - editable
+# filters:
+#   - editable
+---
+
+## Today's session
+
+::: {.callout}
+Half-day 1 · Theory 45 min → Hands-on 2h30
+:::
+
+1. What is ChIP-seq actually measuring?
+2. Three controls, three different questions
+3. Designing a ChIP-seq experiment that can be analyzed
+4. Narrow vs. broad, a thread that runs through sessions
+5. Where this training sits in the pipeline landscape
+6. Finding your way around Galaxy
+
+**By the end of this session**, you'll have filtered, aligned BAM files ready for peak calling.
+
+# What is ChIP-seq measuring?
+
+## From a biological question to a sequencing file
+
+ChIP-seq answers one question: **where, genome-wide, does a protein of interest contact chromatin?**
+
+- A **transcription factor (TF)** (e.g. CTCF) binds short, specific DNA sequences
+- A **histone modification** (e.g. H3K4me3, H3K27me3) marks nucleosomes over a domain
+
+Both leave the same kind of experimental trace: DNA fragments that were physically close to the protein/mark get enriched, sequenced, and mapped back to the genome. Where reads pile up → a **peak**.
+
+## The ChIP-seq outline
+
+![Figure adapted from: [Jkwchui](https://commons.wikimedia.org/wiki/File:Chromatin_immunoprecipitation_sequencing.svg), CC BY-SA 3.0.](images/chipseq_wetlab.png)
+
+::: {.callout}
+Everything we do computationally starts *after* step "sequencing": the sequencer hands us reads, and our job is to work out where they came from and whether the enrichment is real.
+:::
+
+## What "the data" looks like at each stage
+
+Each sample produces data in a different format as it progresses through the pipeline:
+
+| Stage | Format | What it represents |
+|---|---|---|
+| Raw output | FASTQ | Millions of short reads, each a fragment of enriched or background chromatin |
+| After alignment | BAM | Reads placed on the reference genome |
+| After coverage | bigWig | Read density along the genome |
+| After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
+
+We will build this chain one link at a time, in Galaxy, over the four half-days.
+
+# Three controls, three questions
+
+## IP, Input, and Mock IP are not the same thing
+
+| | Antibody | Immunoprecipitation | What it captures |
+|---|---|---|---|
+| **IP** | ✓ specific | ✓ | Fragments bound by the target protein (enriched, not pure) |
+| **Input** | ✗ | ✗ | Fragmented chromatin sequenced as-is: total chromatin, with its own biases |
+| **Mock IP** | ✗ or IgG | ✓ | Full IP procedure (beads, washes) without a specific target |
+
+## Two different sources of background noise
+
+::: {.two-col}
+<div>
+**Input controls for chromatin bias**
+
+Sonication efficiency, chromatin accessibility, copy-number variation, mappability. This is what MACS2 uses as its *local lambda*: the expected background at each position.
+</div>
+<div>
+**Mock IP controls for antibody bias**
+
+Non-specific binding to beads and the pull-down procedure itself, independent of which antibody (if any) was used.
+</div>
+:::
+
+::: {.callout}
+These two controls are **complementary, not interchangeable**. A ChIP-seq design needs an input for peak calling; a mock/IgG is a useful add-on to diagnose a bad antibody, not a substitute.
+:::
+
+# Designing an analyzable experiment
+
+## The input is a technical control, not a condition
+
+> One input per **chromatin preparation**, not one input per **antibody**.
+
+If CTCF, H3K4me3 and H3K27me3 ChIPs were all prepared from the same chromatin batch, they can share one input. If the KO and WT samples were prepared separately, they each need their own.
+
+## Descriptive vs. comparative designs
+
+| | Descriptive design | Comparative design |
+|---|---|---|
+| Example | CTCF + H3K4me3 + H3K27me3 | WT vs. KO |
+| Axis of comparison | Between **targets** | Between **conditions** |
+| Inputs needed | 1 per replicate is enough | 1 per condition |
+| Role of replicates | Reproducibility of peaks | Reproducibility of peaks, variance for a statistical test |
+| Downstream analysis | IDR / ChIP-R, annotation | DESeq2 / DiffBind |
+
+::: {.small}
+Today's training dataset (CTCF, H3K4me3, H3K27me3) is a **descriptive** design. Keep this in mind for Day 3.
+:::
+
+## Two levels of comparison: never collapse them
+
+```{mermaid}
+%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#cde2fb','primaryBorderColor':'#2a78d6','primaryTextColor':'#0b0b0b','lineColor':'#898781','fontSize':'22px'}}}%%
+flowchart TB
+    subgraph L1["Level 1: Peak calling"]
+    direction LR
+    IP1[IP] -->|vs| IN1[its own Input]
+    end
+    subgraph L2["Level 2: Quantitative"]
+    direction LR
+    WT[WT consensus peaks] -->|vs| KO[KO consensus peaks]
+    end
+    L1 -->|"is there enrichment?"| L2
+    L2 -->|"does enrichment change?"| DONE[" "]
+```
+
+**Level 1** asks *"where is there enrichment?"* It's always IP vs. its own input.
+**Level 2** asks *"does the enrichment change?"* It only applies to comparative designs, and only makes sense on a **consensus** peak set.
+
+## Practical rules to enforce from day one
+
+- Never share an input across genotypes, treatments, timepoints, or cell types
+- Sequence the input **at least as deep as the IP** (deeper for broad marks)
+- Biological replicates = independent cultures/passages, **not** re-sequenced libraries
+
+# Narrow vs. broad: the thread through this course
+
+## Two shapes of enrichment, one recurring distinction
+
+<span class="badge-narrow">Narrow</span> (CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.
+
+<span class="badge-broad">Broad</span> (H3K27me3): spread across large repressive domains (megabases). Signal is diffuse and shallow, but real.
+
+::: {.callout}
+This is not a quality difference; it's a **biological** difference, and it drives a different analysis choice at every stage of the pipeline.
+:::
+
+## Where this comes back
+
+| Stage | <span class="narrow">Narrow</span> (CTCF, H3K4me3) | <span class="broad">Broad</span> (H3K27me3) | Covered |
+|---|---|---|---|
+| QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Half-day 2 |
+| Peak calling (MACS2) | Narrow mode, `--call-summits` | `--broad` mode | Half-day 2 |
+| Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | Half-day 3 |
+| Visualization | reference-point on the summit | scale-regions over the domain | Half-day 4 |
+
+Keep this table in mind: we'll revisit it, one row at a time, over the next three half-days.
+
+# Where this training sits in the pipeline landscape
+
+## Nobody starts from a blank page
+
+Several ChIP-seq pipelines already exist, each with different trade-offs:
+
+| | Galaxy v0.13 | ENCODE `chip-seq-pipeline2` | nf-core/chipseq | Institut Curie |
+|---|---|---|---|---|
+| Interface | GUI | CLI | CLI | CLI |
+| Peak caller | MACS2 | MACS2/SPP/PeakSeq | MACS3 | MACS2 |
+| ChIP-specific QC | ✗ | ✓ | ✓ | ✓ |
+| Replicate reproducibility | ✗ | IDR (gold standard) | consensus + DESeq2 | consensus + DESeq2, or IDR |
+| Annotation | ✗ | ✗ | HOMER | HOMER |
+
+## Why Galaxy, and what it's missing
+
+**Why Galaxy**: a graphical interface, no command line, reproducible histories, and workflows you can save and re-run: the right fit for a biologist audience with little programming experience.
+
+**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, enriched heatmaps. Part of what you'll learn this week is exactly how we close that gap: some of these steps are being actively added to our Galaxy toolset.
+
+## The rule to remember from ENCODE
+
+> **IDR for TFs / narrow peaks. Naive overlap for broad histone marks.**
+
+IDR assumes peaks can be cleanly *ranked*: a reasonable assumption for a sharp CTCF or H3K4me3 peak, not for a diffuse H3K27me3 domain.
+
+We'll unpack exactly why in Day 3.
+
+# Finding your way around Galaxy
+
+## The three objects you'll live in this week
+
+- **History**: your project's timeline (every input, every tool run, every output)
+- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig…)
+- **Collection**: a group of datasets handled together (e.g. all replicates of one mark), so one tool run processes them all at once
+
+## Running a tool, reading a log
+
+Every Galaxy tool run produces:
+
+- The **output dataset(s)**
+- A **job info** page: exact command line, versions, parameters (useful when something looks wrong)
+- A **standard output / error log**: read it before asking "why is this empty?"
+
+::: {.callout}
+By the end of Day 4, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
+:::
+
+## Coming up next
+
+Hands-on (~2h30): import FASTQ → FastQC/MultiQC → Trim Galore/Cutadapt → Bowtie2 alignment → filter the BAM (duplicates, MAPQ, blacklist).
+
+**Deliverable**: clean, filtered BAM files, ready for peak calling on Day 2.
+
+# Appendix: foundations for the hands-on
+
+::: {.small}
+Reference slides for concepts raised *during* the hands-on session: not part of the 45-minute theory block, but here for the instructor and for participants to revisit.
+:::
+
+## FASTQ, single-end vs. paired-end
+
+- FASTQ = read sequence + per-base quality score, one record per read
+- **Single-end (SE)**: one file, one read per fragment
+- **Paired-end (PE)**: two files, both ends of the same fragment (more information, at higher cost)
+
+## Why QC first?
+
+**FastQC** profiles per-base quality, adapter content, duplication, GC content. **MultiQC** aggregates many FastQC reports into one comparable view across a whole run.
+
+::: {.callout .warn}
+If quality is poor: check adapter contamination first (usually fixable by trimming), then sequencing cycle/quality before deciding to re-sequence.
+:::
+
+## Why Bowtie2, not BLAST?
+
+BLAST is built for finding known genes/motifs in long, few sequences. ChIP-seq needs to place **millions of short reads** onto a genome, fast: that's what short-read aligners like Bowtie2 are optimized for.
+
+## Mapping vs. alignment: a distinction worth keeping straight
+
+- **Mapping** answers: *where does this read come from?*
+- **Alignment** answers: *how does the read match the reference, base by base?*
+
+A read can be mapped with high confidence to one location while still having mismatches in its alignment (SNPs, sequencing errors).
+
+## Alignment rate: what to expect
+
+A healthy ChIP-seq run typically aligns **≥ 70–80%** of reads.
+
+Below that: check for adapter contamination missed by trimming, wrong reference genome/species, or degraded library quality.
+
+## Reference genome: which build?
+
+- A genome **build** is a specific assembly version (e.g. GRCh38 vs. hg19)
+- Match the build to your species and, ideally, to any published data you'll compare against
+- Mixing builds across a project silently breaks coordinate comparisons later
+
+## Inspecting a BAM (and its text cousin, SAM)
+
+BAM = compressed, indexed alignment file. SAM = the same information, human-readable. Every hands-on step has a defined input and output: get comfortable opening a BAM in IGV or a text viewer to see what a tool actually produced.

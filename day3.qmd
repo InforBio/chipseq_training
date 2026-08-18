@@ -1,0 +1,161 @@
+---
+title: "Half-day 3: Reproducibility of Replicates"
+subtitle: "ChIP-seq Training · Theory"
+format:
+  revealjs:
+    theme: [default, theme.scss]
+    slide-number: c/t
+    transition: fade
+    footer: "ChIP-seq in Galaxy · Half-day 3"
+    chalkboard: false
+    incremental: false
+    include-after-body: home-button.html
+    # revealjs-plugins:
+    #   - editable
+# filters:
+#   - editable
+---
+
+## Topics
+
+::: {.callout}
+Half-day 3 · Theory 45 min → Hands-on 2h30
+:::
+
+1. Why "just merge the peaks" isn't good enough
+2. Three approaches to reproducibility
+3. IDR, step by step
+4. ChIP-R, step by step
+5. Choosing between them, and where differential analysis actually fits
+
+**Last session** you got one peak set per replicate. **Now**: which of those peaks can you trust?
+
+# Why not just merge?
+
+## Merging ≠ testing reproducibility
+
+Two replicates of the same ChIP will never produce byte-identical peak lists. The real question isn't *"do the lists overlap at all?"*; it's:
+
+> **Is a given peak's signal statistically consistent across replicates, or could it be replicate-specific noise?**
+
+A plain union or intersection (`bedtools intersect`) answers a *geometric* question, not a *statistical* one.
+
+## Three approaches on the table
+
+| Approach | Tool | Statistical guarantee | Notes |
+|---|---|---|---|
+| Naive overlap | `bedtools intersect` / `multiinter` | None | Fast, simplest, no ranking involved |
+| **IDR** | `idr` (Kundaje/Boley) | ✓ (ENCODE standard) | Pairwise; gets heavy beyond 2 replicates; built for **narrow** peaks |
+| **ChIP-R** | `chipr` | ✓ (rank-product test) | Handles *n* replicates natively; narrow **or** broad |
+
+# IDR, step by step
+
+## A reformulated question
+
+Instead of *"is this peak significant?"*, IDR asks:
+
+> **Given a high score for a peak in one replicate, how likely is a low score for the same region in the other?**
+
+**Postulate**: real signal is highly consistent in rank across replicates; noise is not.
+
+## The mechanics
+
+1. Each replicate gives a **ranked peak list** (by p-value, signal…), **not pre-thresholded**. Use a **relaxed** calling threshold: the model needs to see noise to characterize it.
+2. Overlapping peaks between the two replicates are **paired**; their rank pair is recorded.
+3. A **copula mixture model** fits the bivariate rank distribution, separating two latent groups: **reproducible** (high rank predicts high rank) and **noise** (uncorrelated ranks).
+4. Output: a local **IDR value** per peak, read like an FDR. IDR = 0.05 → 5% chance of an irreproducible finding. Usual cutoff: 0.05.
+5. The **correspondence curve** shows exactly where, as you descend the ranked lists, consistency between replicates breaks down.
+
+## Two properties worth remembering
+
+- IDR is fundamentally **pairwise** (ENCODE extends it to >2 replicates via pseudo-replicates and self-consistency checks; heavier, still pairwise underneath)
+- IDR is built for **narrow** peaks: the ranking assumption breaks down for diffuse domains
+
+::: {.small}
+Reference: Li, Brown, Huang, Bickel, *Annals of Applied Statistics*, 2011.
+:::
+
+# ChIP-R, step by step
+
+## Same goal, different bet
+
+ChIP-R handles ***n* replicates natively** and refines peak **boundaries** rather than just filtering a list.
+
+## The mechanics
+
+1. Input: narrowPeak/broadPeak from each replicate, called at a **normal** threshold (not relaxed)
+2. **Fragmentation**: peak boundaries never match exactly across replicates. ChIP-R overlays every peak and cuts the union into fragments where the presence/absence pattern across replicates is constant.
+3. Within each replicate, peaks are ranked (`--rankmethod`: p-value, q-value, or signal value); each fragment inherits a rank per replicate.
+4. **Rank product**: multiply a fragment's ranks across replicates. Consistently top-ranked everywhere → tiny product → highly reproducible. Compared against the product expected under random ranks.
+5. Significant fragments are reassembled into peaks (minimum size `-s`), then tiered: `-a` alpha (default 0.05) → **Tier 1**; binomial threshold → **Tier 2**; union → **ALL**. `-m` sets the minimum number of replicates a region must appear in.
+
+::: {.small}
+Reference: ChIP-R, *Genomics*, 2021.
+:::
+
+## Side by side
+
+| | IDR | ChIP-R |
+|---|---|---|
+| Statistical base | Copula mixture on ranks (2 latent groups) | Rank-product across replicates |
+| Replicates | Pairwise | *n* natively (≥ 2) |
+| Peak calling upstream | **Relaxed threshold required** | Normal threshold |
+| Unit analyzed | Whole paired peaks | Fragments → tighter boundaries |
+| Mark type | <span class="narrow">Narrow</span> | <span class="narrow">Narrow</span> & <span class="broad">broad</span> |
+| Interpretation | "% irreproducible", FDR-like | Rank-product p-value, tiers |
+| Recognition | ENCODE standard, expected by reviewers | Published 2021, less established |
+
+**One-line summary**: IDR models *where consistency breaks down* along ranked lists; ChIP-R tests *whether each region ranks high consistently across all replicates*, at fragment resolution.
+
+## The classic pitfall
+
+::: {.callout .pitfall}
+**Don't** call peaks at q < 0.05 and then run IDR on that list. That deprives the model of the noise it needs to characterize the "unreproducible" cluster: the whole method depends on seeing the full spectrum. For ChIP-R, standard-threshold peaks are exactly what you want.
+:::
+
+::: {.notes}
+This is the single most common IDR mistake in practice: worth a slow, explicit callout before the hands-on demonstration.
+:::
+
+# When IDR doesn't apply
+
+## Narrow vs. broad: thread update
+
+| Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
+|---|---|---|---|
+| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ Day 2 |
+| MACS2 | Narrow mode | `--broad` mode | ✅ Day 2 |
+| Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | ✅ Day 3 |
+| Visualization | reference-point | scale-regions | Day 4 |
+
+For H3K27me3-like domains, reach for **naive overlap or ChIP-R**, not IDR.
+
+::: {.small}
+ENCODE's full procedure (true replicates + pseudo-replicates + self-consistency ratio + rescue ratio) is worth knowing about conceptually: we mention it, but don't run it today.
+:::
+
+## A parameter to watch
+
+`-m` (min. replicates a region must appear in) **cannot exceed the number of input files**: with the default of 2, that means both replicates.
+
+# Where does differential analysis fit?
+
+## Not run today: here's why
+
+Today's dataset (CTCF, H3K4me3, H3K27me3) is the **descriptive** design from Day 1: different targets, not different conditions. There is no WT-vs-KO axis to test.
+
+Differential analysis is the **Level 2 / quantitative comparison** from Day 1; it belongs to **comparative** designs:
+
+- Build a **consensus peak set** (e.g. via ChIP-R or IDR) across conditions
+- Count reads per peak per sample (`featureCounts`)
+- Test for change with **DESeq2** or **DiffBind**
+
+::: {.callout}
+Keep this distinct from today's work: reproducibility asks *"can I trust this peak?"*; differential analysis asks *"does this peak's signal change between conditions?"* That's a question this dataset isn't built to answer.
+:::
+
+## Coming up next
+
+Hands-on (~2h): naive `bedtools` consensus → IDR on a replicate pair (correspondence curve, relaxed-threshold trap demo) → ChIP-R on the same data → compare the three resulting peak sets and choose a final reproducible set.
+
+**Deliverable**: one consolidated, reproducible peak set: the one that feeds Day 4's visualization.

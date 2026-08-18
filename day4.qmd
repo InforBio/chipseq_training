@@ -1,0 +1,127 @@
+---
+title: "Half-day 4: Visualization, Annotation & a Reusable Workflow"
+subtitle: "ChIP-seq Training · Theory + Closing"
+format:
+  revealjs:
+    theme: [default, theme.scss]
+    slide-number: c/t
+    transition: fade
+    footer: "ChIP-seq in Galaxy · Half-day 4"
+    chalkboard: false
+    incremental: false
+    include-after-body: home-button.html
+    # revealjs-plugins:
+    #   - editable
+# filters:
+#   - editable
+---
+
+## Topics
+
+::: {.callout}
+Half-day 4 · Theory 45 min → Hands-on + closing 3h30 with 15 min break
+:::
+
+1. From a peak list to a biological story
+2. The pipeline that actually uses yesterday's reproducible peaks
+3. Narrow vs. broad: closing the loop
+4. Turning today's history into a reusable Galaxy workflow
+
+**Last session** you produced one consolidated, reproducible peak set. **Now**: turn it into figures, gene-level interpretation, and something you can re-run.
+
+# From peaks to biological insight
+
+## What do we actually want to show?
+
+| Question | Tool |
+|---|---|
+| What does signal look like around TSS / peak centers, on average? | `computeMatrix` + `plotHeatmap` / `plotProfile` |
+| What does one specific locus look like? | pyGenomeTracks (figures) / IGV, JBrowse (interactive) |
+| Where do peaks fall relative to genes? | ChIPseeker |
+| *(Optional)* Is there an enriched sequence motif? | MEME-ChIP |
+| *(Optional)* Are target genes enriched for a function? | GREAT / clusterProfiler / gProfiler |
+
+# The pipeline that uses yesterday's work
+
+## Why this branching matters
+
+It would be easy to run `computeMatrix` on each replicate's raw MACS2 peaks. That throws away everything Day 3 was about.
+
+```{mermaid}
+%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#cde2fb','primaryBorderColor':'#2a78d6','primaryTextColor':'#0b0b0b','lineColor':'#898781','fontSize':'20px'}}}%%
+flowchart LR
+    A["MACS2\n(per replicate)"] --> B["ChIP-R"]
+    B --> C["reproducible BED\n(Tier 1 / consensus)"]
+    C --> D["computeMatrix\n-R peaks -S bigWig"]
+    D --> E["plotHeatmap /\nplotProfile"]
+```
+
+::: {.callout}
+We visualize signal **on the reproducible peak set**, not on raw per-replicate peaks. This is the same discipline as Day 3: don't let noise back into the figure you're about to interpret.
+:::
+
+## Two ways to define the window
+
+- **reference-point**: centered on a fixed anchor (a peak summit, or a TSS from a GTF)
+- **scale-regions**: stretched/compressed to a fixed relative length, covering the **whole body** of a region
+
+Peak-summit reference-point works well for a sharp TF/H3K4me3 peak. A wide H3K27me3 domain is better represented with scale-regions over its body: a single anchor point discards most of what's biologically interesting about it.
+
+## Narrow vs. broad: the thread closes
+
+| Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
+|---|---|---|---|
+| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ Day 2 |
+| MACS2 | Narrow mode | `--broad` mode | ✅ Day 2 |
+| Reproducibility | IDR applicable | IDR **not** applicable | ✅ Day 3 |
+| Visualization | reference-point on the summit | scale-regions over the domain | ✅ Day 4 |
+
+Four days, one contrast, applied consistently at every step. That's the point of a "fil rouge": the *same* biological difference keeps producing a *different* methodological choice.
+
+## Annotating peaks with ChIPseeker
+
+- Genomic category breakdown: promoter / exon / intron / intergenic…
+- Nearest gene to each peak
+- Overlaps between conditions or marks: upset plots, Venn/pie diagrams
+
+*(Optional, time permitting)*: **MEME-ChIP** for motif discovery under narrow TF peaks; **GREAT / clusterProfiler / gProfiler** for functional (GO) enrichment of target genes.
+
+# Making it reusable
+
+## From a history to a Galaxy workflow
+
+Everything you've clicked through since Day 1 (QC, trimming, alignment, filtering, peak calling, ChIP-R, visualization) lives in your Galaxy **history**.
+
+Galaxy can convert that history into a **workflow**: a reusable, shareable pipeline definition you can re-run on a new sample with one click, and hand to a colleague.
+
+::: {.callout}
+This is today's real deliverable alongside the figures: not just *an* analysis, but *a rerunnable one*.
+:::
+
+## Hands-on ahead
+
+`computeMatrix` (ChIP-R peaks in `-R`) + `plotHeatmap`/`plotProfile`, compared against a TSS-anchored run → pyGenomeTracks figures → IGV/JBrowse navigation → ChIPseeker annotation → *(optional)* MEME-ChIP, functional enrichment → **extract history as a workflow**.
+
+**Deliverable**: full FASTQ-to-annotated-peaks analysis + a saved, reusable Galaxy workflow.
+
+# Closing: good practices & pitfalls
+
+## Five mistakes to avoid, recap
+
+| Pitfall | Why it bites |
+|---|---|
+| Wrong SE/PE mode in MACS2 | Fragment size model assumes the wrong read structure |
+| Forgetting the input | No local background → no valid statistical test |
+| Skipping blacklist filtering | Artifact-prone regions inflate peak counts |
+| Relaxed-threshold trap for IDR | Model can't characterize noise it never saw *(Day 3)* |
+| Non-strict narrowPeak for ChIP-R | ChIP-R expects **strict ENCODE narrowPeak/broadPeak**: not a plain BED or the `.xls` |
+
+## Where to get help afterwards
+
+- **GTN** (Galaxy Training Network): tutorials, including the dataset used this week
+- **Galaxy Help** (help.galaxyproject.org)
+- **France Bioinformatique** community
+
+::: {.callout}
+Thank you. Now go re-run the workflow you just built on your own data.
+:::

@@ -1,0 +1,41 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "ChIP-seq Training"
+  description: "Galaxy-based ChIP-seq training — transcription factors & histone marks"
+  # favicon: images/logoInforBio_fond_blanc.png
+
+  page-footer: 
+    right: "This page is built with [Quarto](https://quarto.org/){target='_blank'}"
+    left: "&copy; Code: MIT License | Content: CC BY-NC 4.0 [InforBio]"
+
+  navbar:
+    logo: images/logoInforBio_fond_blanc_small.png
+    left:
+      - href: index.qmd
+        text: Home
+      - href: day1.qmd
+        text: "Half-day 1"
+      - href: day2.qmd
+        text: "Half-day 2"
+      - href: day3.qmd
+        text: "Half-day 3"
+      - href: day4.qmd
+        text: "Half-day 4"
+    right:
+      - icon: github
+        href: https://inforbio.github.io/
+        text: InforBio
+        target: "_blank"
+
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: false
+    link-external-newwindow: true
+
+editor: source
