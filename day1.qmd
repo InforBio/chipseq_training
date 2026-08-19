@@ -52,9 +52,13 @@ Everything we do computationally starts *after* step "sequencing": the sequencer
 
 ## Two shapes of enrichment
 
-<span class="badge-narrow">Narrow</span> (e.g. CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.
+<br>
 
-<span class="badge-broad">Broad</span> (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow, but real.
+<span class="badge-narrow" style="font-size: 1em;">Narrow</span> (e.g. CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.
+
+<br>
+
+<span class="badge-broad" style="font-size: 1em;">Broad</span> (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow, but real.
 
 <br>
 
@@ -76,7 +80,7 @@ The shape of enrichment drives a different analysis choice at every stage of the
 
 ## Where this comes back
 
-| Stage | <span class="narrow">Narrow</span> (CTCF, H3K4me3) | <span class="broad">Broad</span> (H3K27me3) | Covered |
+| Stage | <span class="narrow">Narrow</span><br>(CTCF, H3K4me3) | <span class="broad">Broad</span><br>(H3K27me3) | Covered |
 |---|---|---|---|
 | QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Half-day 2 |
 | Peak calling (MACS2) | Narrow mode, `--call-summits` | `--broad` mode | Half-day 2 |
@@ -170,7 +174,7 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 
 Several ChIP-seq pipelines already exist, each with different trade-offs:
 
-| | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2) (gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
+| | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2)<br>(gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|
 | Interface | GUI | CLI | CLI | CLI |
 | Trimming tools | cutadapt | Trimmomatic | Trim Galore | Trim Galore |
@@ -183,11 +187,13 @@ Several ChIP-seq pipelines already exist, each with different trade-offs:
 
 ## Where this training sits in the landscape
 
+<br>
+
 **Why Galaxy**: a graphical interface, no command line, reproducible histories, and workflows you can save and re-run: the right fit for a biologist audience with little programming experience.
 
 <br>
 
-**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization such as enriched heatmaps. Part of what you'll learn this week is exactly how we close that gap: some of these steps are being actively added to our Galaxy toolset.
+**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization, etc. Part of what you'll learn this week is exactly how we close that gap: some of these steps are being actively added to our Galaxy toolset.
 
 # After sequencing: from reads to a clean BAM
 
@@ -213,12 +219,14 @@ Each read has 4 lines:
 - **Single-end (SE)**: one file, one read per fragment 
 - **Paired-end (PE)**: two files, both ends of the same fragment (more information, at higher cost)
 
-## First QC on FASTQ
+## FASTQ file quality
 
-- **FastQC** profiles per-base quality, adapter content, duplication, GC content; **MultiQC** aggregates many reports into one comparable view across a run
+**[FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)** checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).
 
-::: {.callout .warn}
-Reading the report: if quality is poor, check adapter contamination first (usually fixable by trimming), then sequencing cycle/quality before deciding to re-sequence.
+![Example report of bad data. (Source from [Babraham Bioinformatics](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))](images/fastqc_report.png)
+
+::: {.callout}
+Detail interpretation of FastQC reports is covered in the hands-on session.
 :::
 
 ## 2 · Remove adapters, then check again
@@ -250,6 +258,10 @@ Reading the report: if quality is poor, check adapter contamination first (usual
 ::: {.callout}
 This is the finish line for today: a clean, filtered BAM, ready for peak calling on half-day 2.
 :::
+
+
+**MultiQC** aggregates many reports into one comparable view across a run
+
 
 # Finding your way around Galaxy
 
