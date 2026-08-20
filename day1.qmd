@@ -312,17 +312,23 @@ blacklist: repetitive regions that produce false signal in every sample, regardl
 
 ## The three objects you'll live in this week
 
-- **History**: your project's timeline (every input, every tool run, every output)
-- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig…)
-- **Collection**: a group of datasets handled together (e.g. all replicates of one mark), so one tool run processes them all at once
+- **History**: your analyses' timeline (every input, every tool run, every output)
+- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig, etc.). Upload by drag-and-drop or via FTP
+- **Collection**: a group of datasets handled together (e.g. all FASTQ files of a project), so one tool run processes them all at once
 
 ## Running a tool, reading a log
 
+You can find available tools in the "Tools" Panel.
 Every Galaxy tool run produces:
 
 - The **output dataset(s)**
 - A **job info** page: exact command line, versions, parameters (useful when something looks wrong)
 - A **standard output / error log**: read it before asking "why is this empty?"
+
+## Building a workflow
+
+- Match each step's expected input/output so the workflow chains cleanly
+- Decide what stays editable per run (e.g. genome build, MAPQ threshold) vs. what's fixed
 
 ::: {.callout}
 By the end of half-day 4, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
@@ -330,6 +336,8 @@ By the end of half-day 4, your full history (FASTQ to annotated peaks) becomes a
 
 ## Coming up next
 
-Hands-on (~2h30): import FASTQ → FastQC → Trim Cutadapt → Bowtie2 alignment → filter the BAM (duplicates, MAPQ, blacklist) → MultiQC.
+**Hands-on (~2h30)**: 
 
-**Deliverable**: clean, filtered BAM files, ready for peak calling on half-day 2.
+Import FASTQ → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → Align reads (Bowtie2) → Mark duplicates (MarkDuplicates) → filter the BAM (Samtools) → MultiQC.
+
+**Deliverable**: clean, filtered BAM files, ready for half-day 2.
