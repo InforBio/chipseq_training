@@ -195,11 +195,11 @@ Several ChIP-seq pipelines already exist, each with different trade-offs:
 
 **What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization, etc. Part of what you'll learn this week is exactly how we close that gap: some of these steps are being actively added to our Galaxy toolset.
 
-# After sequencing: from reads to peaks
+# After sequencing: from reads to a clean BAM
 
 ## What "the data" looks like at each stage
 
-Each sample produces data in a different format as it progresses through the pipeline:
+Each sample produces data in a different format as it progresses through the four half-days:
 
 | Stage | Format | What it represents |
 |---|---|---|
@@ -208,9 +208,15 @@ Each sample produces data in a different format as it progresses through the pip
 | After coverage | bigWig | Read density along the genome |
 | After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
 
+::: {.callout}
 Today, we go as far as a clean **BAM** ready for peak calling, with following steps:
 
-Raw reads QC → Trim adapters → QC raw reads again → Alignment → Mark duplicates
+QC Raw reads → Trim adapters → Align the reads → Mark duplicates → Filter the BAM
+:::
+
+::: {.notes}
+here's the full data journey across all four days
+:::
 
 ## FASTQ: raw reads
 
@@ -221,7 +227,7 @@ Each read has 4 lines:
 - **Single-end (SE)**: one file, one read per fragment 
 - **Paired-end (PE)**: two files (R1, R2), the two ends of the same fragment, read toward each other.
 
-## FASTQ file quality
+## Control FASTQ quality
 
 **[FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)** checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).
 
@@ -236,9 +242,9 @@ Detail interpretation of FastQC reports is covered in the hands-on session.
 ![Paired-end sequencing fragment.](images/seq_fragment.png){width="50%" .nostretch}
 
 - **Adapters**, ligated in library prep, let fragments bind the flow cell
-- Same known sequence across the whole library
-- Read into whenever a fragment is **shorter than the read length**
-- Left in: misalignment, soft-clipping, corrupted insert-size estimates
+  - Same known sequence across the whole library
+  - Read into whenever a fragment is **shorter than the read length**
+- Left in: unmapped, misaligned, insert size distorted
 - **[Cutadapt](https://cutadapt.readthedocs.io/en/stable/)** removes it
 
 
@@ -247,35 +253,60 @@ Re-run FastQC on the trimmed reads: adapter content should now be near zero.
 :::
 
 ::: {.notes}
-Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes misalignment, forces soft-clipping, and corrupts insert-size estimates.
+Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes unmapping reads, misalignment, and corrupts insert-size estimates.
 :::
 
-## Alignment: from sequence to genomic coordinates
+## Align the reads
 
-- **Mapping** answers *where does this read come from?* **Alignment** answers *how does it match, base by base?*
-- BLAST is built for known genes/motifs in long, few sequences. ChIP-seq needs millions of short reads placed onto a genome, fast: that's what **Bowtie2** is optimized for
-- Output: **SAM** (human-readable) / **BAM** (compressed, indexed) — reads with genomic coordinates
+[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) matches each read to a known *reference genome*, fast enough for millions of short reads.
 
-## QC on the alignment
-
-- A healthy alignment rate is **≥ 70–80%** of reads
-- Below that: check for adapter contamination missed by trimming, wrong reference genome/species, or degraded library quality
-- **Reference genome build** (e.g. GRCh38 vs. hg19): match it to your species and, ideally, to any published data you'll compare against. Mixing builds across a project silently breaks coordinate comparisons later
-
-## 4 · Filtering the BAM: ready for peak calling
-
-- **Duplicates** (Picard MarkDuplicates): PCR/optical duplicates inflate coverage at one position without adding real signal
-- **MAPQ** (e.g. ≥ 30): drop ambiguous, multi-mapping reads, keep only confidently placed ones
-- **Unmapped reads**: discarded, they carry no positional information
-- **Blacklist** (ENCODE): repetitive, artifact-prone regions that produce spurious signal in every sample, regardless of the ChIP
+- **Reference genome build** (e.g. mm10 vs. mm9): match it to your species and to any published data you'll compare against
+- Output: **SAM** (human-readable) / **BAM** (compressed, indexed)
+- **Alignment rate** (in the log file): healthy is **≥ 70–80%**; lower suggests missed adapter contamination, wrong genome/species, or degraded library
 
 ::: {.callout}
-This is the finish line for today: a clean, filtered BAM, ready for peak calling on half-day 2.
+Use [Samtools](http://www.htslib.org) to sort BAM coordinates for later use.
 :::
 
+::: {.notes}
+BLAST is used for a small number of short sequences to find where they come from, not built for NGS-scale data.
+:::
 
-**MultiQC** aggregates many reports into one comparable view across a run
+## Mark duplicates
 
+[Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) **flags** reads mapping to the same position and strand, which are likely copies of one original fragment.
+
+So we can:
+
+- estimate **library complexity** first (PCR vs. optical duplicates): does more depth buy new fragments, or just more copies?
+- then **filter them out** for everything downstream: coverage tracks, ChIP-specific QC, peak calling, etc.
+
+::: {.callout}
+For peak calling alone, MACS2 handles duplicates itself (`--keep-dup 1` by default). But coverage tracks, counts and QC read the BAM directly, so mark & filter anyway.
+:::
+
+## Filter the BAM
+
+Use [Samtools](http://www.htslib.org) to filter out following reads:
+
+- **MAPQ** (e.g. ≥ 30): unmapped, ambiguous, multi-mapping reads
+- **Duplicates**: PCR/optical copies that inflate coverage without adding signal
+- **Blacklist**: reads in regions known to give false signal ([BED files](https://mitra.stanford.edu/kundaje/akundaje/release/blacklists/))
+
+
+::: {.callout}
+This is the finish line for today: a clean, filtered BAM, ready for ChIP-specific QC and peak calling on half-day 2.
+:::
+
+<br>
+
+If you want to have an aggregated quality summary report across steps/samples, you can use the **[MultiQC](https://seqera.io/multiqc/)** tool.
+
+::: {.notes}
+keep only confidently placed ones
+PCR/optical duplicates inflate coverage at one position without adding real signal
+blacklist: repetitive regions that produce false signal in every sample, regardless of the ChIP; available for human/mouse/D. melanogaster/C. elegans, may not exist for other species
+:::
 
 # Finding your way around Galaxy
 
