@@ -22,115 +22,106 @@ format:
 Session 2 · Theory 45 min → Hands-on 3h30 with 15 min break
 :::
 
-1. Why FastQC isn't enough for ChIP
-2. Three complementary ChIP-specific QC metrics
-3. Reading `plotFingerprint`: the three canonical profiles
-4. From reads to coverage: normalization and bigWig
-5. Peak calling with MACS2: the model behind the button
+1. Why sequencing-level QC isn't enough?
+2. Common ChIP-specific QC metrics
+3. From reads to coverage: normalization and bigWig
+4. Peak calling with MACS2: the model behind the button
 
 **Last session** you produced filtered BAMs. **Now** you'll ask: did the ChIP actually work, and where are the peaks?
 
-# Why generic QC isn't enough
+# Why sequencing-level QC isn't enough?
 
-## FastQC tells you about the reads. Not about the ChIP.
+## Two waves of QC answer different questions.
 
-FastQC/MultiQC (Day 1) answer: *were the reads good quality, well-trimmed, well-aligned?*
+- Sequencing-level QC (session 1)
 
-They cannot answer the question that actually matters for ChIP-seq:
+*Were the reads good quality, well-trimmed, well-aligned?*
 
-> **Did the antibody enrich for real binding, or are we mostly looking at background chromatin?**
+- ChIP-specific QC 
 
-That requires metrics that compare **IP against input**, and **replicate against replicate**.
+*Did the ChIP actually enrich?*
 
-# Three complementary ChIP-specific metrics
+::: {.callout}
+A perfectly sequenced library from a failed IP can passes every sequencing-level check.
+:::
+
+That requires metrics that compare **ChIP against control**, and **replicate against replicate**.
+
+::: {.notes}
+seq QC: the same regardless of the assay.
+:::
+
+# Common ChIP-specific metrics
 
 ## One question each
 
-| Question | Tool | When |
+| Question | Metric / approach | Tool |
 |---|---|---|
-| Do replicates resemble each other? | `multiBamSummary` + `plotCorrelation` / `plotPCA` | Before peak calling |
-| Did the IP enrich over background? | `plotFingerprint` | Before peak calling |
-| How reproducible is the fragment signal? | Cross-correlation (NSC/RSC) | Before peak calling |
-| What fraction of reads land in called peaks? | FRiP | **After** peak calling |
+| Did each IP concentrate reads over background? | Fingerprint | `plotFingerprint` |
+| Do replicates agree — and separate from control? | Genome-wide correlation, PCA | `multiBamSummary` + `plotCorrelation` / `plotPCA` |
+| What fraction of reads support the peaks? | FRiP | `plotEnrichment` |
 
-::: {.open-question}
-**Tooling note**: cross-correlation (phantompeakqualtools) and FRiP are the two metrics whose availability inside Galaxy is still being finalized for this training: confirm before the session and adjust the hands-on accordingly.
-:::
-
-## Replicate similarity, first
-
-`multiBamSummary` bins the genome and counts reads per bin, per BAM. `plotCorrelation` / `plotPCA` then show whether replicates of the same mark cluster together, and separate from other marks.
-
-This is your first, cheapest sanity check: run it **before** you trust anything downstream.
-
-# Reading `plotFingerprint`
-
-## The principle
-
-`plotFingerprint` samples the indexed BAMs, counts reads per genomic bin, **sorts** the bins by read count, and plots the **cumulative fraction of reads** against the **cumulative fraction of bins**.
-
-A perfectly uniform genome (no enrichment anywhere) would trace the diagonal.
-
-## Three canonical profiles
-
-<div style="text-align:center; margin: 0.6em 0;">
-<svg viewBox="0 0 460 300" width="92%" style="max-width: 620px;">
-  <!-- axes -->
-  <line x1="50" y1="260" x2="430" y2="260" stroke="#898781" stroke-width="1.5"/>
-  <line x1="50" y1="260" x2="50" y2="20" stroke="#898781" stroke-width="1.5"/>
-  <text x="240" y="288" text-anchor="middle" font-size="13" fill="#52514e">cumulative fraction of bins (sorted by coverage)</text>
-  <text x="20" y="140" text-anchor="middle" font-size="13" fill="#52514e" transform="rotate(-90 20 140)">cumulative fraction of reads</text>
-
-  <!-- diagonal: ideal input -->
-  <line x1="50" y1="260" x2="430" y2="20" stroke="#898781" stroke-dasharray="5,4" stroke-width="2"/>
-  <text x="360" y="55" font-size="12.5" fill="#52514e" font-weight="600">ideal input</text>
-
-  <!-- broad mark: gentle bow below diagonal -->
-  <path d="M 50,260 C 160,255 260,190 430,20" fill="none" stroke="#eb6834" stroke-width="3"/>
-  <text x="300" y="150" font-size="12.5" fill="#eb6834" font-weight="700">broad mark (H3K27me3)</text>
-
-  <!-- narrow mark: flat then steep -->
-  <path d="M 50,260 C 250,258 380,250 405,120 C 415,70 420,40 430,20" fill="none" stroke="#2a78d6" stroke-width="3"/>
-  <text x="150" y="245" font-size="12.5" fill="#2a78d6" font-weight="700">narrow mark (CTCF, H3K4me3)</text>
-</svg>
-</div>
-
-::: {.small}
-Schematic (not real data): shape only. Real curves from today's dataset are in the hands-on.
-:::
-
-## Reading each profile
-
-| Profile | Shape | Reading |
-|---|---|---|
-| **Ideal input** | Straight diagonal | Uniform coverage. Never fully reached in practice. |
-| <span class="narrow">**Narrow mark**</span> (H3K4me3, TF) | Long flat stretch, then a sharp rise near the top | Very localized, very strong enrichment. E.g.: 97% of bins account for only ~55% of reads: **3% of the genome holds most of the signal.** Exactly what you want from H3K4me3. |
-| <span class="broad">**Broad mark**</span> (H3K27me3) | IP and input curves stay close together | Weaker separation: **this does not mean the ChIP failed.** H3K27me3 spreads over wide domains, so signal is distributed, not concentrated. |
-
-## A third, often-missed reading
-
-Look at **where the curve starts to lift off the x-axis**: that tells you the fraction of the genome with **zero reads at all**.
+<br>
 
 ::: {.callout}
-"For factors that will enrich well-defined, rather narrow regions (e.g. transcription factors such as p300), the resulting plot can be used to assess the strength of a ChIP, but the broader the enrichments are to be expected, the less clear the plot will be." (deepTools documentation)
+- All tools are part of the [deepTools](https://deeptools.readthedocs.io/en/latest/index.html) suite.
+- We'll go back to FRiP after peak calling.
 :::
 
-## The central message
+## plotFingerprint
 
-::: {.callout .pitfall}
-**The fingerprint has no absolute "good/bad."** It reads **relative to the mark you expect.** Mistaking "flat curve" for "failed ChIP" is the single most common misreading: that's exactly why you'll get a dedicated exercise on it this afternoon.
+Does the ChIP concentrate reads over background?
+
+The principle:
+
+- Tile the genome into bins, count reads per bin
+- Sort bins low → high, plot the cumulative fraction of reads
+
+A perfectly uniform genome (no enrichment anywhere) would trace the diagonal. A real-life control comes close but never reaches it.
+
+<br>
+
+::: {.callout}
+You can plot both the ChIP and control on the same axes to see how well they separate.
 :::
 
 ::: {.notes}
-This afternoon's exercise: show CTCF / H3K4me3 / H3K27me3 fingerprints unlabeled, have participants predict which is which *before* peak calling, then reveal.
+are reads concentrated in few bins or spread across many?
+The tool works well on well-defined, narrow peaks (TFs, H3K4me3). For broader enrichment, the plot is less clear.
 :::
+
+## Reading "fingerprint" plots
+
+![Source from [deepTools plotFingerprint documentation](https://deeptools.readthedocs.io/en/3.0.0/content/tools/plotFingerprint.html#what-the-plots-tell-you).](images/QC_fingerprint.png)
+
+::: {.callout}
+- A long flat start = many empty bins → might be low sequencing depth or extremely concentrated enrichment.
+- Broad enrichment gives less distinct curve, it's not necessarily a failed ChIP.
+:::
+
+::: {.notes}
+For factors that will enrich well-defined, rather narrow regions (e.g. transcription factors such as p300), the resulting plot can be used to assess the strength of a ChIP, but the broader the enrichments are to be expected, the less clear the plot will be. (deepTools documentation)
+:::
+
+## Replicate correlation: do the samples agree?
+
+`multiBamSummary` bins the genome and counts reads per bin, per BAM. `plotCorrelation` / `plotPCA` then show whether replicates of the same mark cluster together, and separate from other marks.
+
+- Bin the genome, count reads per bin per sample → correlation matrix / PCA
+- **Prediction from the fingerprint:** a weakly enriched replicate
+  should drift toward the inputs — check it
+- **What fingerprint can't see:** two well-enriched replicates
+  can still disagree on *where* the signal is
+- Also catches: sample swaps, batch effects
+
+
 
 # From reads to coverage
 
-## Normalizing IP against input
+## Normalizing ChIP against input
 
 - `bamCoverage` → one bigWig per BAM: a normalized read-density track
-- `bamCompare` → IP **vs.** input as a single ratio track (typically log2), correcting for sequencing depth and local background in one step
+- `bamCompare` → ChIP **vs.** input as a single ratio track (typically log2), correcting for sequencing depth and local background in one step
 
 A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps on Day 4.
 
@@ -140,7 +131,7 @@ A bigWig is what you'll actually look at in a genome browser, and what feeds hea
 
 1. Estimate fragment size from read shift patterns
 2. Build a **local background model** (lambda) from the **input** (dynamic across the genome, so it absorbs sonication bias, accessibility, copy-number variation)
-3. Compare observed IP signal to that local background with a Poisson test
+3. Compare observed ChIP signal to that local background with a Poisson test
 4. Report regions passing a **p-value / q-value** cutoff (default q < 0.05) as peaks
 
 ::: {.callout}
@@ -163,6 +154,42 @@ This is exactly why the input matters so much: it isn't a formality, it's the de
 | MACS2 | Narrow mode | `--broad` mode | ✅ Day 2 |
 | Reproducibility | IDR applicable | IDR **not** applicable | Day 3 |
 | Visualization | reference-point | scale-regions | Day 4 |
+
+## From reads to coverage tracks
+
+- Pileup of extended fragments → binned coverage → **bigWig**
+- Normalize to compare tracks: CPM / RPGC ("1× coverage")
+- `bamCompare`: log2(IP / input) — enrichment as a signal track
+- **Look at your data in IGV before calling peaks:**
+  can you see the enrichment by eye?
+
+*(Hands-on: bamCoverage + bamCompare, load in IGV, find a known target locus)*
+
+
+# Peak calling with MACS2
+
+## The model behind the button
+
+- Fragments pile up around true binding sites
+- Local background estimated from the input (dynamic λ, Poisson test)
+- Output: peak coordinates + summit + significance (q-value)
+- PE mode: MACS2 uses actual fragments — no extension model needed
+- Key choices: narrow vs broad, with/without control, q-value cutoff
+
+*(1–2 slides: schematic of pileup → local lambda → called peak)*
+
+
+## Closing the loop: FRiP
+
+Before peak calling, we could only ask *"did the ChIP work?"* indirectly with the fingerprint and replicate correlation. 
+> FRiP answers it directly **with the peaks themselves.**
+
+- FRiP = fraction of (filtered) reads falling inside called peaks
+- ENCODE rule of thumb: > 1 % minimum; good TF ChIPs often 5–30 %
+- Low FRiP + many reads = mostly background
+- Interpret **together with** fingerprint and peak count
+
+**Next session:** are the peaks *reproducible*? (IDR) And do they *differ* between conditions?
 
 ## Coming up next
 
