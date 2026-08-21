@@ -262,6 +262,8 @@ Adapters, ligated during library prep to let fragments bind the flow cell, share
 
 - **Reference genome build** (e.g. mm10 vs. mm9): match it to your species and to any published data you'll compare against
 - Output: **SAM** (human-readable) / **BAM** (compressed, indexed)
+  - keeps the FASTQ read ID
+  - adds alignment coordinates, mapping quality (MAPQ), flags, etc.
 - **Alignment rate** (in the log file): healthy is **≥ 70–80%**; lower suggests missed adapter contamination, wrong genome/species, or degraded library
 
 ::: {.callout}
@@ -274,7 +276,10 @@ BLAST is used for a small number of short sequences to find where they come from
 
 ## Mark duplicates
 
-[Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) **flags** reads mapping to the same position and strand, which are likely copies of one original fragment.
+Use [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) to **flag** duplicate reads in the BAM file:
+
+- Found by matching genomic position (chr, start, end) and strand
+- Origin distinguished by comparing physical position on the flow cell
 
 So we can:
 
@@ -283,6 +288,10 @@ So we can:
 
 ::: {.callout}
 For peak calling alone, MACS2 handles duplicates itself (`--keep-dup 1` by default). But coverage tracks, counts and QC read the BAM directly, so mark & filter anyway.
+:::
+
+::: {.notes}
+1st determine duplicates by genomic position (chr, start, end) and strand, then distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates.
 :::
 
 ## Filter the BAM
@@ -313,8 +322,12 @@ blacklist: repetitive regions that produce false signal in every sample, regardl
 ## The three objects you'll live in this week
 
 - **History**: your analyses' timeline (every input, every tool run, every output)
-- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig, etc.). Upload by drag-and-drop or via FTP
+- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig, etc.). Upload from local file or download from a URL.
 - **Collection**: a group of datasets handled together (e.g. all FASTQ files of a project), so one tool run processes them all at once
+
+::: {.callout}
+For a fuller self-paced walkthrough of the Galaxy interface, see the official tutorial: [A short introduction to Galaxy](https://galaxyproject.github.io/training-material/topics/introduction/tutorials/galaxy-intro-short/tutorial.html).
+:::
 
 ## Running a tool, reading a log
 
