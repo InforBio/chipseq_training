@@ -1,12 +1,12 @@
 ---
-title: "Half-day 4: Visualization, Annotation & a Reusable Workflow"
+title: "Session 4: Visualization, Annotation & a Reusable Workflow"
 subtitle: "ChIP-seq Training · Theory + Closing"
 format:
   revealjs:
     theme: [default, theme.scss]
     slide-number: c/t
     transition: fade
-    footer: "ChIP-seq in Galaxy · Half-day 4"
+    footer: "ChIP-seq in Galaxy · Session 4"
     chalkboard: false
     incremental: false
     include-after-body: home-button.html
@@ -19,7 +19,7 @@ format:
 ## Topics
 
 ::: {.callout}
-Half-day 4 · Theory 45 min → Hands-on + closing 3h30 with 15 min break
+Session 4 · Theory 45 min → Hands-on + closing 3h30 with 15 min break
 :::
 
 1. From a peak list to a biological story

@@ -1,12 +1,12 @@
 ---
-title: "Half-day 3: Reproducibility of Replicates"
+title: "Session 3: Reproducibility of Replicates"
 subtitle: "ChIP-seq Training · Theory"
 format:
   revealjs:
     theme: [default, theme.scss]
     slide-number: c/t
     transition: fade
-    footer: "ChIP-seq in Galaxy · Half-day 3"
+    footer: "ChIP-seq in Galaxy · Session 3"
     chalkboard: false
     incremental: false
     include-after-body: home-button.html
@@ -19,7 +19,7 @@ format:
 ## Topics
 
 ::: {.callout}
-Half-day 3 · Theory 45 min → Hands-on 2h30
+Session 3 · Theory 45 min → Hands-on 2h30
 :::
 
 1. Why "just merge the peaks" isn't good enough

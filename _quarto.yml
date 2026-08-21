@@ -16,14 +16,14 @@ website:
     left:
       - href: index.qmd
         text: Home
-      - href: day1.qmd
-        text: "Half-day 1"
-      - href: day2.qmd
-        text: "Half-day 2"
-      - href: day3.qmd
-        text: "Half-day 3"
-      - href: day4.qmd
-        text: "Half-day 4"
+      - href: session1.qmd
+        text: "Session 1"
+      - href: session2.qmd
+        text: "Session 2"
+      - href: session3.qmd
+        text: "Session 3"
+      - href: session4.qmd
+        text: "Session 4"
     right:
       - icon: github
         href: https://inforbio.github.io/

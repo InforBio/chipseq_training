@@ -1,12 +1,12 @@
 ---
-title: "Half-day 1: Concepts, Quality Control & Alignment"
+title: "Session 1: Concepts, Quality Control & Alignment"
 subtitle: "ChIP-seq Training · Theory"
 format:
   revealjs:
     theme: [default, theme.scss]
     slide-number: c/t
     transition: fade
-    footer: "ChIP-seq in Galaxy · Half-day 1"
+    footer: "ChIP-seq in Galaxy · Session 1"
     chalkboard: false
     incremental: false
     include-after-body: home-button.html
@@ -22,7 +22,7 @@ format:
 ## Topics
 
 ::: {.callout}
-Half-day 1 · Theory 45 min → Hands-on 2h30
+Session 1 · Theory 45 min → Hands-on 2h30
 :::
 
 1. What is ChIP-seq measuring?
@@ -82,12 +82,12 @@ The shape of enrichment drives a different analysis choice at every stage of the
 
 | Stage | <span class="narrow">Narrow</span><br>(CTCF, H3K4me3) | <span class="broad">Broad</span><br>(H3K27me3) | Covered |
 |---|---|---|---|
-| QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Half-day 2 |
-| Peak calling (MACS2) | Narrow mode, `--call-summits` | `--broad` mode | Half-day 2 |
-| Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | Half-day 3 |
-| Visualization | reference-point on the summit | scale-regions over the domain | Half-day 4 |
+| QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Session 2 |
+| Peak calling (MACS2) | Narrow mode, `--call-summits` | `--broad` mode | Session 2 |
+| Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | Session 3 |
+| Visualization | reference-point on the summit | scale-regions over the domain | Session 4 |
 
-Keep this table in mind: we'll revisit it, one row at a time, over the next three half-days.
+Keep this table in mind: we'll revisit it, one row at a time, over the next three sessions.
 
 # Designing an analyzable experiment
 
@@ -199,7 +199,7 @@ Several ChIP-seq pipelines already exist, each with different trade-offs:
 
 ## What "the data" looks like at each stage
 
-Each sample produces data in a different format as it progresses through the four half-days:
+Each sample produces data in a different format as it progresses through the four sessions:
 
 | Stage | Format | What it represents |
 |---|---|---|
@@ -304,7 +304,7 @@ Use [Samtools](http://www.htslib.org) to filter out following reads:
 
 
 ::: {.callout}
-This is the finish line for today: a clean, filtered BAM, ready for ChIP-specific QC and peak calling on half-day 2.
+This is the finish line for today: a clean, filtered BAM, ready for ChIP-specific QC and peak calling on session 2.
 :::
 
 <br>
@@ -344,7 +344,7 @@ Every Galaxy tool run produces:
 - Decide what stays editable per run (e.g. genome build, MAPQ threshold) vs. what's fixed
 
 ::: {.callout}
-By the end of half-day 4, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
+By the end of session 4, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
 :::
 
 ## Coming up next
@@ -353,4 +353,4 @@ By the end of half-day 4, your full history (FASTQ to annotated peaks) becomes a
 
 Import FASTQ → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → Align reads (Bowtie2) → Mark duplicates (MarkDuplicates) → filter the BAM (Samtools) → MultiQC.
 
-**Deliverable**: clean, filtered BAM files, ready for half-day 2.
+**Deliverable**: clean, filtered BAM files, ready for session 2.

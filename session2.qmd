@@ -1,12 +1,12 @@
 ---
-title: "Half-day 2: ChIP-Specific QC, Coverage & Peak Calling"
+title: "Session 2: ChIP-Specific QC, Coverage & Peak Calling"
 subtitle: "ChIP-seq Training · Theory"
 format:
   revealjs:
     theme: [default, theme.scss]
     slide-number: c/t
     transition: fade
-    footer: "ChIP-seq in Galaxy · Half-day 2"
+    footer: "ChIP-seq in Galaxy · Session 2"
     chalkboard: false
     incremental: false
     include-after-body: home-button.html
@@ -19,7 +19,7 @@ format:
 ## Topics
 
 ::: {.callout}
-Half-day 2 · Theory 45 min → Hands-on 3h30 with 15 min break
+Session 2 · Theory 45 min → Hands-on 3h30 with 15 min break
 :::
 
 1. Why FastQC isn't enough for ChIP
