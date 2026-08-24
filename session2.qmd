@@ -35,23 +35,23 @@ Session 2 · Theory 45 min → Hands-on 3h30 with 15 min break
 
 - Sequencing-level QC (session 1)
 
-*Were the reads good quality, well-trimmed, well-aligned?*
+> *Were the reads good quality, well-trimmed, well-aligned?*
 
 - ChIP-specific QC 
 
-*Did the ChIP actually enrich?*
+>*Did the ChIP actually enrich?*
 
 ::: {.callout}
 A perfectly sequenced library from a failed IP can passes every sequencing-level check.
 :::
 
-That requires metrics that compare **ChIP against control**, and **replicate against replicate**.
+This requires metrics that compare **ChIP against control**, and **replicate against replicate**.
 
 ::: {.notes}
 seq QC: the same regardless of the assay.
 :::
 
-# Common ChIP-specific metrics
+# Common ChIP-specific QC metrics
 
 ## One question each
 
@@ -181,15 +181,33 @@ This is exactly why the input matters so much: it isn't a formality, it's the de
 
 ## Closing the loop: FRiP
 
-Before peak calling, we could only ask *"did the ChIP work?"* indirectly with the fingerprint and replicate correlation. 
+Before peak calling, we could only ask *"did the ChIP work?"* indirectly (fingerprint and replicate correlation).
+
 > FRiP answers it directly **with the peaks themselves.**
 
-- FRiP = fraction of (filtered) reads falling inside called peaks
-- ENCODE rule of thumb: > 1 % minimum; good TF ChIPs often 5–30 %
-- Low FRiP + many reads = mostly background
-- Interpret **together with** fingerprint and peak count
+- FRiP = fraction of (filtered, deduplicated) reads falling inside called peaks
+- ENCODE historical rule of thumb: > 1 % ([Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)), now treated as a comparative metric rather than a hard cutoff
+- FRiP is only comparable between similar experiments & pipelines
+- Low FRiP + many reads = mostly background → **deeper sequencing won't rescue a failed IP**
+- High FRiP ≠ automatically good → check duplicates & blacklist filtering
 
+## Never FRiP alone
+
+A single FRiP value can hide different things:
+peaks in the wrong places, weak signal, small peak set.
+
+Interpret together with:
+
+- FRiP of the **control on the same peaks** 
+  → specificity: how much would land there *without specific enrichment*?
+- **Number of peaks & genome fraction covered** 
+  → is a low FRiP just a small peak set? (few-sites TFs can be < 1 % and fine)
+- The Fingerprint plot 
+  → does a caller-independent view agree?
+
+::: {.callout}
 **Next session:** are the peaks *reproducible*? (IDR) And do they *differ* between conditions?
+:::
 
 ## Coming up next
 
