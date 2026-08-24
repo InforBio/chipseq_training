@@ -156,27 +156,69 @@ It's normal for ChIP to be correlated with control, the question is relative: Ch
   → is the ChIP higher than the control, position by position?
 
 ::: {.callout}
-"Flat" is scale-dependent: judge at **known positive loci**,
+- "Flat" is scale-dependent: judge at **known positive loci**,
 on an **appropriate scale**, **against the control**.
+- You can also get an idea of the peak shape (narrow or broad).
 :::
 
 
 # Peak calling with MACS2
 
-## What the model is actually doing
+## MACS2: what you get, what you choose
 
-1. Estimate fragment size from read shift patterns
-2. Build a **local background model** (lambda) from the **control** (dynamic across the genome, so it absorbs sonication bias, accessibility, copy-number variation)
-3. Compare observed ChIP signal to that local background with a Poisson test
-4. Report regions passing a **p-value / q-value** cutoff (default q < 0.05) as peaks
+Peak calling takes aligned reads (BAM) as input, and outputs a list of
+enriched regions (peaks) in BED-like format (minimum chr/start/end).
+
+- Each row is a peak: coordinates + **summit** + significance (q-value)
+- Your choices:
+  - default (narrow) vs. `--broad`
+  - control: input / mock IP / **KO**, each defines a different null
+  - cutoff: q < 0.05 default
+  - use `-f BAMPE` explicitly for paired-end data
+  - `--gsize` (effective genome size): **default is human!** provide the right value for the genome-wide background estimation
 
 ::: {.callout}
-This is exactly why the control matters so much: it isn't a formality, it's the denominator of the statistical test.
+- No control? [MACS2](https://github.com/macs3-project/MACS) can still call peak but with weaker confidence
+- KO as control = *signal that depends on the protein* → the most stringent null
+:::
+
+## What the model is actually doing
+
+> A peak = a region with more reads than expected by chance.
+
+::: {.columns}
+
+::: {.column width="60%"}
+
+1. Fragment size estimation (d) from the ChIP → shift reads to the fragment center
+   *(SE only, PE uses real fragment size)*
+2. **Local background** λ estimation from the **control**
+   → absorbs the *shared background*
+3. Test each candidate region: observed ChIP signal ≫ local λ → small p-value
+4. Multiple testing correction (**FDR**): p → **q-value**; cutoff (q < 0.05) → peaks
+
+::: {.callout}
+The control is the **denominator of the statistical test** 
+:::
+:::
+
+::: {.column width="40%"}
+
+![Peak model built by MACS. (Source from [Feng et al., 2012](https://doi.org/10.1038/nprot.2012.101))](images/macs2_model.jpg)
+
+:::
+
+:::
+
+::: {.notes}
+λ_local = max(λ_BG, λ_1kb, λ_5kb, λ_10kb) around each candidate —
+"dynamic" means MACS2 takes the most conservative local estimate,
+which is what makes it robust to local biases.
 :::
 
 ## Narrow mode vs. broad mode
 
-| | Narrow mode | `--broad` mode |
+| | <span class="narrow">narrow</span> mode (default) | <span class="broad">\-\-broad</span> mode |
 |---|---|---|
 | Use for | CTCF, H3K4me3 | H3K27me3 |
 | Output | `narrowPeak` (+ optional summits with `--call-summits`) | `broadPeak`: adjacent enriched regions merged into domains |
@@ -186,26 +228,10 @@ This is exactly why the control matters so much: it isn't a formality, it's the 
 
 | Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
 |---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ Day 2 |
-| MACS2 | Narrow mode | `--broad` mode | ✅ Day 2 |
-| Reproducibility | IDR applicable | IDR **not** applicable | Day 3 |
-| Visualization | reference-point | scale-regions | Day 4 |
-
-
-
-
-# Peak calling with MACS2
-
-## The model behind the button
-
-- Fragments pile up around true binding sites
-- Local background estimated from the input (dynamic λ, Poisson test)
-- Output: peak coordinates + summit + significance (q-value)
-- PE mode: MACS2 uses actual fragments — no extension model needed
-- Key choices: narrow vs broad, with/without control, q-value cutoff
-
-*(1–2 slides: schematic of pileup → local lambda → called peak)*
-
+| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ session 2 |
+| MACS2 | Narrow mode | `--broad` mode | ✅ session 2 |
+| Reproducibility | IDR applicable | IDR **not** applicable | session 3 |
+| Visualization | reference-point | scale-regions | session 4 |
 
 ## Closing the loop: FRiP
 
