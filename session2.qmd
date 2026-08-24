@@ -70,31 +70,37 @@ seq QC: the same regardless of the assay.
 
 ## plotFingerprint
 
-Does the ChIP concentrate reads over background?
+*Does the ChIP concentrate reads over background?*
+
+<br>
 
 The principle:
 
 - Tile the genome into bins, count reads per bin
 - Sort bins low → high, plot the cumulative fraction of reads
 
-A perfectly uniform genome (no enrichment anywhere) would trace the diagonal. A real-life control comes close but never reaches it.
-
-<br>
+A perfectly uniform genome (no enrichment anywhere) would trace the diagonal.
 
 ::: {.callout}
-You can plot both the ChIP and control on the same axes to see how well they separate.
+- Plot ChIP and control on the same axes: a weak ChIP hugs its control's curve.
+- A real-life control never reaches the diagonal either: accessibility & mappability
+  create **shared background** structure in every sample.
 :::
 
 ::: {.notes}
-are reads concentrated in few bins or spread across many?
-The tool works well on well-defined, narrow peaks (TFs, H3K4me3). For broader enrichment, the plot is less clear.
+A weak ChIP hugs its control's curve.
+Are reads concentrated in few bins or spread across many?
+Works best for well-defined, narrow enrichment (TFs, H3K4me3); broader marks give less distinct curves.
+For a number instead of a curve: `--outQualityMetrics`, and `--JSDsample <input.bam>`
+gives the Jensen–Shannon distance of each ChIP to the input.
 :::
 
 ## Reading "fingerprint" plots
 
-![Source from [deepTools plotFingerprint documentation](https://deeptools.readthedocs.io/en/3.0.0/content/tools/plotFingerprint.html#what-the-plots-tell-you).](images/QC_fingerprint.png)
+![Source from [deepTools plotFingerprint](https://deeptools.readthedocs.io/en/3.0.0/content/tools/plotFingerprint.html#what-the-plots-tell-you) documentation.](images/QC_fingerprint.png)
 
 ::: {.callout}
+- The further a curve bows away from the diagonal, the more reads sit in few bins → enrichment.
 - A long flat start = many empty bins → might be low sequencing depth or extremely concentrated enrichment.
 - Broad enrichment gives less distinct curve, it's not necessarily a failed ChIP.
 :::
@@ -105,37 +111,67 @@ For factors that will enrich well-defined, rather narrow regions (e.g. transcrip
 
 ## Replicate correlation: do the samples agree?
 
-`multiBamSummary` bins the genome and counts reads per bin, per BAM. `plotCorrelation` / `plotPCA` then show whether replicates of the same mark cluster together, and separate from other marks.
+**What fingerprint can't see:** two well-enriched replicates can still disagree on *where* the signal is,
+and it won't catch sample swaps, batch effects.
 
-- Bin the genome, count reads per bin per sample → correlation matrix / PCA
-- **Prediction from the fingerprint:** a weakly enriched replicate
-  should drift toward the inputs — check it
-- **What fingerprint can't see:** two well-enriched replicates
-  can still disagree on *where* the signal is
-- Also catches: sample swaps, batch effects
+::: {.smaller}
+- [`multiBamSummary`](https://deeptools.readthedocs.io/en/develop/content/tools/multiBamSummary.html) bins the genome and counts reads per bin, per BAM. 
+- [`plotCorrelation`](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) / [`plotPCA`](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) then show whether replicates of the same mark cluster together, and separate from other marks.
+:::
 
+::: {.callout}
+- Default bin size is 10 kb, but you can go finer for more discriminating power (at the cost of more noise).
+- Use Spearman correlation: Pearson is sensitive to outliers (e.g. a few very high coverage bins, the shared background again).
+:::
 
+## Reading the correlation results
+
+![Examples from [deepTools plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) and [plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) documentation.](images/QC_correlation.png)
+
+::: {.callout}
+It's normal for ChIP to be correlated with control, the question is relative: ChIP-ChIP ≫ ChIP-control?
+:::
 
 # From reads to coverage
 
-## Normalizing ChIP against input
+## Building a coverage track
 
-- `bamCoverage` → one bigWig per BAM: a normalized read-density track
-- `bamCompare` → ChIP **vs.** input as a single ratio track (typically log2), correcting for sequencing depth and local background in one step
+- Extend reads to **fragments** → pileup → binned coverage → **bigWig**
+- Raw counts aren't comparable between samples: different depths → normalize
 
-A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps on Day 4.
+![Source from [deepTools bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html#bamcoverage) documentation.](images/norm_IGVsnapshot_indFiles.png)
+
+::: {.callout}
+- Use bare flag `--extendReads` for PE data
+- Default = no normalization! Use CPM (count per million) or RPGC ("1× coverage", needs `--effectiveGenomeSize`) for ChIP-seq data. **Normalization fixes only depth but not the IP efficiency.**
+- A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps on session 4.
+:::
+
+## ChIP vs. control by eye
+
+**Look before you call peaks.** If there's nothing to see, a peak caller will still return a list of noise:
+
+- Side-by-side tracks: ChIP and control, **same scale** → do you see enrichment?
+- `bamCompare`: log2(ChIP/control) in one track
+  → is the ChIP higher than the control, position by position?
+
+::: {.callout}
+"Flat" is scale-dependent: judge at **known positive loci**,
+on an **appropriate scale**, **against the control**.
+:::
+
 
 # Peak calling with MACS2
 
 ## What the model is actually doing
 
 1. Estimate fragment size from read shift patterns
-2. Build a **local background model** (lambda) from the **input** (dynamic across the genome, so it absorbs sonication bias, accessibility, copy-number variation)
+2. Build a **local background model** (lambda) from the **control** (dynamic across the genome, so it absorbs sonication bias, accessibility, copy-number variation)
 3. Compare observed ChIP signal to that local background with a Poisson test
 4. Report regions passing a **p-value / q-value** cutoff (default q < 0.05) as peaks
 
 ::: {.callout}
-This is exactly why the input matters so much: it isn't a formality, it's the denominator of the statistical test.
+This is exactly why the control matters so much: it isn't a formality, it's the denominator of the statistical test.
 :::
 
 ## Narrow mode vs. broad mode
@@ -155,15 +191,7 @@ This is exactly why the input matters so much: it isn't a formality, it's the de
 | Reproducibility | IDR applicable | IDR **not** applicable | Day 3 |
 | Visualization | reference-point | scale-regions | Day 4 |
 
-## From reads to coverage tracks
 
-- Pileup of extended fragments → binned coverage → **bigWig**
-- Normalize to compare tracks: CPM / RPGC ("1× coverage")
-- `bamCompare`: log2(IP / input) — enrichment as a signal track
-- **Look at your data in IGV before calling peaks:**
-  can you see the enrichment by eye?
-
-*(Hands-on: bamCoverage + bamCompare, load in IGV, find a known target locus)*
 
 
 # Peak calling with MACS2
@@ -199,7 +227,7 @@ peaks in the wrong places, weak signal, small peak set.
 Interpret together with:
 
 - FRiP of the **control on the same peaks** 
-  → specificity: how much would land there *without specific enrichment*?
+  → specificity: how much would land there *without specific enrichment*? (the genome-wide summary of the ratio track you browsed before peak calling.)
 - **Number of peaks & genome fraction covered** 
   → is a low FRiP just a small peak set? (few-sites TFs can be < 1 % and fine)
 - The Fingerprint plot 
