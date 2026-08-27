@@ -33,7 +33,7 @@ Session 2 · Theory 45 min → Hands-on 3h30 with 15 min break
 
 ## Two waves of QC answer different questions.
 
-- Sequencing-level QC (session 1)
+- Sequencing-level QC (Session 1)
 
 > *Were the reads good quality, well-trimmed, well-aligned?*
 
@@ -42,7 +42,7 @@ Session 2 · Theory 45 min → Hands-on 3h30 with 15 min break
 >*Did the ChIP actually enrich?*
 
 ::: {.callout}
-A perfectly sequenced library from a failed IP can passes every sequencing-level check.
+A perfectly sequenced library from a failed IP can pass every sequencing-level check.
 :::
 
 This requires metrics that compare **ChIP against control**, and **replicate against replicate**.
@@ -170,7 +170,7 @@ on an **appropriate scale**, **against the control**.
 - Output: BED format with each row a peak (coordinates + summit + significance)
 - Your choices:
   - default (narrow) vs. `--broad`
-  - control: input / mock IP / **KO**, each defines a different null
+  - control: input / mock IP / KO, each defines a different null
   - use `-f BAMPE` explicitly for paired-end data
   - `--gsize` (effective genome size): **default is human!** provide the right value for the genome-wide background estimation
 
@@ -199,20 +199,22 @@ on an **appropriate scale**, **against the control**.
 
 ## Narrow mode vs. broad mode
 
+Steps 1-3 are identical in both modes; they diverge at step 4. Both also always produce a `_peaks.xls` file with full peak info and run parameters.
+
 | | <span class="narrow">narrow</span> mode (default) | <span class="broad">\-\-broad</span> mode |
 |---|---|---|
 | Use for | CTCF, H3K4me3 | H3K27me3 |
-| Peak calling | steps 1–3 identical; step 4: cutoff (q or p), bridge gaps < read length, drop regions < d | steps 1–3 identical; step 4 applied twice on the same score track: (a) strict cutoff, gaps < read length → strong regions; (b) looser `--broad-cutoff`, gaps < 4d → domains; strong regions are then nested inside domains |
-| Output | `_peaks.xls`: all peak info + run parameters; `_peaks.narrowPeak` + `_summits.bed`; one summit per peak (`--call-summits` splits multi-summit peaks) | `_peaks.xls`: all peak info + run parameters; `_peaks.broadPeak`: domains; `_peaks.gappedPeak`: domains with their strong sub-regions; no summits |
+| Step 4 | Cutoff (q/p) → bridge gaps < read length → drop regions < d | Applied twice: strict cutoff → strong regions; loose `--broad-cutoff`, gaps < 4d → domains (strong regions nested inside) |
+| Peak files | `_peaks.narrowPeak` + `_summits.bed`: one summit/peak (`--call-summits` splits multi-summit peaks) | `_peaks.broadPeak` (domains) + `_peaks.gappedPeak` (domains with strong sub-regions); no summits |
 
 ## Narrow vs. broad: thread update
 
 | Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
 |---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ session 2 |
-| MACS2 | Narrow mode | `--broad` mode | ✅ session 2 |
-| Reproducibility | IDR applicable | IDR **not** applicable | session 3 |
-| Visualization | reference-point | scale-regions | session 4 |
+| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ Session 2 |
+| MACS2 | Narrow mode | `--broad` mode | ✅ Session 2 |
+| Reproducibility | IDR applicable | IDR **not** applicable | Session 3 |
+| Visualization | reference-point | scale-regions | Session 4 |
 
 ## Closing the loop: FRiP
 
@@ -246,10 +248,11 @@ Interpret together with:
 
 ## Coming up next
 
-Hands-on (~2h30): replicate correlation → fingerprint exercise → coverage tracks (`bamCoverage`/`bamCompare`) → MACS2 peak calling (narrow for CTCF/H3K4me3, broad for H3K27me3) → FRiP.
+**Hands-on (~3h30)**:
 
-**Deliverable**: one peak set per replicate + bigWig coverage tracks + QC report.
+- fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) → coverage tracks (`bamCoverage`/`bamCompare`) → peak calling (`MACS2`) → FRiP (`plotEnrichment`)
+- run `multiQC` on different steps
 
-::: {.notes}
-Correction vs. the original planning notes: peak **annotation** (ChIPseeker) is taught on Day 4, not here: don't promise it as today's deliverable.
-:::
+<br>
+
+**Deliverable**: one peak set per replicate + bigWig coverage tracks + ChIP-level QC figures + multiQC report.

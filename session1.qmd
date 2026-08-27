@@ -134,6 +134,8 @@ Which control?
 
 - Cell lines, standard TF/histone ChIP → input is sufficient
 - Complex/heterogeneous samples (tissue, whole organism) → add a well-optimised mock IP; the two are complementary, not interchangeable
+- Some studies use KO as a stringent control, capturing everything except true target-dependent signal; not yet standard practice
+
 
 Sequence controls at least as deep as the ChIP; one input per chromatin preparation
 :::
@@ -352,5 +354,7 @@ By the end of session 4, your full history (FASTQ to annotated peaks) becomes a 
 **Hands-on (~2h30)**: 
 
 Import FASTQ → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → Align reads (Bowtie2) → Mark duplicates (MarkDuplicates) → filter the BAM (Samtools) → MultiQC.
+
+<br>
 
 **Deliverable**: clean, filtered BAM files, ready for session 2.
