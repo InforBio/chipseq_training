@@ -153,7 +153,7 @@ It's normal for ChIP to be correlated with control, the question is relative: Ch
 
 - Side-by-side tracks: ChIP and control, **same scale** → do you see enrichment?
 - `bamCompare`: log2(ChIP/control) in one track
-  → is the ChIP higher than the control, position by position?
+  → fold enrichment over control, position by position
 
 ::: {.callout}
 - "Flat" is scale-dependent: judge at **known positive loci**,
@@ -166,63 +166,44 @@ on an **appropriate scale**, **against the control**.
 
 ## MACS2: what you get, what you choose
 
-Peak calling takes aligned reads (BAM) as input, and outputs a list of
-enriched regions (peaks) in BED-like format (minimum chr/start/end).
-
-- Each row is a peak: coordinates + **summit** + significance (q-value)
+- Input: BAM files (ChIP + control)
+- Output: BED format with each row a peak (coordinates + summit + significance)
 - Your choices:
   - default (narrow) vs. `--broad`
   - control: input / mock IP / **KO**, each defines a different null
-  - cutoff: q < 0.05 default
   - use `-f BAMPE` explicitly for paired-end data
   - `--gsize` (effective genome size): **default is human!** provide the right value for the genome-wide background estimation
 
 ::: {.callout}
-- No control? [MACS2](https://github.com/macs3-project/MACS) can still call peak but with weaker confidence
+- No control? MACS2 can still call peak but with weaker confidence
 - KO as control = *signal that depends on the protein* → the most stringent null
+- Check other options in the MACS2 [documentation](https://pypi.org/project/MACS2/). 
 :::
 
-## What the model is actually doing
+## What the model is actually doing (1)
 
-> A peak = a region with more reads than expected by chance.
+![](images/macs2_step1_pileup_with_d_estimation.png)
 
-::: {.columns}
+## What the model is actually doing (2)
 
-::: {.column width="60%"}
+![](images/macs2_step2_lambda_local.png)
 
-1. Fragment size estimation (d) from the ChIP → shift reads to the fragment center
-   *(SE only, PE uses real fragment size)*
-2. **Local background** λ estimation from the **control**
-   → absorbs the *shared background*
-3. Test each candidate region: observed ChIP signal ≫ local λ → small p-value
-4. Multiple testing correction (**FDR**): p → **q-value**; cutoff (q < 0.05) → peaks
+## What the model is actually doing (3)
 
-::: {.callout}
-The control is the **denominator of the statistical test** 
-:::
-:::
+![](images/macs2_step3_poisson_test.png)
 
-::: {.column width="40%"}
+## What the model is actually doing (4)
 
-![Peak model built by MACS. (Source from [Feng et al., 2012](https://doi.org/10.1038/nprot.2012.101))](images/macs2_model.jpg)
+![](images/macs2_step4_cutoff_merge_summit.png)
 
-:::
-
-:::
-
-::: {.notes}
-λ_local = max(λ_BG, λ_1kb, λ_5kb, λ_10kb) around each candidate —
-"dynamic" means MACS2 takes the most conservative local estimate,
-which is what makes it robust to local biases.
-:::
 
 ## Narrow mode vs. broad mode
 
 | | <span class="narrow">narrow</span> mode (default) | <span class="broad">\-\-broad</span> mode |
 |---|---|---|
 | Use for | CTCF, H3K4me3 | H3K27me3 |
-| Output | `narrowPeak` (+ optional summits with `--call-summits`) | `broadPeak`: adjacent enriched regions merged into domains |
-| Cutoff | q-value | separate, usually looser, broad-cutoff |
+| Peak calling | steps 1–3 identical; step 4: cutoff (q or p), bridge gaps < read length, drop regions < d | steps 1–3 identical; step 4 applied twice on the same score track: (a) strict cutoff, gaps < read length → strong regions; (b) looser `--broad-cutoff`, gaps < 4d → domains; strong regions are then nested inside domains |
+| Output | `_peaks.xls`: all peak info + run parameters; `_peaks.narrowPeak` + `_summits.bed`; one summit per peak (`--call-summits` splits multi-summit peaks) | `_peaks.xls`: all peak info + run parameters; `_peaks.broadPeak`: domains; `_peaks.gappedPeak`: domains with their strong sub-regions; no summits |
 
 ## Narrow vs. broad: thread update
 
