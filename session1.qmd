@@ -164,7 +164,7 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 |---|---|---|
 | **Question** | Where does the protein bind? | Where does binding change? |
 | **Comparison** | ChIP vs. control, per condition | Between conditions (control still defines background) |
-| **Method** | Peak calling per replicate → reproducible peaks across replicates (IDR, ChIP-R) | Peak calling per replicate → count-based test per region across all samples (DESeq2, DiffBind, csaw) |
+| **Method** | Peak calling per replicate → reproducible peaks across replicates (IDR, ChIP-R) | Peak calling per replicate → Consensus regions → count-based test per region across all samples (DESeq2, DiffBind) |
 | **Output** | Reproducible peak set | Differential regions: fold-change, FDR |
 | **Replicates** | ≥ 2 | ≥ 3 per condition |
 
@@ -352,7 +352,8 @@ By the end of session 4, your full history (FASTQ to annotated peaks) becomes a 
 
 **Hands-on (~2h30)**: 
 
-Import FASTQ → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → Align reads (Bowtie2) → Mark duplicates (MarkDuplicates) → filter the BAM (Samtools) → MultiQC.
+- Import FASTQ → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → Align reads (Bowtie2) → Mark duplicates (MarkDuplicates) → filter the BAM (Samtools) → MultiQC
+- Inspect the BAM in IGV
 
 <br>
 
