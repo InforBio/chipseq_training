@@ -43,9 +43,9 @@ Fingerprint, replicate correlation, FRiP, coverage normalization, and the MACS2 
 ::: {.day-card}
 <div class="day-label">Session 3</div>
 
-### [Reproducibility of Replicates](session3.html){.stretched-link}
+### [Reproducibility & Differential Analysis](session3.html){.stretched-link}
 
-Why merging isn't enough: naive overlap, IDR, ChIP-R, and when each one applies.
+Why merging isn't enough: naive overlap, IDR, ChIP-R; then differential binding with DiffBind/DESeq2 or the window-based csaw alternative.
 :::
 
 ::: {.day-card}
@@ -64,4 +64,4 @@ From reproducible peaks to biological insight: heatmaps, annotation, and turning
 
 ## Open items before delivery
 
-A few decisions in the source planning notes are not yet settled and affect what these slides can promise as "available in Galaxy": FRiP tooling status, and the readiness of the ChIP-R / EnrichedHeatmap wrappers and the IDR workflow. See the speaker notes on the relevant slides (Session 2 and Session 3) for where this matters. (Cross-correlation via phantompeakqualtools was dropped from Session 2: not available in our Galaxy instance.)
+A few decisions in the source planning notes are not yet settled and affect what these slides can promise as "available in Galaxy": FRiP tooling status, and the readiness of the ChIP-R / EnrichedHeatmap wrappers and the IDR workflow. See the speaker notes on the relevant slides (Session 2 and Session 3) for where this matters. (Cross-correlation via phantompeakqualtools was dropped from Session 2: not available in our Galaxy instance. DiffBind, introduced in Session 3 for differential analysis, is confirmed Toolshed-only, not in the default toolset: install it before promising it as a hands-on step.)
