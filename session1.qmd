@@ -83,7 +83,7 @@ The shape of enrichment drives a different analysis choice at every stage of the
 | Stage | <span class="narrow">Narrow</span><br>(CTCF, H3K4me3) | <span class="broad">Broad</span><br>(H3K27me3) | Covered |
 |---|---|---|---|
 | QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Session 2 |
-| Peak calling (MACS2) | Narrow mode, `--call-summits` | `--broad` mode | Session 2 |
+| Peak calling (MACS2) | by default | `--broad` mode | Session 2 |
 | Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | Session 3 |
 | Visualization | reference-point on the summit | scale-regions over the domain | Session 4 |
 
@@ -136,8 +136,7 @@ Which control?
 - Complex/heterogeneous samples (tissue, whole organism) → add a well-optimised mock IP; the two are complementary, not interchangeable
 - Some studies use KO as a stringent control, capturing everything except true target-dependent signal; not yet standard practice
 
-
-Sequence controls at least as deep as the ChIP; one input per chromatin preparation
+Sequence controls at least as deep as the ChIP; one control per chromatin preparation
 :::
 
 :::{.notes}
@@ -165,7 +164,7 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 |---|---|---|
 | **Question** | Where does the protein bind? | Where does binding change? |
 | **Comparison** | ChIP vs. control, per condition | Between conditions (control still defines background) |
-| **Method** | Reproducible peaks across replicates (IDR, ChIP-R) | Count-based test per region across all samples (DESeq2, DiffBind, csaw) |
+| **Method** | Peak calling per replicate → reproducible peaks across replicates (IDR, ChIP-R) | Peak calling per replicate → count-based test per region across all samples (DESeq2, DiffBind, csaw) |
 | **Output** | Reproducible peak set | Differential regions: fold-change, FDR |
 | **Replicates** | ≥ 2 | ≥ 3 per condition |
 
@@ -195,7 +194,7 @@ Several ChIP-seq pipelines already exist, each with different trade-offs:
 
 <br>
 
-**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization, etc. Part of what you'll learn this week is exactly how we close that gap: some of these steps are being actively added to our Galaxy toolset.
+**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization, etc. Part of what you'll learn this week is exactly how we close that gap.
 
 # After sequencing: from reads to a clean BAM
 
@@ -260,16 +259,16 @@ Adapters, ligated during library prep to let fragments bind the flow cell, share
 
 ## Align the reads
 
-[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) matches each read to a known *reference genome*, fast enough for millions of short reads.
+[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) aligns each read to a known *reference genome*, fast enough for millions of short reads.
 
 - **Reference genome build** (e.g. mm10 vs. mm9): match it to your species and to any published data you'll compare against
-- Output: **SAM** (human-readable) / **BAM** (compressed, indexed)
+- Output: **SAM** (human-readable) / **BAM** (compressed)
   - keeps the FASTQ read ID
   - adds alignment coordinates, mapping quality (MAPQ), flags, etc.
 - **Alignment rate** (in the log file): healthy is **≥ 70–80%**; lower suggests missed adapter contamination, wrong genome/species, or degraded library
 
 ::: {.callout}
-Use [Samtools](http://www.htslib.org) to sort BAM coordinates for later use.
+Use [Samtools](http://www.htslib.org) to sort BAM coordinates, then build an index file (`.bai`) for later use.
 :::
 
 ::: {.notes}
@@ -306,7 +305,7 @@ Use [Samtools](http://www.htslib.org) to filter out following reads:
 
 
 ::: {.callout}
-This is the finish line for today: a clean, filtered BAM, ready for ChIP-specific QC and peak calling on session 2.
+This is the finish line for this session's pipeline: a clean, filtered BAM, ready for ChIP-specific QC and peak calling on session 2.
 :::
 
 <br>

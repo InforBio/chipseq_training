@@ -58,7 +58,7 @@ seq QC: the same regardless of the assay.
 | Question | Metric / approach | Tool |
 |---|---|---|
 | Did each IP concentrate reads over background? | Fingerprint | `plotFingerprint` |
-| Do replicates agree — and separate from control? | Genome-wide correlation, PCA | `multiBamSummary` + `plotCorrelation` / `plotPCA` |
+| Do replicates agree and separate from control? | Genome-wide correlation, PCA | `multiBamSummary` + `plotCorrelation` / `plotPCA` |
 | What fraction of reads support the peaks? | FRiP | `plotEnrichment` |
 
 <br>
@@ -88,6 +88,8 @@ A perfectly uniform genome (no enrichment anywhere) would trace the diagonal.
 :::
 
 ::: {.notes}
+Bins aren't exhaustively tiled: plotFingerprint randomly samples a subset (`--numberOfSamples`, default 500,000) across the genome for speed. bin size is default 500 bp.
+
 A weak ChIP hugs its control's curve.
 Are reads concentrated in few bins or spread across many?
 Works best for well-defined, narrow enrichment (TFs, H3K4me3); broader marks give less distinct curves.
@@ -205,14 +207,18 @@ Steps 1-3 are identical in both modes; they diverge at step 4. Both also always 
 |---|---|---|
 | Use for | CTCF, H3K4me3 | H3K27me3 |
 | Step 4 | Cutoff (q/p) → bridge gaps < read length → drop regions < d | Applied twice: strict cutoff → strong regions; loose `--broad-cutoff`, gaps < 4d → domains (strong regions nested inside) |
-| Peak files | `_peaks.narrowPeak` + `_summits.bed`: one summit/peak (`--call-summits` splits multi-summit peaks) | `_peaks.broadPeak` (domains) + `_peaks.gappedPeak` (domains with strong sub-regions); no summits |
+| Peak files | `_peaks.narrowPeak` + `_summits.bed` | `_peaks.broadPeak` (domains) + `_peaks.gappedPeak` (domains with strong sub-regions); no summits |
+
+::: {.notes}
+`--call-summits` (off by default, narrow mode only) splits a peak into multiple sub-peaks if it has more than one local maximum, useful when nearby binding events get merged into one broad-looking region.
+:::
 
 ## Narrow vs. broad: thread update
 
 | Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
 |---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ Session 2 |
-| MACS2 | Narrow mode | `--broad` mode | ✅ Session 2 |
+| plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
+| MACS2 | by default | `--broad` mode | ✓ Session 2 |
 | Reproducibility | IDR applicable | IDR **not** applicable | Session 3 |
 | Visualization | reference-point | scale-regions | Session 4 |
 
@@ -243,7 +249,7 @@ Interpret together with:
   → does a caller-independent view agree?
 
 ::: {.callout}
-**Next session:** are the peaks *reproducible*? (IDR) And do they *differ* between conditions?
+**Next session:** are the peaks *reproducible* in the same condition? And do they *differ* between conditions?
 :::
 
 ## Coming up next
@@ -251,7 +257,7 @@ Interpret together with:
 **Hands-on (~3h30)**:
 
 - fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) → coverage tracks (`bamCoverage`/`bamCompare`) → peak calling (`MACS2`) → FRiP (`plotEnrichment`)
-- run `multiQC` on different steps
+- run `multiQC`, including MACS2 output
 
 <br>
 
