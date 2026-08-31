@@ -29,7 +29,7 @@ Session 3 · Theory 45 min → Hands-on 2h30
 2. Differential binding analysis (comparative design)
 
 
-# Descriptive design: is this peak real?
+# Reproducibility: is a peak real?
 
 ## Merging isn't reproducibility
 
@@ -42,14 +42,14 @@ Session 3 · Theory 45 min → Hands-on 2h30
 | **IDR** | `idr` | ✓ (rank-based test) | Pairwise; built for **narrow** peaks; ENCODE standard |
 | **ChIP-R** | `chipr` | ✓ (rank-product test) | *n* replicates natively; narrow or broad |
 
-## IDR: Irreproducibility Discovery Rate
+## IDR: Irreproducible Discovery Rate
 
 **Idea**: real signal is expected to rank consistently high across replicates; noise isn't. ([Li et al., 2011](https://doi.org/10.1214/11-AOAS466))
 
 1. Rank each replicate's peaks by a score (e.g. p-value or q-value from MACS2)
 2. Pair peaks across replicates by **overlap**; unpaired peaks are rejected
-3. Fit a copula model on the rank pairs: separates **reproducible** (rank predicts rank) from **noise** (uncorrelated ranks)
-4. Output: an **IDR value** per pair, read like an FDR; usual cutoff 0.05
+3. Model the rank pairs as two groups, one where ranks move together (reproducible), one where they don't (noise)
+4. Output: every paired peak gets an **IDR value**, read like an FDR; usual cutoff 0.05
 
 ::: {.callout}
 - IDR expects both real signals and noise: call peaks with a looser threshold than usual, so the model can see the noise distribution.
@@ -58,55 +58,81 @@ Session 3 · Theory 45 min → Hands-on 2h30
 :::
 
 ::: {.notes}
+IDR fits a copula: conditional on a latent label (real signal vs. noise), each pair of replicate ranks is modeled as bivariate Gaussian, with high correlation for real signal and near-zero correlation for noise. The reason to use a copula instead of a plain bivariate Gaussian is that it only models this correlation structure, not the shape of each replicate's individual rank distribution.
+
 IDR reports the common peak as the union of both replicates' calls: min(start1, start2) to max(end1, end2). The reported p-value (col7) value is the minimum (weaker) of the two replicates' signal values, a conservative "as strong as the weakest replicate" score.
 :::
 
-## IDR workflow in 3 steps
+## IDR in 3 steps
 
 ![](images/idr_fig1_true_rep.png)
 
-## IDR workflow in 3 steps
+## IDR in 3 steps
 
 ![](images/idr_fig2_pooled_pseudo_rep.png)
 
-## IDR workflow in 3 steps
+## IDR in 3 steps
 
 ![](images/idr_fig3_self_pseudo_rep.png)
 
 ## ChIP-R: rank product on fragments
 
-ChIP-R handles ***n* replicates natively** and refines peak **boundaries**.
+How does it work?
 
 ![Source from [Newell et al., 2021](https://doi.org/10.1016/j.ygeno.2021.04.026)](images/chipr.jpg)
 
 
 ::: {.notes}
-1. Input: narrowPeak/broadPeak from each replicate, called at a **normal** threshold (not relaxed)
-2. **Fragmentation**: overlay every peak, cut the union where the presence/absence pattern across replicates changes
-3. Rank fragments per replicate (`--rankmethod`: p-value, q-value, or signal), then multiply ranks across replicates (**rank product**): consistently top-ranked everywhere → tiny product → reproducible
-4. Reassemble significant fragments into peaks, tiered: `-a` alpha (default 0.05) → Tier 1; binomial threshold → Tier 2; union → ALL. `-m` sets the minimum replicates a region must appear in, and can't exceed your number of input files
+1. Input: narrowPeak/broadPeak from each replicate, called at a **normal** threshold (not relaxed); each peak's signal value indicates its strength
+2. **Fragmentation**: overlay every peak's interval across replicates, cut wherever the presence/absence pattern changes, so each fragment is either supported or not supported by each replicate
+3. Rank fragments per replicate (`--rankmethod`: p-value, q-value, or signal). If a replicate has no peak over a fragment, that fragment gets a **pseudo-rank** there, one worse than its lowest real rank (rank *n*+1 for *n* peaks called), penalizing absence instead of discarding the fragment outright
+4. Multiply each fragment's per-replicate ranks (**rank product**): consistently top-ranked everywhere → tiny product → reproducible. The product is tested against its expected value under random ranking, giving each fragment a significance score
+5. Retain fragments passing that test, tiered: `-a` alpha (default 0.05) → Tier 1; binomial threshold → Tier 2; union → ALL. `-m` sets the minimum replicates a region must appear in, can't exceed your number of input files. Reassemble the retained fragments into final peaks
 :::
+
+## ChIP-R in & out
+
+**Input**: narrowPeak/broadPeak from each replicate, called at a **normal** threshold
+
+**Main parameters**:
+
+- `minentries`: how many replicates must overlap
+- `size`: minimum peak size (default 20 suggested for TF, increase for broad marks)
+
+**Output**:
+
+- `_optimal.bed`: reproducible peaks ("primary peaks")
+- `_all.bed`: all peaks found in at least `minentries` replicates, sorted by p-value
+- `_log.txt`: peak counts and size summary (mean/sd)
+
+::: {.callout}
+Based on the code in the [ChIP-R GitHub repository](https://github.com/rhysnewell/ChIP-R):
+
+- No cutoff to choose, ChIP-R sets the threshold from the data.
+- The primary/secondary decision uses the raw p-value;
+  filter on the qValue (9th column) if you need FDR control.
+:::
+
 
 ## Choosing between IDR and ChIP-R
 
 | | IDR | ChIP-R |
 |---|---|---|
-| Statistical base | Copula mixture on ranks | Rank-product across replicates |
+| Statistical base | Two-group mixture on ranks | Rank-product across replicates |
 | Replicates | Pairwise | *n* natively (≥ 2) |
 | Peak calling upstream | Relaxed threshold required | Normal threshold |
 | Mark type | <span class="narrow">Narrow</span> | <span class="narrow">Narrow</span> & <span class="broad">Broad</span> |
 | Recognition | ENCODE standard | Published 2021, less established |
 
-**One-line summary**: IDR models *where consistency breaks down* along ranked lists; ChIP-R tests *whether each region ranks high consistently across all replicates*, at fragment resolution.
 
-::: {.smaller}
+## Narrow vs. broad: thread update
+
 | Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
 |---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ Session 2 |
-| MACS2 | Narrow mode | `--broad` mode | ✅ Session 2 |
-| Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | ✅ Session 3 |
+| plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
+| MACS2 | by default | `--broad` mode | ✓ Session 2 |
+| Reproducibility | Overlap / IDR / ChIP-R | Overlap / ChIP-R | ✓ Session 3 |
 | Visualization | reference-point | scale-regions | Session 4 |
-:::
 
 # Comparative design: does the signal change?
 
