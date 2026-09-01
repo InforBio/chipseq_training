@@ -23,24 +23,30 @@ Session 3 · Theory 45 min → Hands-on 2h30
 :::
 
 **Last session** you got one peak set per replicate.
-**Now**: is each peak real, or does its signal change?
+**Now**: is each peak reproducible across replicates, and where does the signal actually change?
 
 1. Reproducibility of peaks across replicates (descriptive design)
 2. Differential binding analysis (comparative design)
 
 
-# Reproducibility: is a peak real?
+# Reproducibility: which peaks are consistent?
 
 ## Merging isn't reproducibility
 
 > Is a given peak's signal statistically consistent across replicates, or could it be replicate-specific noise?
 
 
-| Approach | Tool | Statistical guarantee | Notes |
+| Approach | Tool | Statistical basis | Notes |
 |---|---|---|---|
 | Naive overlap | `bedtools intersect` | None | Fast, simplest, no ranking involved |
 | **IDR** | `idr` | ✓ (rank-based test) | Pairwise; built for **narrow** peaks; ENCODE standard |
 | **ChIP-R** | `chipr` | ✓ (rank-product test) | *n* replicates natively; narrow or broad |
+
+<br>
+
+::: {.callout}
+Reproducible ≠ real: a systematic artifact reproduces too.
+:::
 
 ## IDR: Irreproducible Discovery Rate
 
@@ -49,7 +55,7 @@ Session 3 · Theory 45 min → Hands-on 2h30
 1. Rank each replicate's peaks by a score (e.g. p-value or q-value from MACS2)
 2. Pair peaks across replicates by **overlap**; unpaired peaks are rejected
 3. Model the rank pairs as two groups, one where ranks move together (reproducible), one where they don't (noise)
-4. Output: every paired peak gets an **IDR value**, read like an FDR; usual cutoff 0.05
+4. Output: every paired peak gets an **IDR score** (-125·log₂(IDR)), higher = more reproducible
 
 ::: {.callout}
 - IDR expects both real signals and noise: call peaks with a looser threshold than usual, so the model can see the noise distribution.
@@ -58,9 +64,15 @@ Session 3 · Theory 45 min → Hands-on 2h30
 :::
 
 ::: {.notes}
+IDR is the expected fraction of irreproducible peaks among everything at least this reproducible.
+
+IDR is not an H0 test; it asks whether the rank agreement between replicates looks like the reproducible or the irreproducible component.
+
 IDR fits a copula: conditional on a latent label (real signal vs. noise), each pair of replicate ranks is modeled as bivariate Gaussian, with high correlation for real signal and near-zero correlation for noise. The reason to use a copula instead of a plain bivariate Gaussian is that it only models this correlation structure, not the shape of each replicate's individual rank distribution.
 
-IDR reports the common peak as the union of both replicates' calls: min(start1, start2) to max(end1, end2). The reported p-value (col7) value is the minimum (weaker) of the two replicates' signal values, a conservative "as strong as the weakest replicate" score.
+IDR reports the common peak as the union of both replicates' calls: min(start1, start2) to max(end1, end2). The reported p-value (col 7) value is the minimum (weaker) of the two replicates' signal values, a conservative "as strong as the weakest replicate" score.
+
+IDR ≤ 0.05 means: among the peaks I'm keeping, about 5% are expected to be irreproducible. Note IDR's -log2 scaled column 5 encodes the global value (score = min(round(-125·log2(IDR)), 1000)), so 540 ≈ IDR 0.05.
 :::
 
 ## IDR in 3 steps
@@ -109,21 +121,34 @@ How does it work?
 Based on the code in the [ChIP-R GitHub repository](https://github.com/rhysnewell/ChIP-R):
 
 - No cutoff to choose, ChIP-R sets the threshold from the data.
-- The primary/secondary decision uses the raw p-value;
-  filter on the qValue (9th column) if you need FDR control.
+- The primary/secondary decision uses the raw p-value (col 8);
+  filter on the qValue (col 9) if you need FDR control.
 :::
 
 
 ## Choosing between IDR and ChIP-R
 
+- **IDR** assumes peaks come from two groups (reproducible / noise) and asks:
+  which group does this peak most likely belong to?
+- **ChIP-R** asks: if this fragment's ranks across replicates were random,
+  how often would they look this good?
+
 | | IDR | ChIP-R |
 |---|---|---|
-| Statistical base | Two-group mixture on ranks | Rank-product across replicates |
 | Replicates | Pairwise | *n* natively (≥ 2) |
 | Peak calling upstream | Relaxed threshold required | Normal threshold |
 | Mark type | <span class="narrow">Narrow</span> | <span class="narrow">Narrow</span> & <span class="broad">Broad</span> |
 | Recognition | ENCODE standard | Published 2021, less established |
 
+<br> 
+
+::: {.callout}
+The two scores are not on the same scale: IDR is an *error rate*, ChIP-R's
+column 8 is an *uncorrected p-value*. "IDR < 0.05" and ChIP-R's optimal set are
+**not** equivalent stringencies. 
+
+To compare them, use matched peak counts (top *N* from each) rather than matched thresholds.
+:::
 
 ## Narrow vs. broad: thread update
 
