@@ -182,9 +182,16 @@ Several ChIP-seq pipelines already exist, each with different trade-offs:
 | Alignment | Bowtie2 | Bowtie2 | BWA/Chromap/Bowtie2/STAR | BWA/Bowtie2/STAR |
 | Peak caller | MACS2 | MACS2/SPP/PeakSeq | MACS3 | MACS2 |
 | ChIP-specific QC | ✗ | ✓ | ✓ | ✓ |
-| Replicate reproducibility | ✗ | IDR | consensus | consensus/IDR |
-| Comparitive analysis | ✗ | ✗ | featureCount + DESeq2 | featureCount + DESeq2 |
+| Replicate reproducibility | ✗ | IDR | consensus peakset | IDR |
+| Comparative analysis | ✗ | ✗ | count table only<br>(featureCounts + DESeq2 QC) | ✗ |
 | Annotation | ✗ | ✗ | HOMER | HOMER |
+
+:::{.notes}
+nf-core: builds a consensus peakset and a real count matrix, but DESeq2 is called with design = ~ 1 and there's no DESeq() or results() anywhere. We get size factors, vst, PCA, sample clustering -> the inputs to a differential analysis, not the analysis.
+
+Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2 appears only in getDESeqSF.r to compute spike-in scaling factors for bigWigs. Reproducibility is IDR, not consensus.
+:::
+
 
 ## Where this training sits in the landscape
 
