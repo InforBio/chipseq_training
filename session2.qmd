@@ -256,7 +256,7 @@ Interpret together with:
 
 **Hands-on (~3h30)**:
 
-- fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) → coverage tracks (`bamCoverage`/`bamCompare`) → peak calling (`MACS2`) → FRiP (`plotEnrichment`)
+- fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) → coverage tracks (`bamCoverage`/`bamCompare`) → peak calling with different thresholds (`MACS2`) → FRiP (`plotEnrichment`)
 - Run `multiQC`, including MACS2 output
 - Visualize the BED files and bigWig tracks in IGV
 
