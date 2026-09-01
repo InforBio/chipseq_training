@@ -161,32 +161,97 @@ To compare them, use matched peak counts (top *N* from each) rather than matched
 
 # Comparative design: does the signal change?
 
-## Consensus, then a count-based test
+## Count-based test
 
-- Build a **consensus region set** from the per-replicate peaks: union, or "present in ≥ 2 of *n* replicates", lighter than a full IDR/ChIP-R run, since the differential test's own replicate variance catches most remaining noise
-- Count reads **per region, per individual replicate BAM** (`featureCounts`): this keeps full replicate depth (e.g. n = 3 per condition) for the test
-- Test for change with **DESeq2**; **DiffBind** wraps the whole pipeline (peak import → consensus → counting → DESeq2/edgeR) into one tool
+![](images/differential_binding_count_matrix_horizontal.png)
 
 ::: {.callout}
-DiffBind isn't in our default Galaxy toolset, it's available via the Toolshed. Confirm it's installed before promising it as a hands-on step.
+E.g.: [**DiffBind**](https://bioconductor.org/packages/release/bioc/html/DiffBind.html) packs the whole chain into one tool.
+:::
+
+::: {.notes}
+Peaks only say *where* to count, the numbers come from the BAMs.
+Nothing from IDR or ChIP-R enters the count table: no p-values, no scores.
+Their role ended at defining the regions.
+The same matrix serves both purposes: PCA and clustering to check the replicates behave, then the per-region test.
+:::
+
+## Using DiffBind in Galaxy
+
+**Inputs**: one peak file + one BAM per sample (optional control BAM)
+
+| Parameter | Default | Note |
+|---|---|---|
+| Min. overlap | 2 | how many samples a peak must appear in |
+| Summits | blank | blank → **401 bp** windows |
+| Method | DESeq2 | or edgeR |
+| FDR threshold | 0.05 | --- |
+| ENCODE blacklist | off | turn it on |
+
+**Output**: differential intervals with fold change, p-value and FDR;
+optionally the count matrix and QC figures (PCA, heatmap, etc.).
+
+::: {.callout}
+- **≥ 2 replicates per condition** is enforced; aim for 3
+- **Single factor only** (Condition), no batch or covariate in the Galaxy form
+- **Normalization is fixed** to full library size, not exposed
+- Control BAMs are **subtracted** per site, this changes the counts the model
+  sees. They are not used for normalization
+:::
+
+::: {.notes}
+401 = 2 × summits + 1, with summits = 200 by default, blank still gives 200,
+despite what the tool's help text implies. Subtracting control reads alters the
+count distribution that DESeq2 assumes; the DiffBind author notes the effect
+isn't well studied. Controls are better used at peak calling.
+
+Normalization: to make the counts comparable between samples, so that a difference in the model reflects biology rather than how much sequencing each sample got.
+Full library size: ignores the count matrix entirely. The factor comes from the total number of reads in the BAM, and DiffBind divides those totals by a common denominator (libFun, mean by default) to produce the factors.
 :::
 
 ## An alternative: csaw's window-based idea
 
-- Skips peak calling and consensus building entirely: tiles the genome into small, fixed-width windows directly
-- Counts every replicate BAM in every window (full replicate depth preserved automatically, same idea as `multiBamSummary`)
-- Runs the statistical test per window, **then** merges significant neighboring windows into regions, after the fact
+![](images/csaw_window_based_method_with_replicates.png)
 
 ::: {.callout}
-Not run hands-on this week, mentioned as another valid strategy: useful when peak boundaries are hard to pin down upfront (e.g. broad marks).
+- Test first, define regions after (the reverse of the previous slide).
+- Useful when peak boundaries are hard to pin down (e.g. broad marks),
+  or when you don't trust the consensus peakset.
 :::
 
 ::: {.notes}
-Both DiffBind/DESeq2 and csaw stay theory-only this week: today's dataset (CTCF, H3K4me3, H3K27me3) is the descriptive design from Session 1, different targets, not different conditions, so there's no condition-vs-condition axis to actually test.
+No peak calling, no consensus set: the genome is tiled into small fixed windows
+and every replicate is counted in every window. Each window is tested, then
+adjacent windows are merged into clusters and their p-values combined, so the
+FDR is controlled per region, not per window. The isolated orange window fails
+once it stands alone as its own cluster.
+
+Merging is grouping only, no statistics. combineTests then reduces each
+cluster's window p-values to one cluster p-value (Simes), and BH runs across
+clusters. The isolated window has one p-value where the domain has six, so it
+gains nothing from combining and doesn't survive the correction.
+
+Low-abundance windows are filtered out before testing, otherwise most of a
+tiled genome is empty background.
 :::
 
 ## Coming up next
 
-**Hands-on (~2h)**: naive `bedtools` consensus → IDR on a replicate pair (correspondence curve, relaxed-threshold trap demo) → ChIP-R on the same data → compare the three resulting peak sets and choose a final reproducible set.
+**Hands-on (~2h)**: 
 
-**Deliverable**: one consolidated, reproducible peak set: the one that feeds Session 4's visualization.
+- Reproducibility: naive overlap (`bedtools intersect`)
+  → `IDR` on a replicate pair → `ChIP-R` on the same data
+  → compare the three peak sets and pick a final one
+- Differential analysis with `DiffBind`: which regions change
+
+**Deliverable**: a reproducible peak set, and the regions where binding
+changes, both feed Session 4's annotation and visualization.
+
+
+::: {.notes}
+OPEN: run DiffBind hands-on or theory only?
+Today's data (CTCF, H3K4me3, H3K27me3) has no condition axis. 
+A DiffBind exercise needs a second dataset with 2 conditions × ≥2 replicates.
+Fallback: demo on DiffBind's built-in tamoxifen dataset,
+and cut the deliverable back to the reproducible peak set alone.
+:::
