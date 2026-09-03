@@ -181,7 +181,7 @@ To compare them, use matched peak counts (top *N* from each) rather than matched
 
 # Comparative design: does the signal change?
 
-## Count-based test
+## Peak-guided: count in consensus regions
 
 ![](images/differential_binding_count_matrix_horizontal.png)
 

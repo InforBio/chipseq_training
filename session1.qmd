@@ -164,7 +164,7 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 |---|---|---|
 | **Question** | Where does the protein bind? | Where does binding change? |
 | **Comparison** | ChIP vs. control, per condition | Between conditions (control still defines background) |
-| **Method** | Peak calling per replicate → reproducible peaks across replicates (IDR, ChIP-R) | Peak calling per replicate → Consensus regions → count-based test per region across all samples (DESeq2, DiffBind) |
+| **Method** | Peak calling per replicate → compare ranks across replicates (IDR, ChIP-R) | Peak calling per replicate → count reads per region, test across samples (DiffBind, DESeq2) |
 | **Output** | Reproducible peak set | Differential regions: fold-change, FDR |
 | **Replicates** | ≥ 2 | ≥ 3 per condition |
 
