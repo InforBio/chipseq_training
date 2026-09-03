@@ -259,9 +259,46 @@ Low-abundance windows are filtered out before testing, otherwise most of a
 tiled genome is empty background.
 :::
 
+## A special case: knocking out the target itself
+
+If the ChIP target is knocked out, real signal collapses at (nearly) every
+true binding site at once, not a subset. That's not what "most regions are
+unchanged" normalization and FDR control are built to handle, whichever
+method above computes the numbers.
+
+::: {.callout .pitfall}
+This isn't really a differential-binding question. WT vs. the target's own
+KO answers *"does this antibody detect something real?"*, an antibody-
+specificity question, not *"where did binding change?"* WT vs. a
+**different** protein's KO (a cofactor, say) doesn't have this problem: the
+ChIP target is still there, so most of its sites are expected to stay put.
+:::
+
+**What the WT + KO samples are still good for**:
+
+- A reproducible WT peak set (IDR/ChIP-R, as above): your real binding map
+- KO-ChIP as a sharper background than input for peak calling, it controls
+  for antibody cross-reactivity too, not just chromatin bias (the "KO as
+  control" option from Half-day 1/2)
+- Signal at WT's own peaks, WT vs. KO, visualized directly (`computeMatrix` +
+  `plotHeatmap`, Half-day 4): a clean specificity figure, no differential
+  test needed
+
+::: {.notes}
+The composition-bias risk (normalization anchored on regions that are
+collapsing) is real but implementation-dependent: DiffBind-in-Galaxy
+normalizes on full library size, and csaw's standard practice normalizes
+from large genome-wide background bins, both separate from the small
+peak/window regions being tested, so both are comparatively protected
+against it. Neither is fully immune if the target's true sites cover a
+large share of the genome or the library. But even with clean normalization,
+the deeper issue stands: you're confirming the protein is gone, not
+discovering a biological redistribution of binding.
+:::
+
 ## Coming up next
 
-**Hands-on (~2h)**: 
+**Hands-on (~2h)**:
 
 - Reproducibility: naive overlap (`bedtools intersect`)
   → `IDR` on a replicate pair → `ChIP-R` on the same data
