@@ -101,6 +101,11 @@ Figure based on ENCODE ChIP-seq guidelines ([Landt et al., 2012](https://doi.org
 
 ::: {.callout}
 Figure based on ENCODE ChIP-seq guidelines ([Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)).
+
+Decision tree used by [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001): 
+
+- Both ratio < 4 → report Nt with IDR < 0.05
+- Any ratio > 4 → use better self-pseudoreplicates (max(N1, N2)) with IDR < 0.01
 :::
 
 ::: {.notes}
