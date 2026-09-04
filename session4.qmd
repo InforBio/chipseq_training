@@ -22,12 +22,11 @@ format:
 Session 4 · Theory 45 min → Hands-on + closing 3h30 with 15 min break
 :::
 
-1. From a peak list to a biological story
-2. The pipeline that actually uses yesterday's reproducible peaks
-3. Narrow vs. broad: closing the loop
-4. Turning today's history into a reusable Galaxy workflow
+1. From peaks to biological insight
+2. Making analyses reusable
+3. Closing: good practices & pitfalls
 
-**Last session** you produced one consolidated, reproducible peak set. **Now**: turn it into figures, gene-level interpretation, and something you can re-run.
+**Last session** you produced a reproducible peak set or regions of interest for a target protein. **Now**: turn it into figures, gene-level interpretation, and something you can re-run.
 
 # From peaks to biological insight
 
@@ -41,42 +40,39 @@ Session 4 · Theory 45 min → Hands-on + closing 3h30 with 15 min break
 | *(Optional)* Is there an enriched sequence motif? | MEME-ChIP |
 | *(Optional)* Are target genes enriched for a function? | GREAT / clusterProfiler / gProfiler |
 
-# The pipeline that uses yesterday's work
 
-## Why this branching matters
+## How does signal look around peaks/regions?
 
-It would be easy to run `computeMatrix` on each replicate's raw MACS2 peaks. That throws away everything Day 3 was about.
-
-```{mermaid}
-%%{init: {'theme':'base', 'themeVariables': {'primaryColor':'#cde2fb','primaryBorderColor':'#2a78d6','primaryTextColor':'#0b0b0b','lineColor':'#898781','fontSize':'20px'}}}%%
-flowchart LR
-    A["MACS2\n(per replicate)"] --> B["ChIP-R"]
-    B --> C["reproducible BED\n(Tier 1 / consensus)"]
-    C --> D["computeMatrix\n-R peaks -S bigWig"]
-    D --> E["plotHeatmap /\nplotProfile"]
-```
+![Source from [deeptools computeMatrix](https://deeptools.readthedocs.io/en/latest/content/tools/computeMatrix.html) documentation.](images/computeMatrix_overview.png)
 
 ::: {.callout}
-We visualize signal **on the reproducible peak set**, not on raw per-replicate peaks. This is the same discipline as Day 3: don't let noise back into the figure you're about to interpret.
+Don't let noise back into the figure you're about to interpret,
+visualize only the reproducible peak set or differential regions from Session 3.
 :::
 
-## Two ways to define the window
+::: {.notes}
+- [`computeMatrix`](https://deeptools.readthedocs.io/en/latest/content/tools/computeMatrix.html) scans each region's window and calculates a score based on the bigWig signal per region (computeMatrix -R peaks -S bigWig)
+- [`plotHeatmap`](https://deeptools.readthedocs.io/en/stable/content/tools/plotHeatmap.html) draws that matrix directly, each row a region, colored by signal
+- [`plotProfile`](https://deeptools.readthedocs.io/en/stable/content/tools/plotProfile.html) averages all rows into one line, which shows the signal shape across regions
+:::
 
-- **reference-point**: centered on a fixed anchor (a peak summit, or a TSS from a GTF)
-- **scale-regions**: stretched/compressed to a fixed relative length, covering the **whole body** of a region
+## How peak shape decides the window
 
-Peak-summit reference-point works well for a sharp TF/H3K4me3 peak. A wide H3K27me3 domain is better represented with scale-regions over its body: a single anchor point discards most of what's biologically interesting about it.
+- **reference-point**: centered on a fixed anchor (a peak summit, or a
+  TSS from a GTF)
+- **scale-regions**: stretched/compressed to a fixed relative length,
+  covering the **whole body** of a region
 
-## Narrow vs. broad: the thread closes
+<br>
 
 | Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
 |---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✅ Day 2 |
-| MACS2 | Narrow mode | `--broad` mode | ✅ Day 2 |
-| Reproducibility | IDR applicable | IDR **not** applicable | ✅ Day 3 |
-| Visualization | reference-point on the summit | scale-regions over the domain | ✅ Day 4 |
+| plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
+| MACS2 | Narrow mode | `--broad` mode | ✓ Session 2 |
+| Reproducibility | IDR applicable | IDR **not** applicable | ✓ Session 3 |
+| Visualization | reference-point on the summit | scale-regions over the domain | ✓ Session 4 |
 
-Four days, one contrast, applied consistently at every step. That's the point of a "fil rouge": the *same* biological difference keeps producing a *different* methodological choice.
+Four sessions, one contrast, applied consistently at every step.
 
 ## Annotating peaks with ChIPseeker
 
@@ -84,9 +80,51 @@ Four days, one contrast, applied consistently at every step. That's the point of
 - Nearest gene to each peak
 - Overlaps between conditions or marks: upset plots, Venn/pie diagrams
 
-*(Optional, time permitting)*: **MEME-ChIP** for motif discovery under narrow TF peaks; **GREAT / clusterProfiler / gProfiler** for functional (GO) enrichment of target genes.
+*(Optional, time permitting)*:
 
-# Making it reusable
+- **MEME-ChIP**: extract sequences under the peak summits, scan for a
+  short, over-represented DNA pattern (a *de novo* motif) relative to
+  background, then match it against known TF motif databases. Finding
+  your own target's motif right at the summit is a specificity check;
+  a different, co-occurring motif can point to a cofactor.
+- **GREAT / clusterProfiler / gProfiler**: functional (GO) enrichment
+  of target genes.
+
+## Reading a sequence logo
+
+- Each column is one position in the motif; taller = more conserved,
+  shorter = more tolerant of different bases there
+- **A full-height stack with one big letter**: that position is almost
+  always that exact base
+- **A short stack with several letters**: several bases are seen there,
+  it's a loose position
+- **Total logo height** = how specific the motif is overall: a tall,
+  well-defined motif is rare in the genome and hard to match by chance;
+  a short, loose one is common and easy to match by chance. That's not
+  the same as the motif being *real*, that comes from the enrichment
+  stats (p-value, fraction of peaks with a match, centered on the
+  summit, reproducible across replicates).
+
+::: {.notes}
+Formally: each column's height (0-2 bits for DNA) is information
+content, how far the real base distribution there is from an equal
+25/25/25/25 split (maximum uncertainty, log₂(4) = 2 bits, since telling
+apart 1 of 4 equally likely bases takes 2 yes/no questions). One base
+present in every sequence reaches the full 2 bits; a 50/50 split of two
+bases is 1 bit; equal use of all four bases is 0 bits, an empty-looking
+column. (Logos on a relative-entropy scale can exceed 2, check the axis.)
+
+Each letter's own height = its frequency at that position × the
+column's total bits, so the letters in a stack always sum to the
+stack's height: frequency sets the proportion inside the stack,
+information content sets how tall the whole stack is.
+
+General formula: H = −Σ pᵢ·log₂(pᵢ). For a uniform distribution over k
+options this reduces to H = log₂(k), the maximum-entropy case, hence
+log₂(4) = 2 for unconstrained DNA.
+:::
+
+# Making analyses reusable
 
 ## From a history to a Galaxy workflow
 
