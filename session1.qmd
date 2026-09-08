@@ -21,10 +21,6 @@ format:
 
 ## Topics
 
-::: {.callout}
-Session 1 · Theory 45 min → Hands-on 2h30
-:::
-
 1. What is ChIP-seq measuring?
 2. Designing an analyzable experiment
 3. Bioinformatics pipeline landscape
@@ -35,7 +31,7 @@ Session 1 · Theory 45 min → Hands-on 2h30
 
 ## From a biological question to a sequencing file
 
-ChIP-seq answers one question: **where, genome-wide, does a protein of interest contact chromatin?**
+ChIP-seq answers one question: **where, genome-wide, is a protein of interest located on chromatin?**
 
 - A **transcription factor (TF)** (e.g. CTCF) binds short, specific DNA sequences
 - A **histone modification** (e.g. H3K4me3, H3K27me3) marks nucleosomes over a domain
@@ -58,7 +54,7 @@ Everything we do computationally starts *after* step "sequencing": the sequencer
 
 <br>
 
-<span class="badge-broad" style="font-size: 1em;">Broad</span> (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow, but real.
+<span class="badge-broad" style="font-size: 1em;">Broad</span> (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow.
 
 <br>
 
@@ -134,7 +130,7 @@ Which control?
 
 - Cell lines, standard TF/histone ChIP → input is sufficient
 - Complex/heterogeneous samples (tissue, whole organism) → add a well-optimised mock IP; the two are complementary, not interchangeable
-- Some studies use KO as a stringent control, capturing everything except true target-dependent signal; not yet standard practice
+- Comparative design against a cofactor's KO → target-KO ChIP as background, sharper than input since it matches the antibody's own behavior ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001))
 
 Sequence controls at least as deep as the ChIP; one control per chromatin preparation
 :::
@@ -158,7 +154,7 @@ non-specific pulldown: fragments that stick to the antibody or to the beads with
 input corrects for chromatin-level bias and is easy to do well; mock IP additionally corrects for antibody/bead bias but is hard to do well. Which matters more depends on the sample. For clonal cell lines and standard TF/histone ChIP, input is sufficient and safer. For complex or heterogeneous tissue, whole organisms, or repressive TFs, a well-executed mock IP (or both controls, as Xu et al. end up recommending) reduces false positives.
 :::
 
-## Two questions, two designs
+## Different questions, different designs
 
 |  | Descriptive | Comparative |
 |---|---|---|

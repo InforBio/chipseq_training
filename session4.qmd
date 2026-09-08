@@ -18,10 +18,6 @@ format:
 
 ## Topics
 
-::: {.callout}
-Session 4 · Theory 45 min → Hands-on + closing 3h30 with 15 min break
-:::
-
 1. From peaks to biological insight
 2. Making analyses reusable
 3. Closing: good practices & pitfalls

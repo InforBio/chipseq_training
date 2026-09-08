@@ -18,10 +18,6 @@ format:
 
 ## Topics
 
-::: {.callout}
-Session 2 · Theory 45 min → Hands-on 3h30 with 15 min break
-:::
-
 **Last session** you produced filtered BAMs. **Now** you'll ask: did the ChIP actually work, and where are the peaks?
 
 1. Why sequencing-level QC isn't enough?

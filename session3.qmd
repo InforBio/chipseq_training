@@ -18,10 +18,6 @@ format:
 
 ## Topics
 
-::: {.callout}
-Session 3 · Theory 45 min → Hands-on 2h30
-:::
-
 **Last session** you got one peak set per replicate.
 **Now**: is each peak reproducible across replicates, and does binding actually change between conditions?
 
