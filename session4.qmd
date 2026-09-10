@@ -31,13 +31,13 @@ format:
 | Question | Tool |
 |---|---|
 | What does signal look like around TSS / peak centers, on average? | `computeMatrix` + `plotHeatmap` / `plotProfile` |
-| What does one specific locus look like? | pyGenomeTracks (figures) / IGV, JBrowse (interactive) |
+| What does one specific locus look like? | IGV / JBrowse |
 | Where do peaks fall relative to genes? | ChIPseeker |
-| *(Optional)* Is there an enriched sequence motif? | MEME-ChIP |
-| *(Optional)* Are target genes enriched for a function? | GREAT / clusterProfiler / gProfiler |
+| Is there an enriched sequence motif? | MEME / HOMER |
+| Are target genes enriched for a function? | ChIPseeker / gProfiler |
 
 
-## How does signal look around peaks/regions?
+## How does signal look around regions?
 
 ![Source from [deeptools computeMatrix](https://deeptools.readthedocs.io/en/latest/content/tools/computeMatrix.html) documentation.](images/computeMatrix_overview.png)
 
@@ -52,54 +52,55 @@ visualize only the reproducible peak set or differential regions from Session 3.
 - [`plotProfile`](https://deeptools.readthedocs.io/en/stable/content/tools/plotProfile.html) averages all rows into one line, which shows the signal shape across regions
 :::
 
-## How peak shape decides the window
+## Two ways to anchor the window
 
-- **reference-point**: centered on a fixed anchor (a peak summit, or a
-  TSS from a GTF)
-- **scale-regions**: stretched/compressed to a fixed relative length,
-  covering the **whole body** of a region
+![Source from [deeptools computeMatrix](https://deeptools.readthedocs.io/en/stable/content/tools/computeMatrix.html) documentation.](images/computeMatrix_modes.png)
 
-<br>
+::: {.notes}
+computeMatrix makes you pick one, there's no default:
 
-| Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
-|---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
-| MACS2 | Narrow mode | `--broad` mode | ✓ Session 2 |
-| Reproducibility | IDR applicable | IDR **not** applicable | ✓ Session 3 |
-| Visualization | reference-point on the summit | scale-regions over the domain | ✓ Session 4 |
+- **Reference-point**: a fixed anchor (a peak summit, or a TSS from a GTF),
+  plot a fixed window around it
+- **Scale-regions**: stretch every region to a common length, see signal
+  across the whole body, useful when regions vary a lot in size
 
-Four sessions, one contrast, applied consistently at every step.
+The choice follows the question, not a rule: narrow peaks have a summit
+worth anchoring on, broad domains vary in width so the body is what matters,
+but anchoring on a TSS is common for either. This is the last, and softest,
+place the narrow/broad contrast shows up.
+:::
 
 ## Annotating peaks with ChIPseeker
 
-- Genomic category breakdown: promoter / exon / intron / intergenic…
-- Nearest gene to each peak
-- Overlaps between conditions or marks: upset plots, Venn/pie diagrams
+The `ChIPseeker` takes a peak set and a GTF<sup>*</sup> annotation file, and reports where the peaks fall relative to genes. 
 
-*(Optional, time permitting)*:
+![Example figure of annotated CTCF peaks from [Exploring Epigenomic Datasets by ChIPseeker](https://doi.org/10.1002/cpz1.585).](images/chipseeker_vis.jpg){.nostretch width=55%}
 
-- **MEME-ChIP**: extract sequences under the peak summits, scan for a
-  short, over-represented DNA pattern (a *de novo* motif) relative to
-  background, then match it against known TF motif databases. Finding
-  your own target's motif right at the summit is a specificity check;
-  a different, co-occurring motif can point to a cofactor.
-- **GREAT / clusterProfiler / gProfiler**: functional (GO) enrichment
-  of target genes.
+::: {.callout}
+GTF (General Transfer Format) is a standard annotation format with one line per feature and 9 columns of feature information, can be downloaded from databses such as Ensembl, UCSC, or GENCODE.
+:::
+
+## Motif discovery
+
+TFs recognize their target binding sites by DNA sequence pattern → motifs. Tools like [MEME](https://meme-suite.org/meme/tools/meme) and [HOMER](http://homer.ucsd.edu/homer/) are commonly used.
+
+![How to find motif from binding sequences?](images/motif_analysis.png)
+
+::: {.notes}
+The DNA sequence itself is a clue. Many TFs bind a specific short motif, and the motif is often enriched in the peaks of a ChIP-seq experiment for that TF.
+:::
 
 ## Reading a sequence logo
 
-- Each column is one position in the motif; taller = more conserved,
-  shorter = more tolerant of different bases there
+![](images/seq_logo.png){.nostretch width=80%}
+
+
+::: {.callout}
 - **A full-height stack with one big letter**: that position is almost
   always that exact base
 - **A short stack with several letters**: several bases are seen there,
   it's a loose position
-- **Total logo height** = how specific the motif is overall: a tall,
-  well-defined motif is rare in the genome and hard to match by chance;
-  a short, loose one is common and easy to match by chance. That's not
-  the same as the motif being *real*, that comes from the enrichment
-  stats (p-value, fraction of peaks with a match, centered on the
-  summit, reproducible across replicates).
+:::
 
 ::: {.notes}
 Formally: each column's height (0-2 bits for DNA) is information
@@ -120,21 +121,35 @@ options this reduces to H = log₂(k), the maximum-entropy case, hence
 log₂(4) = 2 for unconstrained DNA.
 :::
 
+## Functional enrichment
+
+Tools like ChIPseeker and [gProfiler](https://biit.cs.ut.ee/gprofiler/) can take a list of genes and report which Gene Ontology (GO) terms, pathways, or other functional categories are overrepresented.
+
+![Example of gProfiler output from web interface.](images/gprofiler_web.png)
+
+::: {.notes}
+gProfiler performe ORA.
+ChIPseeker use clusterProfiler to perform ORA with hypergeometric test.
+:::
+
 # Making analyses reusable
 
 ## From a history to a Galaxy workflow
 
-Everything you've clicked through since Day 1 (QC, trimming, alignment, filtering, peak calling, ChIP-R, visualization) lives in your Galaxy **history**.
+Everything you've clicked through since Session 1 (QC, trimming, alignment, filtering, etc.) lives in your Galaxy **history**.
 
-Galaxy can convert that history into a **workflow**: a reusable, shareable pipeline definition you can re-run on a new sample with one click, and hand to a colleague.
+Galaxy can convert that history into a **workflow**: a reusable, shareable pipeline definition you can re-run on new samples with one click, and hand to a colleague.
 
 ::: {.callout}
-This is today's real deliverable alongside the figures: not just *an* analysis, but *a rerunnable one*.
+This is today's real deliverable alongside the figures.
 :::
 
-## Hands-on ahead
+## Coming up next
 
-`computeMatrix` (ChIP-R peaks in `-R`) + `plotHeatmap`/`plotProfile`, compared against a TSS-anchored run → pyGenomeTracks figures → IGV/JBrowse navigation → ChIPseeker annotation → *(optional)* MEME-ChIP, functional enrichment → **extract history as a workflow**.
+- Peak visualization with `computeMatrix` + `plotHeatmap`/`plotProfile`
+- ChIPseeker annotation 
+- Motif analysis 
+- Extract history as a workflow
 
 **Deliverable**: full FASTQ-to-annotated-peaks analysis + a saved, reusable Galaxy workflow.
 
