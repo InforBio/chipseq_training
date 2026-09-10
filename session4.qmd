@@ -138,7 +138,13 @@ ChIPseeker use clusterProfiler to perform ORA with hypergeometric test.
 
 Everything you've clicked through since Session 1 (QC, trimming, alignment, filtering, etc.) lives in your Galaxy **history**.
 
-Galaxy can convert that history into a **workflow**: a reusable, shareable pipeline definition you can re-run on new samples with one click, and hand to a colleague.
+Galaxy can convert that history into a **workflow**: a reusable, shareable pipeline that you can re-run on new samples with one click, and hand to a colleague.
+
+<br>
+
+**How to do it?**
+
+Click "History options" → "Extract Workflow" → Valid different steps → "Create Workflow" 
 
 ::: {.callout}
 This is today's real deliverable alongside the figures.
@@ -155,22 +161,40 @@ This is today's real deliverable alongside the figures.
 
 # Closing: good practices & pitfalls
 
-## Five mistakes to avoid, recap
+## Mistakes to avoid
 
 | Pitfall | Why it bites |
 |---|---|
-| Wrong SE/PE mode in MACS2 | Fragment size model assumes the wrong read structure |
-| Forgetting the input | No local background → no valid statistical test |
+| Unnormalized bigwig comparison | Different sequencing depths lead to misleading comparisons |
 | Skipping blacklist filtering | Artifact-prone regions inflate peak counts |
-| Relaxed-threshold trap for IDR | Model can't characterize noise it never saw *(Day 3)* |
-| Non-strict narrowPeak for ChIP-R | ChIP-R expects **strict ENCODE narrowPeak/broadPeak**: not a plain BED or the `.xls` |
+| Wrong SE/PE mode in MACS2 | Fragment size model assumes the wrong read structure |
+| Wrong effective genome size in MACS2 | Wrong background noise estimation |
+| Relaxed-threshold trap for IDR | Model can't characterize noise it never saw |
+| Ignoring normalization in differential analysis | Differential calls can just reflect sequencing depth differences, not biology |
+| Genome build mismatch | Wrong gene assignments |
+
+## Galaxy good practices
+
+- **Rename datasets** meaningfully (not "MACS2 on data 12")
+- **Tag** datasets by sample/replicate/stage for quick scanning
+- **Use collections** to run tools on all replicates at once
+- **Hide** intermediate outputs you don't need to revisit
+- **Clean the history** before extracting a workflow
+- **Annotate** the final workflow so it's reusable by future-you
 
 ## Where to get help afterwards
 
-- **GTN** (Galaxy Training Network): tutorials, including the dataset used this week
-- **Galaxy Help** (help.galaxyproject.org)
-- **France Bioinformatique** community
+Questions? Reach out anytime: 
 
-::: {.callout}
-Thank you. Now go re-run the workflow you just built on your own data.
-:::
+- [**GTN**](https://training.galaxyproject.org) (Galaxy Training Network): tutorials with different datasets
+- [**Galaxy Help**](https://help.galaxyproject.org) forum
+- And of course, the **InforBio** team: <https://inforbio.github.io>
+
+## Thank you!
+
+And now... you are free to run your own workflows!
+
+<iframe src="https://giphy.com/embed/wUrc9zZpRhRrW" width="75%" height="75%"></iframe>
+<div style="font-size: 0.5em; color: #888;"><a href="https://giphy.com/gifs/dobby-wUrc9zZpRhRrW">via GIPHY</a></div>
+
+
