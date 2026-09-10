@@ -365,6 +365,10 @@ Every Galaxy tool run produces:
 - A **job info** page: exact command line, versions, parameters (useful when something looks wrong)
 - A **standard output / error log**: read it before asking "why is this empty?"
 
+::: {.callout}
+Rename displayed datasets to something meaningful so you can tell them apart in the history.
+:::
+
 ## Building a workflow
 
 - Match each step's expected input/output so the workflow chains cleanly
