@@ -216,7 +216,6 @@ Steps 1-3 are identical in both modes; they diverge at step 4. Both also always 
 | plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
 | MACS2 | by default | `--broad` mode | ✓ Session 2 |
 | Reproducibility | IDR applicable | IDR **not** applicable | Session 3 |
-| Visualization | reference-point | scale-regions | Session 4 |
 
 ## Closing the loop: FRiP
 

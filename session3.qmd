@@ -177,7 +177,6 @@ To compare them, use matched peak counts (top *N* from each) rather than matched
 | plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
 | MACS2 | by default | `--broad` mode | ✓ Session 2 |
 | Reproducibility | Overlap / IDR / ChIP-R | Overlap / ChIP-R | ✓ Session 3 |
-| Visualization | reference-point | scale-regions | Session 4 |
 
 # Comparative design: does the signal change?
 

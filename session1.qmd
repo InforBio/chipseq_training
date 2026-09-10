@@ -81,9 +81,8 @@ The shape of enrichment drives a different analysis choice at every stage of the
 | QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Session 2 |
 | Peak calling (MACS2) | by default | `--broad` mode | Session 2 |
 | Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | Session 3 |
-| Visualization | reference-point on the summit | scale-regions over the domain | Session 4 |
 
-Keep this table in mind: we'll revisit it, one row at a time, over the next three sessions.
+Keep this table in mind: we'll revisit it, one row at a time, as we go.
 
 # Designing an analyzable experiment
 

@@ -59,7 +59,7 @@ From reproducible peaks to biological insight: heatmaps, annotation, and turning
 </div>
 
 ::: {.note-box}
-**A thread running through all four sessions:** the contrast between **narrow** signals (transcription factors, H3K4me3) and **broad** domains (H3K27me3) resurfaces at every stage: QC, peak calling, reproducibility, and visualization, because the right method depends on which one you're looking at.
+**A thread running through all four sessions:** the contrast between **narrow** signals (transcription factors, H3K4me3) and **broad** domains (H3K27me3) resurfaces at every stage, QC, peak calling, reproducibility, visualization, because narrow and broad signal often call for a different tool or a different reading.
 :::
 
 ## Open items before delivery
