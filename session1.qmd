@@ -221,7 +221,7 @@ Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2
                                     ▼          ▼
 [S4]                    visualization / annotation / motif / enrichment
                                                │
-                                        reusable Galaxy workflow
+                                build a reusable Galaxy workflow
 ```
 
 ## What "the data" looks like at each stage
