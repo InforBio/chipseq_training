@@ -295,7 +295,7 @@ discovering a biological redistribution of binding.
 
 ## Coming up next
 
-**Hands-on (~2h)**:
+**Hands-on (~2h30)**:
 
 - Reproducibility: naive overlap (`bedtools intersect`)
   → `IDR` on a replicate pair → `ChIP-R` on the same data

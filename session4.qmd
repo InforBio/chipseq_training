@@ -152,6 +152,8 @@ This is today's real deliverable alongside the figures.
 
 ## Coming up next
 
+**Hands-on (~3h)**:
+
 - Peak visualization with `computeMatrix` + `plotHeatmap`/`plotProfile`
 - ChIPseeker annotation 
 - Motif analysis 
