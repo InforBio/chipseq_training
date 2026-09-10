@@ -200,6 +200,30 @@ Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2
 
 # After sequencing: from reads to a clean BAM
 
+## The journey
+
+```
+[S1]  FASTQ
+        │  reads QC + trim, then align + filter
+        ▼
+      clean BAM
+        ├───────────────┬──────────────────────┐
+        ▼               ▼                      ▼
+[S2]  ChIP QC       coverage              peak calling
+                        │                      │
+                        │             per-replicate peaks
+                        │              ┌───────┴────────┐
+                        │              ▼                ▼
+[S3]                    │       reproducibility   differential analysis
+                        │              └───────┬────────┘
+                        │              final region set
+                        └───────────┐          │
+                                    ▼          ▼
+[S4]                    visualization / annotation / motif / enrichment
+                                               │
+                                        reusable Galaxy workflow
+```
+
 ## What "the data" looks like at each stage
 
 Each sample produces data in a different format as it progresses through the four sessions:
