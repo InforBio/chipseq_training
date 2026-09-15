@@ -308,8 +308,7 @@ changes, both feed Session 4's annotation and visualization.
 
 ::: {.notes}
 OPEN: run DiffBind hands-on or theory only?
-Today's data (CTCF, H3K4me3, H3K27me3) has no condition axis. 
 A DiffBind exercise needs a second dataset with 2 conditions × ≥2 replicates.
-Fallback: demo on DiffBind's built-in tamoxifen dataset,
-and cut the deliverable back to the reproducible peak set alone.
+Demo can be run on hormad1 data,
+or just cut the deliverable back to the reproducible peak set alone.
 :::
