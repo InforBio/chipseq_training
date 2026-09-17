@@ -9,7 +9,9 @@ pagetitle: "ChIP-seq Bioinformatics Training"
 
 - **Audience**: biologists with little or no programming experience.
 - **Format**: 4 sessions (~3h30–4h each) over 2 days, **December 7–8, 2026**, all analysis performed in **Galaxy**.
-- **Dataset**: a hybrid of two real, down-sampled datasets: **HORMAD1 ChIP-seq** in WT, Hormad1KO, and Iho1KO ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)), and the trainees' own **TOPOVIBL (TOPO6) ChIP-seq** in WT and `Top6bl-/-` KO, each with its own input.
+- **Dataset**: a hybrid of two real, down-sampled datasets
+  - **HORMAD1 ChIP-seq** in WT, Hormad1KO, and Iho1KO ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)), 
+  - and **TOPOVIBL (TOPO6) ChIP-seq** in WT and `Top6bl-/-` KO, each with its own input.
 
 By the end of the training, participants will be able to:
 
@@ -58,10 +60,3 @@ From reproducible peaks to biological insight: heatmaps, annotation, and turning
 
 </div>
 
-::: {.note-box}
-**A thread running through all four sessions:** the contrast between **narrow** signals (transcription factors, H3K4me3) and **broad** domains (H3K27me3) resurfaces at every stage, QC, peak calling, reproducibility, visualization, because narrow and broad signal often call for a different tool or a different reading.
-:::
-
-## Open items before delivery
-
-A few decisions in the source planning notes are not yet settled and affect what these slides can promise as "available in Galaxy": FRiP tooling status, and the readiness of the ChIP-R / ChIPseeker wrappers and the IDR workflow. See the speaker notes on the relevant slides (Session 2 and Session 3) for where this matters. (Cross-correlation via phantompeakqualtools was dropped from Session 2: not available in our Galaxy instance. DiffBind, introduced in Session 3 for differential analysis on HORMAD1 WT vs. Iho1KO, is confirmed Toolshed-only, not in the default toolset: install it before promising it as a hands-on step. Whether that DiffBind exercise actually runs hands-on this round, or is cut back to Session 3's reproducible-peak-set deliverable alone, is itself still undecided.)
