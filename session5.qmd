@@ -1,0 +1,129 @@
+---
+title: "Session 5: Recap & a Reusable Workflow"
+subtitle: "ChIP-seq Training · Recap + Closing"
+format:
+  revealjs:
+    theme: [default, theme.scss]
+    slide-number: c/t
+    transition: fade
+    footer: "ChIP-seq in Galaxy · Session 5"
+    chalkboard: false
+    incremental: false
+    include-after-body: home-button.html
+    # revealjs-plugins:
+    #   - editable
+# filters:
+#   - editable
+---
+
+## Topics
+
+1. Recap: the pipeline you built
+2. Making analyses reusable
+3. Closing: good practices & pitfalls
+
+**Last session** you got regions of interest and annotated them. 
+
+**Now**: look back at the full pipeline, turn your history into something you can re-run.
+
+# Recap: the pipeline you built
+
+## From FASTQ to biological insight
+
+::: {.diagram}
+```
+[S1]  FASTQ
+        │  QC + trim, then align
+        ▼
+[S2]  raw BAM
+        │  mark duplicates + filter
+        ▼
+      clean BAM
+        ├───────────────┬─────────────────┐
+        ▼               ▼                 │
+      ChIP QC       coverage              ▼
+[S3]                                 peak calling
+                                          │
+                                 per-replicate peaks
+                                          ├───────────────────────┐
+                                          ▼                       │
+[S3]                              reproducibility                 ▼
+[S4]                                      │            differential analysis
+                                          │                       │
+                                   final peak set          final region set
+                                          └───────────┬───────────┘
+                                                      ▼
+                            visualization / annotation / motif / enrichment
+                                                      │
+[S5]                                   build a reusable Galaxy workflow
+```
+:::
+
+::: {.callout}
+Every branch on this diagram is something you ran this week. What's left is turning that sequence of clicks into a reusable workflow.
+:::
+
+# Making analyses reusable
+
+## From a history to a Galaxy workflow
+
+Everything you've clicked through since session 1 (QC, trimming, alignment, filtering, peak calling, etc.) lives in your Galaxy **history**.
+
+Galaxy can convert that history into a **workflow**: a reusable, shareable pipeline that you can re-run on new samples with one click, and hand to a colleague.
+
+<br>
+
+**How to do it?**
+
+Click "History options" → "Extract Workflow" → Valid different steps → "Create Workflow"
+
+::: {.callout}
+This is today's real deliverable alongside the figures.
+:::
+
+## Coming up next
+
+**Hands-on (~2h)**:
+
+- Extract history as a workflow
+- Clean up and annotate the workflow so it's reusable by future-you
+
+**Deliverable**: a saved, reusable Galaxy workflow covering the full FASTQ-to-annotated-peaks analysis.
+
+# Closing: good practices & pitfalls
+
+## Mistakes to avoid
+
+| Pitfall | Why it bites |
+|---|---|
+| Unnormalized bigwig comparison | Different sequencing depths lead to misleading comparisons |
+| Skipping blacklist filtering | Artifact-prone regions inflate peak counts |
+| Wrong SE/PE mode in MACS2 | Fragment size model assumes the wrong read structure |
+| Wrong effective genome size in MACS2 | Wrong background noise estimation |
+| Relaxed-threshold trap for IDR | Model can't characterize noise it never saw |
+| Ignoring normalization in differential analysis | Differential calls can just reflect sequencing depth differences, not biology |
+| Genome build mismatch | Wrong gene assignments |
+
+## Galaxy good practices
+
+- **Rename datasets** meaningfully (not "MACS2 on data 12")
+- **Tag** datasets by sample/replicate/stage for quick scanning
+- **Use collections** to run tools on all replicates at once
+- **Hide** intermediate outputs you don't need to revisit
+- **Clean the history** before extracting a workflow
+- **Annotate** the final workflow so it's reusable by future-you
+
+## Where to get help afterwards
+
+Questions? Reach out anytime:
+
+- [**GTN**](https://training.galaxyproject.org) (Galaxy Training Network): tutorials with different datasets
+- [**Galaxy Help**](https://help.galaxyproject.org) forum
+- And of course, the **InforBio** team: <https://inforbio.github.io>
+
+## Thank you!
+
+And now... you are free to run your own workflows!
+
+<iframe src="https://giphy.com/embed/wUrc9zZpRhRrW" width="75%" height="75%"></iframe>
+<div style="font-size: 0.5em; color: #888;"><a href="https://giphy.com/gifs/dobby-wUrc9zZpRhRrW">via GIPHY</a></div>

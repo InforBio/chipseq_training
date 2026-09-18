@@ -1,5 +1,5 @@
 ---
-title: "Session 2: ChIP-Specific QC, Coverage & Peak Calling"
+title: "Session 2: BAM Cleanup, ChIP-Specific QC & Coverage"
 subtitle: "ChIP-seq Training · Theory"
 format:
   revealjs:
@@ -18,14 +18,59 @@ format:
 
 ## Topics
 
-**Last session** you produced filtered BAMs. **Now** you'll ask: did the ChIP actually work, and where are the peaks?
+**Last session** you produced aligned BAMs. **Now**: clean them up, and check whether the ChIP actually worked.
 
-1. Why sequencing-level QC isn't enough?
-2. Common ChIP-specific QC metrics
-3. From reads to coverage: normalization and bigWig
-4. Peak calling with MACS2: the model behind the button
+1. Cleaning up the BAM: mark duplicates & filter
+2. Why sequencing-level QC isn't enough
+3. Common ChIP-specific QC metrics
+4. From reads to coverage: normalization and bigWig
 
-# Why sequencing-level QC isn't enough?
+# Cleaning up the BAM
+
+## Mark duplicates
+
+Use [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) to **flag** duplicate reads in the BAM file:
+
+- Found by matching genomic position (chr, start, end) and strand
+- Origin distinguished by comparing physical position on the flow cell
+
+So we can:
+
+- estimate **library complexity** first (PCR vs. optical duplicates): does more depth buy new fragments, or just more copies?
+- then **filter them out** for everything downstream: coverage tracks, ChIP-specific QC, peak calling, etc.
+
+::: {.callout}
+For peak calling alone, MACS2 handles duplicates itself (`--keep-dup 1` by default). But coverage tracks, counts and QC read the BAM directly, so mark & filter anyway.
+:::
+
+::: {.notes}
+1st determine duplicates by genomic position (chr, start, end) and strand, then distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates.
+:::
+
+## Filter the BAM
+
+Use [Samtools](http://www.htslib.org) to filter out following reads:
+
+- **MAPQ** (e.g. ≥ 30): unmapped, ambiguous, multi-mapping reads
+- **Duplicates**: PCR/optical copies that inflate coverage without adding signal
+- **Blacklist**: reads in regions known to give false signal ([BED files](https://mitra.stanford.edu/kundaje/akundaje/release/blacklists/))
+
+
+::: {.callout}
+This is the finish line for the BAM-cleanup step: a clean, filtered BAM, ready for ChIP-specific QC below.
+:::
+
+<br>
+
+If you want to have an aggregated quality summary report across steps/samples, you can use the **[MultiQC](https://seqera.io/multiqc/)** tool.
+
+::: {.notes}
+keep only confidently placed ones
+PCR/optical duplicates inflate coverage at one position without adding real signal
+blacklist: repetitive regions that produce false signal in every sample, regardless of the ChIP; available for human/mouse/D. melanogaster/C. elegans, may not exist for other species
+:::
+
+# Why sequencing-level QC isn't enough
 
 ## Two waves of QC answer different questions.
 
@@ -33,7 +78,7 @@ format:
 
 > *Were the reads good quality, well-trimmed, well-aligned?*
 
-- ChIP-specific QC 
+- ChIP-specific QC
 
 >*Did the ChIP actually enrich?*
 
@@ -61,7 +106,7 @@ seq QC: the same regardless of the assay.
 
 ::: {.callout}
 - All tools are part of the [deepTools](https://deeptools.readthedocs.io/en/latest/index.html) suite.
-- We'll go back to FRiP after peak calling.
+- We'll come back to FRiP once we have peaks, in session 3.
 :::
 
 ## plotFingerprint
@@ -113,7 +158,7 @@ For factors that will enrich well-defined, rather narrow regions (e.g. transcrip
 and it won't catch sample swaps, batch effects.
 
 ::: {.smaller}
-- [`multiBamSummary`](https://deeptools.readthedocs.io/en/develop/content/tools/multiBamSummary.html) bins the genome and counts reads per bin, per BAM. 
+- [`multiBamSummary`](https://deeptools.readthedocs.io/en/develop/content/tools/multiBamSummary.html) bins the genome and counts reads per bin, per BAM.
 - [`plotCorrelation`](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) / [`plotPCA`](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) then show whether replicates of the same mark cluster together, and separate from other marks.
 :::
 
@@ -142,12 +187,12 @@ It's normal for ChIP to be correlated with control, the question is relative: Ch
 ::: {.callout}
 - Use bare flag `--extendReads` for PE data
 - Default = no normalization! Use CPM (count per million) or RPGC ("1× coverage", needs `--effectiveGenomeSize`) for ChIP-seq data. **Normalization fixes only depth but not the IP efficiency.**
-- A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps on session 4.
+- A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps in session 4.
 :::
 
 ## ChIP vs. control by eye
 
-**Look before you call peaks.** If there's nothing to see, a peak caller will still return a list of noise:
+**Check coverage in IGV before you call peaks.** If there's nothing to see, a peak caller will still return a list of noise:
 
 - Side-by-side tracks: ChIP and control, **same scale** → do you see enrichment?
 - `bamCompare`: log2(ChIP/control) in one track
@@ -159,102 +204,18 @@ on an **appropriate scale**, **against the control**.
 - You can also get an idea of the peak shape (narrow or broad).
 :::
 
-
-# Peak calling with MACS2
-
-## MACS2: what you get, what you choose
-
-- Input: BAM files (ChIP + control)
-- Output: BED format with each row a peak (coordinates + summit + significance)
-- Your choices:
-  - default (narrow) vs. `--broad`
-  - control: input / mock IP / KO, each defines a different null
-  - use `-f BAMPE` explicitly for paired-end data
-  - `--gsize` (effective genome size): **default is human!** provide the right value for the genome-wide background estimation
-
 ::: {.callout}
-- No control? MACS2 can still call peak but with weaker confidence
-- KO as control = *signal that depends on the protein* → the most stringent null
-- Check other options in the MACS2 [documentation](https://pypi.org/project/MACS2/). 
-:::
-
-## What the model is actually doing (1)
-
-![](images/macs2_step1_pileup_with_d_estimation.png)
-
-## What the model is actually doing (2)
-
-![](images/macs2_step2_lambda_local.png)
-
-## What the model is actually doing (3)
-
-![](images/macs2_step3_poisson_test.png)
-
-## What the model is actually doing (4)
-
-![](images/macs2_step4_cutoff_merge_summit.png)
-
-
-## Narrow mode vs. broad mode
-
-Steps 1-3 are identical in both modes; they diverge at step 4. Both also always produce a `_peaks.xls` file with full peak info and run parameters.
-
-| | <span class="narrow">narrow</span> mode (default) | <span class="broad">\-\-broad</span> mode |
-|---|---|---|
-| Use for | CTCF, H3K4me3 | H3K27me3 |
-| Step 4 | Cutoff (q/p) → bridge gaps < read length → drop regions < d | Applied twice: strict cutoff → strong regions; loose `--broad-cutoff`, gaps < 4d → domains (strong regions nested inside) |
-| Peak files | `_peaks.narrowPeak` + `_summits.bed` | `_peaks.broadPeak` (domains) + `_peaks.gappedPeak` (domains with strong sub-regions); no summits |
-
-::: {.notes}
-`--call-summits` (off by default, narrow mode only) splits a peak into multiple sub-peaks if it has more than one local maximum, useful when nearby binding events get merged into one broad-looking region.
-:::
-
-## Narrow vs. broad: thread update
-
-| Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
-|---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
-| MACS2 | by default | `--broad` mode | ✓ Session 2 |
-| Reproducibility | IDR applicable | IDR **not** applicable | Session 3 |
-
-## Closing the loop: FRiP
-
-Before peak calling, we could only ask *"did the ChIP work?"* indirectly (fingerprint and replicate correlation).
-
-> FRiP answers it directly **with the peaks themselves.**
-
-- FRiP = fraction of (filtered, deduplicated) reads falling inside called peaks
-- ENCODE historical rule of thumb: > 1 % ([Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)), now treated as a comparative metric rather than a hard cutoff
-- FRiP is only comparable between similar experiments & pipelines
-- Low FRiP + many reads = mostly background → **deeper sequencing won't rescue a failed IP**
-- High FRiP ≠ automatically good → check duplicates & blacklist filtering
-
-## Never FRiP alone
-
-A single FRiP value can hide different things:
-peaks in the wrong places, weak signal, small peak set.
-
-Interpret together with:
-
-- FRiP of the **control on the same peaks** 
-  → specificity: how much would land there *without specific enrichment*? (the genome-wide summary of the ratio track you browsed before peak calling.)
-- **Number of peaks & genome fraction covered** 
-  → is a low FRiP just a small peak set? (few-sites TFs can be < 1 % and fine)
-- The Fingerprint plot 
-  → does a caller-independent view agree?
-
-::: {.callout}
-**Next session:** are the peaks *reproducible* in the same condition? And do they *differ* between conditions?
+**Next session:** call peaks with MACS2, and check whether they're reproducible across replicates.
 :::
 
 ## Coming up next
 
-**Hands-on (~3h30)**:
+**Hands-on (~3h)**:
 
-- fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) → coverage tracks (`bamCoverage`/`bamCompare`) → peak calling with different thresholds (`MACS2`) → FRiP (`plotEnrichment`)
-- Run `multiQC`, including MACS2 output
-- Visualize the BED files and bigWig tracks in IGV
+- Mark duplicates (`MarkDuplicates`) → filter the BAM (`Samtools`) → `MultiQC` → inspect the BAM in IGV
+- Fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) 
+- Coverage tracks (`bamCoverage`/`bamCompare`) → inspect the bigWig in IGV
 
 <br>
 
-**Deliverable**: one peak set per replicate + bigWig coverage tracks + ChIP-level QC figures + multiQC report.
+**Deliverable**: clean, filtered BAMs + bigWig coverage tracks + ChIP-level QC figures, ready for session 3.

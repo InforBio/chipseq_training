@@ -24,6 +24,8 @@ website:
         text: "Session 3"
       - href: session4.qmd
         text: "Session 4"
+      - href: session5.qmd
+        text: "Session 5"
     right:
       - icon: github
         href: https://inforbio.github.io/

@@ -103,6 +103,12 @@ $code-block-border-color: #e1e0d9;
   color: #52514e;
 }
 
+.reveal .diagram pre code {
+  font-size: 0.85em;
+  line-height: 1.25;
+  white-space: pre;
+}
+
 .reveal .fil-rouge-tag {
   position: absolute;
   top: 0.6em;

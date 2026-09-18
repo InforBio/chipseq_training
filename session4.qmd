@@ -1,6 +1,6 @@
 ---
-title: "Session 4: Visualization, Annotation & a Reusable Workflow"
-subtitle: "ChIP-seq Training · Theory + Closing"
+title: "Session 4: Differential Analysis & Biological Insight"
+subtitle: "ChIP-seq Training · Theory"
 format:
   revealjs:
     theme: [default, theme.scss]
@@ -18,11 +18,127 @@ format:
 
 ## Topics
 
-1. From peaks to biological insight
-2. Making analyses reusable
-3. Closing: good practices & pitfalls
+**This morning** you got a reproducible peak set for one condition.
 
-**Last session** you produced a reproducible peak set or regions of interest for a target protein. **Now**: turn it into figures, gene-level interpretation, and something you can re-run.
+**Now**: if your design is comparative, does binding actually change between conditions? And what does the peak set mean biologically?
+
+1. Differential binding analysis (comparative design)
+2. From peaks to biological insight: visualization, annotation, motifs & functional enrichment
+
+# Comparative design: does the signal change?
+
+## Peak-guided: count in consensus regions
+
+![](images/differential_binding_count_matrix_horizontal.png)
+
+::: {.callout}
+E.g.: [**DiffBind**](https://bioconductor.org/packages/release/bioc/html/DiffBind.html) packs the whole chain into one tool.
+:::
+
+::: {.notes}
+Peaks only say *where* to count, the numbers come from the BAMs.
+Nothing from IDR or ChIP-R enters the count table: no p-values, no scores.
+Their role ended at defining the regions.
+The same matrix serves both purposes: PCA and clustering to check the replicates behave, then the per-region test.
+:::
+
+## Using DiffBind in Galaxy
+
+**Inputs**: one peak file + one BAM per sample (optional control BAM)
+
+| Parameter | Default | Note |
+|---|---|---|
+| Min. overlap | 2 | how many samples a peak must appear in |
+| Summits | blank | blank → **401 bp** windows |
+| Method | DESeq2 | or edgeR |
+| FDR threshold | 0.05 | --- |
+| ENCODE blacklist | off | turn it on |
+
+**Output**: differential intervals with fold change, p-value and FDR;
+optionally the count matrix and QC figures (PCA, heatmap, etc.).
+
+::: {.callout}
+- **≥ 2 replicates per condition** is enforced; aim for 3
+- **Single factor only** (Condition), no batch or covariate in the Galaxy form
+- **Normalization is fixed** to full library size, not exposed
+- Control BAMs are **subtracted** per site, this changes the counts the model
+  sees. They are not used for normalization
+:::
+
+::: {.notes}
+401 = 2 × summits + 1, with summits = 200 by default, blank still gives 200,
+despite what the tool's help text implies. Subtracting control reads alters the
+count distribution that DESeq2 assumes; the DiffBind author notes the effect
+isn't well studied. Controls are better used at peak calling.
+
+Normalization: to make the counts comparable between samples, so that a difference in the model reflects biology rather than how much sequencing each sample got.
+Full library size: ignores the count matrix entirely. The factor comes from the total number of reads in the BAM, and DiffBind divides those totals by a common denominator (libFun, mean by default) to produce the factors.
+:::
+
+## An alternative: csaw's window-based idea
+
+![](images/csaw_window_based_method_with_replicates.png)
+
+::: {.callout}
+- Test first, define regions after (the reverse of the previous slide).
+- Useful when peak boundaries are hard to pin down (e.g. broad marks),
+  or when you don't trust the consensus peakset.
+:::
+
+::: {.notes}
+No peak calling, no consensus set: the genome is tiled into small fixed windows
+and every replicate is counted in every window. Each window is tested, then
+adjacent windows are merged into clusters and their p-values combined, so the
+FDR is controlled per region, not per window. The isolated orange window fails
+once it stands alone as its own cluster.
+
+Merging is grouping only, no statistics. combineTests then reduces each
+cluster's window p-values to one cluster p-value (Simes), and BH runs across
+clusters. The isolated window has one p-value where the domain has six, so it
+gains nothing from combining and doesn't survive the correction.
+
+Low-abundance windows are filtered out before testing, otherwise most of a
+tiled genome is empty background.
+:::
+
+## A special case: knocking out the target itself
+
+::: {.callout}
+WT vs. its own KO isn't a differential-binding question, it's an
+antibody-specificity check: *does this antibody detect something real?*
+(A cofactor's KO is fine, the target itself stays present.)
+:::
+
+**But still good for**:
+
+- KO-ChIP as a background control for peak calling: sharper than input,
+  correcting for antibody cross-reactivity too
+- A reproducible WT peak set called against that KO
+  background → a binding map
+- A specificity heatmap (see below): WT vs. KO raw signal at WT's own
+  peaks, should disappear in the KO
+
+
+::: {.notes}
+Why this breaks a differential test: knocking out the ChIP target itself
+makes real signal disappear at every true binding site at once, not a
+random subset, breaking the "most regions stay the same" assumption that
+normalization and FDR control both depend on.
+
+Running it through a differential test anyway doesn't make it rigorous:
+it just gives a noisy version of what the heatmap shows directly, nearly
+the whole peak set looks "significant" at once, for the reason below.
+
+The composition-bias risk (normalization anchored on regions that are
+collapsing) is real but implementation-dependent: DiffBind-in-Galaxy
+normalizes on full library size, and csaw's standard practice normalizes
+from large genome-wide background bins, both separate from the small
+peak/window regions being tested, so both are comparatively protected
+against it. Neither is fully immune if the target's true sites cover a
+large share of the genome or the library. But even with clean normalization,
+the deeper issue stands: you're confirming the protein is gone, not
+discovering a biological redistribution of binding.
+:::
 
 # From peaks to biological insight
 
@@ -31,11 +147,14 @@ format:
 | Question | Tool |
 |---|---|
 | What does signal look like around TSS / peak centers, on average? | `computeMatrix` + `plotHeatmap` / `plotProfile` |
-| What does one specific locus look like? | IGV / JBrowse |
+| What does one specific locus look like? | IGV / UCSC |
 | Where do peaks fall relative to genes? | ChIPseeker |
 | Is there an enriched sequence motif? | MEME / HOMER |
 | Are target genes enriched for a function? | ChIPseeker / gProfiler |
 
+::: {.callout}
+Quick to introduce, quick to try, this section is light on theory: the point is knowing what each tool answers, the hands-on practice itself won't take long.
+:::
 
 ## How does signal look around regions?
 
@@ -43,7 +162,7 @@ format:
 
 ::: {.callout}
 Don't let noise back into the figure you're about to interpret,
-visualize only the reproducible peak set or differential regions from Session 3.
+visualize only the reproducible peak set or differential regions from this morning.
 :::
 
 ::: {.notes}
@@ -72,7 +191,7 @@ place the narrow/broad contrast shows up.
 
 ## Annotating peaks with ChIPseeker
 
-The `ChIPseeker` takes a peak set and a GTF<sup>*</sup> annotation file, and reports where the peaks fall relative to genes. 
+The `ChIPseeker` takes a peak set and a GTF<sup>*</sup> annotation file, and reports where the peaks fall relative to genes.
 
 ![Example figure of annotated CTCF peaks from [Exploring Epigenomic Datasets by ChIPseeker](https://doi.org/10.1002/cpz1.585).](images/chipseeker_vis.jpg){.nostretch width=55%}
 
@@ -132,71 +251,20 @@ gProfiler performe ORA.
 ChIPseeker use clusterProfiler to perform ORA with hypergeometric test.
 :::
 
-# Making analyses reusable
-
-## From a history to a Galaxy workflow
-
-Everything you've clicked through since Session 1 (QC, trimming, alignment, filtering, etc.) lives in your Galaxy **history**.
-
-Galaxy can convert that history into a **workflow**: a reusable, shareable pipeline that you can re-run on new samples with one click, and hand to a colleague.
-
-<br>
-
-**How to do it?**
-
-Click "History options" → "Extract Workflow" → Valid different steps → "Create Workflow" 
-
-::: {.callout}
-This is today's real deliverable alongside the figures.
-:::
-
 ## Coming up next
 
 **Hands-on (~3h)**:
 
+- Differential analysis with `DiffBind`: which regions change
 - Peak visualization with `computeMatrix` + `plotHeatmap`/`plotProfile`
-- ChIPseeker annotation 
-- Motif analysis 
-- Extract history as a workflow
+- ChIPseeker annotation
+- Motif analysis
 
-**Deliverable**: full FASTQ-to-annotated-peaks analysis + a saved, reusable Galaxy workflow.
+**Deliverable**: differential regions + annotated peaks + figures, ready for session 5.
 
-# Closing: good practices & pitfalls
-
-## Mistakes to avoid
-
-| Pitfall | Why it bites |
-|---|---|
-| Unnormalized bigwig comparison | Different sequencing depths lead to misleading comparisons |
-| Skipping blacklist filtering | Artifact-prone regions inflate peak counts |
-| Wrong SE/PE mode in MACS2 | Fragment size model assumes the wrong read structure |
-| Wrong effective genome size in MACS2 | Wrong background noise estimation |
-| Relaxed-threshold trap for IDR | Model can't characterize noise it never saw |
-| Ignoring normalization in differential analysis | Differential calls can just reflect sequencing depth differences, not biology |
-| Genome build mismatch | Wrong gene assignments |
-
-## Galaxy good practices
-
-- **Rename datasets** meaningfully (not "MACS2 on data 12")
-- **Tag** datasets by sample/replicate/stage for quick scanning
-- **Use collections** to run tools on all replicates at once
-- **Hide** intermediate outputs you don't need to revisit
-- **Clean the history** before extracting a workflow
-- **Annotate** the final workflow so it's reusable by future-you
-
-## Where to get help afterwards
-
-Questions? Reach out anytime: 
-
-- [**GTN**](https://training.galaxyproject.org) (Galaxy Training Network): tutorials with different datasets
-- [**Galaxy Help**](https://help.galaxyproject.org) forum
-- And of course, the **InforBio** team: <https://inforbio.github.io>
-
-## Thank you!
-
-And now... you are free to run your own workflows!
-
-<iframe src="https://giphy.com/embed/wUrc9zZpRhRrW" width="75%" height="75%"></iframe>
-<div style="font-size: 0.5em; color: #888;"><a href="https://giphy.com/gifs/dobby-wUrc9zZpRhRrW">via GIPHY</a></div>
-
-
+::: {.notes}
+OPEN: run DiffBind hands-on or theory only?
+A DiffBind exercise needs a second dataset with 2 conditions × ≥2 replicates.
+Demo can be run on hormad1 data,
+or just cut the deliverable back to the reproducible peak set alone.
+:::
