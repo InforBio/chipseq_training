@@ -8,7 +8,7 @@ pagetitle: "ChIP-seq Bioinformatics Training"
 :::
 
 - **Audience**: biologists with little or no programming experience.
-- **Format**: 5 sessions over 2 days, **December 7–9, 2026**, all analysis performed in **Galaxy**.
+- **Format**: 5 sessions over 3 days, **December 7–9, 2026**, all analysis performed in **Galaxy**.
 - **Dataset**: a hybrid of two real, down-sampled datasets
   - **HORMAD1 ChIP-seq** in WT, Hormad1KO, and Iho1KO ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)), 
   - and **TOPOVIBL (TOPO6) ChIP-seq** in WT and `Top6bl-/-` KO, each with its own input.
@@ -67,12 +67,3 @@ Looking back at the full pipeline, then turning a history into a reusable Galaxy
 :::
 
 </div>
-
-
-```text
-[S1]  FASTQ ─▶ QC + trim + align ─▶ raw BAM
-[S2]  raw BAM ─▶ dedup + filter ─▶ clean BAM ─▶ ChIP QC + coverage
-[S3]  clean BAM ─▶ peak calling ─▶ per-replicate peaks ─▶ reproducibility
-[S4]  per-replicate peaks ─▶ differential analysis ─▶ viz / annotation / motif / enrichment
-[S5]  ─▶ build a reusable Galaxy workflow
-```
