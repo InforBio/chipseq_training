@@ -348,7 +348,7 @@ Adapters, ligated during library prep to let fragments bind the flow cell, share
 - **Alignment rate** (in the log file): healthy is **≥ 70–80%**; lower suggests missed adapter contamination, wrong genome/species, or degraded library
 
 ::: {.callout}
-Use [Samtools](http://www.htslib.org) to sort BAM coordinates, then build an index file (`.bai`) for later use. This is the finish line for today: an aligned, sorted BAM, ready for cleanup and QC in session 2.
+This is the finish line for today: an aligned, sorted BAM, ready for cleanup and QC in session 2.
 :::
 
 ::: {.notes}
