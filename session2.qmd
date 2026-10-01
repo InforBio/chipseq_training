@@ -49,10 +49,13 @@ For peak calling alone, MACS2 handles duplicates itself (`--keep-dup 1` by defau
 
 ## Filter the BAM
 
-Use [Samtools](http://www.htslib.org) to filter out following reads:
+Use [Samtools view](http://www.htslib.org/doc/samtools-view.html) to filter out following reads:
 
 - **MAPQ** (e.g. ≥ 30): unmapped, ambiguous, multi-mapping reads
 - **Duplicates**: PCR/optical copies that inflate coverage without adding signal
+
+Use [BEDTools intersect](https://bedtools.readthedocs.io/en/latest/content/tools/intersect.html) to filter out reads overlapping:
+
 - **Blacklist**: reads in regions known to give false signal ([BED files](https://mitra.stanford.edu/kundaje/akundaje/release/blacklists/))
 
 
@@ -212,7 +215,7 @@ on an **appropriate scale**, **against the control**.
 
 **Hands-on (~3h)**:
 
-- Mark duplicates (`MarkDuplicates`) → filter the BAM (`Samtools`) → `MultiQC` → inspect the BAM in IGV
+- Mark duplicates (`MarkDuplicates`) → filter the BAM (`samtools`/`bedtools`) → `MultiQC` → inspect the BAM in IGV
 - Fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) 
 - Coverage tracks (`bamCoverage`/`bamCompare`) → inspect the bigWig in IGV
 
