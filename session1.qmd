@@ -24,8 +24,8 @@ format:
 1. What is ChIP-seq measuring?
 2. Designing an analyzable experiment
 3. Bioinformatics pipeline landscape
-4. Finding your way around Galaxy
-5. After sequencing: from reads to an aligned BAM
+4. After sequencing: from reads to an aligned BAM
+5. Finding your way around Galaxy
 
 # What is ChIP-seq measuring?
 
@@ -93,6 +93,7 @@ Biological replicates are **not optional**.
 - **2 replicates**: for peak calling and descriptive binding maps (ENCODE minimum, [Landt et al., 2012](https://doi.org/10.1101/gr.136184.111))
 - **3+ replicates**: recommended for differential binding analysis between conditions
 - More when feasible ([Yang et al., 2014](https://doi.org/10.5936/csbj.201401002))
+- **Depth** (ENCODE [TF](https://www.encodeproject.org/chip-seq/transcription_factor/) / [histone](https://www.encodeproject.org/chip-seq/histone/) standards): ≥ 20 M usable fragments per replicate for TFs and narrow marks, ≥ 45 M for broad marks; under 10 M is insufficient
 
 ::: {.callout}
 When do you need more biological replicates?
@@ -104,6 +105,8 @@ When do you need more biological replicates?
 **Technical replicates** add little, invest in biological ones.
 
 :::{.notes}
+Depth: our training data are down-sampled to keep Galaxy jobs short, so they fall well below these numbers on purpose; don't judge depth from them.
+
 More biological replicates when:
 
 - samples are variable: replicates estimate biological noise; noisier source = more replicates needed (clonal cell line: 2–3; primary tissue/patients: often more)
@@ -129,7 +132,7 @@ Which control?
 
 - Cell lines, standard TF/histone ChIP → input is sufficient
 - Complex/heterogeneous samples (tissue, whole organism) → add a well-optimised mock IP; the two are complementary, not interchangeable
-- Comparative design against a cofactor's KO → target-KO ChIP as background, sharper than input since it matches the antibody's own behavior ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001))
+- Comparative design (e.g. WT vs. a cofactor's KO) → ChIP in the **target's own KO** as a shared background for both conditions: sharper than input since it matches the antibody's own behavior ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001))
 
 Sequence controls at least as deep as the ChIP; one control per chromatin preparation
 :::
@@ -173,9 +176,9 @@ Several ChIP-seq pipelines already exist, each with different trade-offs:
 | | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2)<br>(gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|
 | Interface | GUI | CLI | CLI | CLI |
-| Trimming tools | cutadapt | Trimmomatic | Trim Galore | Trim Galore |
-| Alignment | Bowtie2 | Bowtie2 | BWA/Chromap/Bowtie2/STAR | BWA/Bowtie2/STAR |
-| Peak caller | MACS2 | MACS2/SPP/PeakSeq | MACS3 | MACS2 |
+| Trimming tools | cutadapt | none (optional cropping) | Trim Galore | Trim Galore |
+| Alignment | Bowtie2 | Bowtie2/BWA | BWA/Chromap/Bowtie2/STAR | BWA/Bowtie2/STAR |
+| Peak caller | MACS2 | SPP (TF) / MACS2 (histone) | MACS3 | MACS2 |
 | ChIP-specific QC | ✗ | ✓ | ✓ | ✓ |
 | Replicate reproducibility | ✗ | IDR | consensus peakset | IDR |
 | Comparative analysis | ✗ | ✗ | count table only<br>(featureCounts + DESeq2 QC) | ✗ |
@@ -197,40 +200,6 @@ Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2
 <br>
 
 **What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization, etc. Part of what you'll learn this week is exactly how we close that gap.
-
-# Finding your way around Galaxy
-
-## The three objects you'll live in this week
-
-- **History**: your analyses' timeline (every input, every tool run, every output)
-- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig, etc.). Upload from local file or download from a URL.
-- **Collection**: a group of datasets handled together (e.g. all FASTQ files of a project), so one tool run processes them all at once
-
-::: {.callout}
-For a fuller self-paced walkthrough of the Galaxy interface, see the official tutorial: [A short introduction to Galaxy](https://galaxyproject.github.io/training-material/topics/introduction/tutorials/galaxy-intro-short/tutorial.html).
-:::
-
-## Running a tool, reading a log
-
-You can find available tools in the "Tools" Panel.
-Every Galaxy tool run produces:
-
-- The **output dataset(s)**
-- A **job info** page: exact command line, versions, parameters (useful when something looks wrong)
-- A **standard output / error log**: read it before asking "why is this empty?"
-
-::: {.callout}
-Rename displayed datasets to something meaningful so you can tell them apart in the history.
-:::
-
-## Building a workflow
-
-- Match each step's expected input/output so the workflow chains cleanly
-- Decide what stays editable per run (e.g. genome build, MAPQ threshold) vs. what's fixed
-
-::: {.callout}
-By the end of session 5, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
-:::
 
 # After sequencing: from reads to an aligned BAM
 
@@ -353,6 +322,70 @@ This is the finish line for today: an aligned, sorted BAM, ready for cleanup and
 
 ::: {.notes}
 BLAST is used for a small number of short sequences to find where they come from, not built for NGS-scale data.
+
+Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (pipeline landscape) for exactly this."
+:::
+
+# Finding your way around Galaxy
+
+## The three objects you'll live in this week
+
+- **History**: your analyses' timeline (every input, every tool run, every output)
+- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig, etc.). Upload from local file or download from a URL.
+- **Collection**: a group of datasets handled together (e.g. all FASTQ files of a project), so one tool run processes them all at once
+
+::: {.callout}
+For a fuller self-paced walkthrough of the Galaxy interface, see the official tutorial: [A short introduction to Galaxy](https://galaxyproject.github.io/training-material/topics/introduction/tutorials/galaxy-intro-short/tutorial.html).
+:::
+
+## Running a tool, reading a log
+
+You can find available tools in the "Tools" Panel.
+Every Galaxy tool run produces:
+
+- The **output dataset(s)**
+- A **job info** page: exact command line, versions, parameters (useful when something looks wrong)
+- A **standard output / error log**: read it before asking "why is this empty?"
+
+::: {.callout}
+Rename displayed datasets to something meaningful so you can tell them apart in the history.
+:::
+
+## Building a workflow
+
+- Match each step's expected input/output so the workflow chains cleanly
+- Decide what stays editable per run (e.g. genome build, MAPQ threshold) vs. what's fixed
+
+::: {.callout}
+By the end of session 5, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
+:::
+
+## What you'll analyze in Galaxy {.smaller}
+
+This is the design from earlier in practice: KO-ChIP as background, biological replicates, one comparative pair. Reads were randomly down-sampled from two real mouse meiosis projects and are aligned to the full genome.
+
+| ChIP target | Genotype | Role in this course | Peak-calling background | Files in Galaxy |
+|---|---|---|---|---|
+| **HORMAD1** | WT | Binding map | Hormad1KO ChIP | [TODO] |
+| HORMAD1 | Hormad1KO | Specificity check: signal should vanish | — | [TODO] |
+| HORMAD1 | Iho1KO | **Comparative condition** (cofactor KO, target still present) | Hormad1KO ChIP | [TODO] |
+| **TOPOVIBL** | WT | Binding map, *your project* | Input, then Top6bl-/- ChIP | [TODO] |
+| TOPOVIBL | Top6bl⁻/⁻ | Specificity check | Input | [TODO] |
+
+Both datasets: 2 biological replicates per condition · PE 150bp · mm10 · HORMAD1 data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)
+
+::: {.callout}
+Only **WT vs. Iho1KO** is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO, Top6bl⁻/⁻) tests the antibody, not the biology.
+:::
+
+::: {.notes}
+HORMAD1 = meiotic chromosome-axis protein, neither a TF nor a histone mark. In Biot 2024 it is enriched at DSB hotspots, CTCF sites and functional elements (promoters/enhancers), i.e. localized sites → narrow mode.
+
+Iho1KO: HORMAD1 drops at functional elements but is unchanged at CTCF sites (their Fig. 5B/C), a built-in "not everything changes the same way" result.
+
+TOPOVIBL data: kept deliberately as a QC-diagnosis exercise (similar peak counts in WT and KO against input → what do you check next?).
+
+TODO before delivery: confirm that the Iho1KO ChIP also uses Hormad1KO as background, and fill in the Galaxy file names.
 :::
 
 ## Coming up next
@@ -360,7 +393,7 @@ BLAST is used for a small number of short sequences to find where they come from
 **Hands-on (~2h30)**:
 
 - Get familiar with Galaxy interface
-- In Galaxy: import FASTQ → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → QC trimmed reads (FastQC) → Align reads (Bowtie2)
+- In Galaxy: import the FASTQ files listed above → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → QC trimmed reads (FastQC) → Align reads (Bowtie2)
 
 <br>
 
