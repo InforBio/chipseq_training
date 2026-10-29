@@ -18,13 +18,13 @@ format:
 
 ## Topics
 
+**Last session** you got regions of interest and annotated them.
+
+**Now**: look back at the full pipeline, turn your history into something you can re-run.
+
 1. Recap: the pipeline you built
 2. Making analyses reusable
 3. Closing: good practices & pitfalls
-
-**Last session** you got regions of interest and annotated them. 
-
-**Now**: look back at the full pipeline, turn your history into something you can re-run.
 
 # Recap: the pipeline you built
 
@@ -75,20 +75,11 @@ Galaxy can convert that history into a **workflow**: a reusable, shareable pipel
 
 **How to do it?**
 
-Click "History options" → "Extract Workflow" → Valid different steps → "Create Workflow"
+Click "History options" → "Extract Workflow" → select the steps to keep → "Create Workflow"
 
 ::: {.callout}
 This is today's real deliverable alongside the figures.
 :::
-
-## Coming up next
-
-**Hands-on (~2h)**:
-
-- Extract history as a workflow
-- Clean up and annotate the workflow so it's reusable by future-you
-
-**Deliverable**: a saved, reusable Galaxy workflow covering the full FASTQ-to-annotated-peaks analysis.
 
 # Closing: good practices & pitfalls
 
@@ -96,7 +87,7 @@ This is today's real deliverable alongside the figures.
 
 | Pitfall | Why it bites |
 |---|---|
-| Unnormalized bigwig comparison | Different sequencing depths lead to misleading comparisons |
+| Unnormalized bigWig comparison | Different sequencing depths lead to misleading comparisons |
 | Skipping blacklist filtering | Artifact-prone regions inflate peak counts |
 | Wrong SE/PE mode in MACS2 | Fragment size model assumes the wrong read structure |
 | Wrong effective genome size in MACS2 | Wrong background noise estimation |
@@ -113,6 +104,15 @@ This is today's real deliverable alongside the figures.
 - **Clean the history** before extracting a workflow
 - **Annotate** the final workflow so it's reusable by future-you
 
+## Coming up next
+
+**Hands-on (~2h)**:
+
+- Extract history as a workflow
+- Clean up and annotate the workflow so it's reusable by future-you
+
+**Deliverable**: a saved, reusable Galaxy workflow covering the full FASTQ-to-annotated-peaks analysis.
+
 ## Where to get help afterwards
 
 Questions? Reach out anytime:
@@ -125,5 +125,5 @@ Questions? Reach out anytime:
 
 And now... you are free to run your own workflows!
 
-<iframe src="https://giphy.com/embed/wUrc9zZpRhRrW" width="75%" height="75%"></iframe>
+<iframe src="https://giphy.com/embed/wUrc9zZpRhRrW" width="75%" height="70%"></iframe>
 <div style="font-size: 0.5em; color: #888;"><a href="https://giphy.com/gifs/dobby-wUrc9zZpRhRrW">via GIPHY</a></div>
