@@ -246,7 +246,20 @@ Tools like ChIPseeker and [gProfiler](https://biit.cs.ut.ee/gprofiler/) can take
 
 ![Example of gProfiler output from web interface.](images/gprofiler_web.png)
 
+::: {.callout}
+Before trusting GO terms from peaks: each peak is assigned to one gene (usually the nearest TSS), so a peak far from any gene may be linked to the wrong one. [GREAT](https://great.stanford.edu) was designed to handle this ([McLean et al., 2010](https://doi.org/10.1038/nbt.1630)).
+:::
+
 ::: {.notes}
+How GREAT works (McLean et al., 2010):
+
+- Each gene gets a "regulatory domain" instead of only its nearest peaks: by default a basal region around the TSS (5 kb upstream, 1 kb downstream), extended on both sides until it reaches the neighbouring genes' basal regions, up to 1 Mb. A peak in a large intergenic region can be linked to the genes on either side instead of being forced onto one.
+- It tests against genome coverage, not gene counts: for each GO term, it computes the fraction of the genome covered by the regulatory domains of that term's genes, then asks whether more peaks fall there than that fraction predicts (binomial test over regions). Genes in large gene deserts are *expected* to catch more peaks by chance, so they no longer create false enrichment.
+- It also runs the classic gene-based test (hypergeometric) and recommends trusting terms significant in both.
+- Practical: web tool (great.stanford.edu), supports mm10; export the peak BED file from Galaxy and upload it there.
+
+Not every protein regulates genes: for chromosome-axis proteins like HORMAD1, overlap with hotspots / CTCF sites / promoters says more than GO terms (that's what Biot et al., 2024 did).
+
 gProfiler performe ORA.
 ChIPseeker use clusterProfiler to perform ORA with hypergeometric test.
 :::
