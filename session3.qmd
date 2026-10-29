@@ -234,7 +234,7 @@ How does it work?
 5. Retain fragments passing that test, tiered: `-a` alpha (default 0.05) → Tier 1; binomial threshold → Tier 2; union → ALL. `-m` sets the minimum replicates a region must appear in, can't exceed your number of input files. Reassemble the retained fragments into final peaks
 :::
 
-## ChIP-R in & out
+## ChIP-R in & out {.smaller}
 
 **Input**: narrowPeak/broadPeak from each replicate, called at a **normal** threshold
 

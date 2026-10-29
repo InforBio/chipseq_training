@@ -238,30 +238,30 @@ By the end of session 5, your full history (FASTQ to annotated peaks) becomes a 
 
 ::: {.diagram}
 ```
-[S1]  FASTQ
-        │  QC + trim, then align
-        ▼
-[S2]  raw BAM
-        │  mark duplicates + filter
-        ▼
-      clean BAM
-        ├───────────────┬─────────────────┐
+[S1]                  FASTQ
+                        │  QC + trim, then align
+                        ▼
+[S2]                  raw BAM
+                        │  mark duplicates + filter
+                        ▼
+                      clean BAM
+        ┌───────────────┼─────────────────┐
         ▼               ▼                 │
       ChIP QC       coverage              ▼
 [S3]                                 peak calling
-                                          │
-                                 per-replicate peaks
-                                          ├───────────────────────┐
-                                          ▼                       │
-[S3]                              reproducibility                 ▼
-[S4]                                      │            differential analysis
-                                          │                       │
-                                   final peak set          final region set
-                                          └───────────┬───────────┘
-                                                      ▼
-                            visualization / annotation / motif / enrichment
-                                                      │
-[S5]                                   build a reusable Galaxy workflow
+                                (per-replicate peaks)
+                               ┌──────────┴────────────┐
+                               ▼                       │
+                       reproducibility                 │
+                       (final peak set)                │
+                               │                       ▼
+[S4]                           │              differential analysis
+                               │                (final region set)
+                               └───────────┬───────────┘
+                                           ▼
+                 visualization / annotation / motif / enrichment
+                                           │
+[S5]                          build a reusable Galaxy workflow
 ```
 :::
 

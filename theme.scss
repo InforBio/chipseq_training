@@ -107,6 +107,8 @@ $code-block-border-color: #e1e0d9;
   font-size: 0.85em;
   line-height: 1.25;
   white-space: pre;
+  max-height: none; /* reveal.js caps pre code at 400px, which clipped the journey diagram */
+  overflow: visible;
 }
 
 .reveal .fil-rouge-tag {
