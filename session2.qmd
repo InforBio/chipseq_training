@@ -31,7 +31,7 @@ format:
 
 Use [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) to **flag** duplicate reads in the BAM file:
 
-- Found by matching genomic position (chr, start, end) and strand
+- Found by matching the 5′ start position and strand of each read (for paired-end: of both mates)
 - Origin distinguished by comparing physical position on the flow cell
 
 So we can:
@@ -44,19 +44,20 @@ For peak calling alone, MACS2 handles duplicates itself (`--keep-dup 1` by defau
 :::
 
 ::: {.notes}
-1st determine duplicates by genomic position (chr, start, end) and strand, then distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates.
+1st determine duplicates by the 5′ start position and strand of each read (both mates for paired-end), then distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates.
 :::
 
-## Filter the BAM
+## Filter the BAM {.smaller}
 
-Use [Samtools view](http://www.htslib.org/doc/samtools-view.html) to filter out following reads:
+Use [Samtools view](http://www.htslib.org/doc/samtools-view.html) to filter out the following reads:
 
 - **MAPQ** (e.g. ≥ 30): unmapped, ambiguous, multi-mapping reads
 - **Duplicates**: PCR/optical copies that inflate coverage without adding signal
+- **Properly paired** (paired-end data): keep only pairs where both mates aligned as expected (`-f 2`)
 
 Use [BEDTools intersect](https://bedtools.readthedocs.io/en/latest/content/tools/intersect.html) to filter out reads overlapping:
 
-- **Blacklist**: reads in regions known to give false signal ([BED files](https://mitra.stanford.edu/kundaje/akundaje/release/blacklists/))
+- **Blacklist**: reads in regions known to give false signal ([ENCODE Blacklist v2](https://github.com/Boyle-Lab/Blacklist/tree/master/lists), [Amemiya et al., 2019](https://doi.org/10.1038/s41598-019-45839-z); we use `mm10-blacklist.v2.bed.gz`)
 
 
 ::: {.callout}
@@ -75,7 +76,7 @@ blacklist: repetitive regions that produce false signal in every sample, regardl
 
 # Why sequencing-level QC isn't enough
 
-## Two waves of QC answer different questions.
+## Two waves of QC answer different questions
 
 - Sequencing-level QC (Session 1)
 
@@ -103,7 +104,7 @@ seq QC: the same regardless of the assay.
 |---|---|---|
 | Did each IP concentrate reads over background? | Fingerprint | `plotFingerprint` |
 | Do replicates agree and separate from control? | Genome-wide correlation, PCA | `multiBamSummary` + `plotCorrelation` / `plotPCA` |
-| What fraction of reads support the peaks? | FRiP | `plotEnrichment` |
+| What fraction of reads support the peaks? | FRiP *(session 3)* | `plotEnrichment` |
 
 <br>
 
@@ -148,7 +149,7 @@ gives the Jensen–Shannon distance of each ChIP to the input.
 ::: {.callout}
 - The further a curve bows away from the diagonal, the more reads sit in few bins → enrichment.
 - A long flat start = many empty bins → might be low sequencing depth or extremely concentrated enrichment.
-- Broad enrichment gives less distinct curve, it's not necessarily a failed ChIP.
+- Broad enrichment gives a less distinct curve: it's not necessarily a failed ChIP.
 :::
 
 ::: {.notes}
@@ -175,7 +176,7 @@ and it won't catch sample swaps, batch effects.
 ![Examples from [deepTools plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) and [plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) documentation.](images/QC_correlation.png)
 
 ::: {.callout}
-It's normal for ChIP to be correlated with control, the question is relative: ChIP-ChIP ≫ ChIP-control?
+It's normal for ChIP to be correlated with control. The question is relative: ChIP-ChIP ≫ ChIP-control?
 :::
 
 # From reads to coverage
@@ -188,9 +189,13 @@ It's normal for ChIP to be correlated with control, the question is relative: Ch
 ![Source from [deepTools bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html#bamcoverage) documentation.](images/norm_IGVsnapshot_indFiles.png)
 
 ::: {.callout}
-- Use bare flag `--extendReads` for PE data
-- Default = no normalization! Use CPM (count per million) or RPGC ("1× coverage", needs `--effectiveGenomeSize`) for ChIP-seq data. **Normalization fixes only depth but not the IP efficiency.**
+- For PE data, use `--extendReads` with no value: the fragment is taken from the pair
+- Default = no normalization! Use CPM (counts per million) or RPGC ("1× coverage", needs the effective genome size). **Normalization fixes only depth but not the IP efficiency.**
 - A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps in session 4.
+:::
+
+::: {.notes}
+Effective genome size = the mappable part of the genome, which grows with read length (longer reads place uniquely in more regions). deepTools gives one value per genome and read length (mm10, 150 bp: 2,497,610,741, see the [deepTools table](https://deeptools.readthedocs.io/en/latest/content/feature/effectiveGenomeSize.html)). MACS2's `-g mm` (≈ 1.87e9) is an older built-in estimate. Don't mix them up between tools.
 :::
 
 ## ChIP vs. control by eye

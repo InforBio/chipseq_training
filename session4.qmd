@@ -61,7 +61,7 @@ optionally the count matrix and QC figures (PCA, heatmap, etc.).
 - **≥ 2 replicates per condition** is enforced; aim for 3
 - **Single factor only** (Condition), no batch or covariate in the Galaxy form
 - **Normalization is fixed** to full library size, not exposed
-- Control BAMs are **subtracted** per site, this changes the counts the model
+- Control BAMs are **subtracted** per site; this changes the counts the model
   sees. They are not used for normalization
 :::
 
@@ -82,7 +82,7 @@ Full library size: ignores the count matrix entirely. The factor comes from the 
 ::: {.callout}
 - Test first, define regions after (the reverse of the previous slide).
 - Useful when peak boundaries are hard to pin down (e.g. broad marks),
-  or when you don't trust the consensus peakset.
+  or when you don't trust the consensus peak set.
 :::
 
 ::: {.notes}
@@ -104,9 +104,9 @@ tiled genome is empty background.
 ## A special case: knocking out the target itself
 
 ::: {.callout}
-WT vs. its own KO isn't a differential-binding question, it's an
+WT vs. its own KO isn't a differential-binding question. It's an
 antibody-specificity check: *does this antibody detect something real?*
-(A cofactor's KO is fine, the target itself stays present.)
+(A cofactor's KO is fine: the target itself stays present.)
 :::
 
 **But still good for**:
@@ -150,10 +150,10 @@ discovering a biological redistribution of binding.
 | What does one specific locus look like? | IGV / UCSC |
 | Where do peaks fall relative to genes? | ChIPseeker |
 | Is there an enriched sequence motif? | MEME / HOMER |
-| Are target genes enriched for a function? | ChIPseeker / gProfiler |
+| Are target genes enriched for a function? | gProfiler |
 
 ::: {.callout}
-Quick to introduce, quick to try, this section is light on theory: the point is knowing what each tool answers, the hands-on practice itself won't take long.
+This section is light on theory: the point is knowing what each tool answers. Quick to introduce, quick to try in the hands-on.
 :::
 
 ## How does signal look around regions?
@@ -191,12 +191,12 @@ place the narrow/broad contrast shows up.
 
 ## Annotating peaks with ChIPseeker
 
-The `ChIPseeker` takes a peak set and a GTF<sup>*</sup> annotation file, and reports where the peaks fall relative to genes.
+ChIPseeker takes a peak set and a GTF<sup>*</sup> annotation file, and reports where the peaks fall relative to genes.
 
 ![Example figure of annotated CTCF peaks from [Exploring Epigenomic Datasets by ChIPseeker](https://doi.org/10.1002/cpz1.585).](images/chipseeker_vis.jpg){.nostretch width=55%}
 
 ::: {.callout}
-GTF (General Transfer Format) is a standard annotation format with one line per feature and 9 columns of feature information, can be downloaded from databses such as Ensembl, UCSC, or GENCODE.
+GTF (General Transfer Format) is a standard annotation format with one line per feature and 9 columns of feature information, can be downloaded from databases such as Ensembl, UCSC, or GENCODE.
 :::
 
 ## Motif discovery
@@ -242,7 +242,7 @@ log₂(4) = 2 for unconstrained DNA.
 
 ## Functional enrichment
 
-Tools like ChIPseeker and [gProfiler](https://biit.cs.ut.ee/gprofiler/) can take a list of genes and report which Gene Ontology (GO) terms, pathways, or other functional categories are overrepresented.
+[gProfiler](https://biit.cs.ut.ee/gprofiler/) takes a list of genes and reports which Gene Ontology (GO) terms, pathways, or other functional categories are overrepresented.
 
 ![Example of gProfiler output from web interface.](images/gprofiler_web.png)
 
@@ -260,8 +260,8 @@ How GREAT works (McLean et al., 2010):
 
 Not every protein regulates genes: for chromosome-axis proteins like HORMAD1, overlap with hotspots / CTCF sites / promoters says more than GO terms (that's what Biot et al., 2024 did).
 
-gProfiler performe ORA.
-ChIPseeker use clusterProfiler to perform ORA with hypergeometric test.
+gProfiler performs ORA (over-representation analysis).
+In R, ChIPseeker hands enrichment to clusterProfiler (ORA with a hypergeometric test); the Galaxy ChIPseeker tool only annotates and plots, no enrichment.
 :::
 
 ## Coming up next
@@ -277,7 +277,6 @@ ChIPseeker use clusterProfiler to perform ORA with hypergeometric test.
 
 ::: {.notes}
 OPEN: run DiffBind hands-on or theory only?
-A DiffBind exercise needs a second dataset with 2 conditions × ≥2 replicates.
-Demo can be run on hormad1 data,
-or just cut the deliverable back to the reproducible peak set alone.
+The course dataset already fits: HORMAD1 WT vs. Iho1KO, 2 biological replicates each (DiffBind's minimum).
+Otherwise, cut the deliverable back to the reproducible peak set alone.
 :::

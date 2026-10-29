@@ -112,13 +112,13 @@ More biological replicates when:
 - samples are variable: replicates estimate biological noise; noisier source = more replicates needed (clonal cell line: 2–3; primary tissue/patients: often more)
 - the effect is subtle: sequencing deeper reduces counting noise, not biological noise; past ~20–30 M reads, adding replicates beats adding depth for detecting small changes
 
-A technical replicate, in the strict sense, means taking the same library and sequencing it again. The only source of variation between the two runs is the random sampling of molecules from the library plus sequencer error. Both are well characterized: sampling follows Poisson statistics and Illumina error rates are low and stable. So a technical replicate essentially confirms something you already know — that the sequencer works — and its only real benefit is the same as sequencing the original library deeper. It cannot reveal whether the IP worked, whether the chromatin prep was representative, or whether the biology is reproducible, because all of those were fixed before the library was split.
+A technical replicate, in the strict sense, means taking the same library and sequencing it again. The only source of variation between the two runs is the random sampling of molecules from the library plus sequencer error. Both are well characterized: sampling follows Poisson statistics and Illumina error rates are low and stable. So a technical replicate essentially confirms something you already know (that the sequencer works), and its only real benefit is the same as sequencing the original library deeper. It cannot reveal whether the IP worked, whether the chromatin prep was representative, or whether the biology is reproducible, because all of those were fixed before the library was split.
 :::
 
 
 ## Controls
 
-ChIP is enriched but not pure, controls model the background.
+ChIP is enriched but not pure: controls model the background.
 
 | | Procedure | What it captures | Trade-off |
 |---|---|---|---|
@@ -131,7 +131,7 @@ ChIP is enriched but not pure, controls model the background.
 Which control?
 
 - Cell lines, standard TF/histone ChIP → input is sufficient
-- Complex/heterogeneous samples (tissue, whole organism) → add a well-optimised mock IP; the two are complementary, not interchangeable
+- Complex/heterogeneous samples (tissue, whole organism) → add a well-optimized mock IP; the two are complementary, not interchangeable
 - Comparative design (e.g. WT vs. a cofactor's KO) → ChIP in the **target's own KO** as a shared background for both conditions: sharper than input since it matches the antibody's own behavior ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001))
 
 Sequence controls at least as deep as the ChIP; one control per chromatin preparation
@@ -144,7 +144,7 @@ No reliable peaks without controls.
 input = what the chromatin looks like; mock IP = what the IP procedure pulls down without a target
 
 An input library is not uniform across the genome even though nothing was enriched. Some regions systematically give more reads than others for reasons that have nothing to do with your protein:
-*Accessibility*: open chromatin (promoters, enhancers) is sonicated more easily and released more efficiently than compact heterochromatin, so open regions are over-represented in the fragmented chromatin — before any IP.
+*Accessibility*: open chromatin (promoters, enhancers) is sonicated more easily and released more efficiently than compact heterochromatin, so open regions are over-represented in the fragmented chromatin, before any IP.
 *GC content*: PCR during library prep and sequencing itself favour certain GC ranges, so read density varies with sequence composition.
 *Copy number*: if a region is amplified or deleted (very common in cancer cell lines), it yields proportionally more or fewer reads.
 (Also mappability: repetitive regions lose reads at the alignment step.)
@@ -171,7 +171,7 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 
 ## Nobody starts from a blank page
 
-Several ChIP-seq pipelines already exist, each with different trade-offs:
+Several ChIP-seq pipelines already exist, each with different trade-offs. No need to follow every row yet: you'll recognize them all by session 5.
 
 | | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2)<br>(gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|
@@ -180,12 +180,14 @@ Several ChIP-seq pipelines already exist, each with different trade-offs:
 | Alignment | Bowtie2 | Bowtie2/BWA | BWA/Chromap/Bowtie2/STAR | BWA/Bowtie2/STAR |
 | Peak caller | MACS2 | SPP (TF) / MACS2 (histone) | MACS3 | MACS2 |
 | ChIP-specific QC | ✗ | ✓ | ✓ | ✓ |
-| Replicate reproducibility | ✗ | IDR | consensus peakset | IDR |
+| Replicate reproducibility | ✗ | IDR | consensus peak set | IDR |
 | Comparative analysis | ✗ | ✗ | count table only<br>(featureCounts + DESeq2 QC) | ✗ |
 | Annotation | ✗ | ✗ | HOMER | HOMER |
 
 :::{.notes}
-nf-core: builds a consensus peakset and a real count matrix, but DESeq2 is called with design = ~ 1 and there's no DESeq() or results() anywhere. We get size factors, vst, PCA, sample clustering -> the inputs to a differential analysis, not the analysis.
+Present lightly: read the Interface row, then point at the ✗ in the Galaxy column (what this week adds). The step names become concrete over the next sessions.
+
+nf-core: builds a consensus peak set and a real count matrix, but DESeq2 is called with design = ~ 1 and there's no DESeq() or results() anywhere. We get size factors, vst, PCA, sample clustering -> the inputs to a differential analysis, not the analysis.
 
 Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2 appears only in getDESeqSF.r to compute spike-in scaling factors for bigWigs. Reproducibility is IDR, not consensus.
 :::
@@ -284,7 +286,7 @@ Each read has 4 lines:
 ![Example report of bad data. (Source from [Babraham Bioinformatics](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))](images/fastqc_report.png)
 
 ::: {.callout}
-Detail interpretation of FastQC reports is covered in the hands-on session.
+Detailed interpretation of FastQC reports is covered in the hands-on session.
 :::
 
 ## Trim adapters
@@ -295,7 +297,7 @@ Detail interpretation of FastQC reports is covered in the hands-on session.
   - Same known sequence across the whole library
   - Read into whenever a fragment is **shorter than the read length**
 - Left in: unmapped, misaligned, insert size distorted
-- **[Cutadapt](https://cutadapt.readthedocs.io/en/stable/)** removes it
+- **[Cutadapt](https://cutadapt.readthedocs.io/en/stable/)** removes them
 
 
 ::: {.callout}
@@ -303,7 +305,7 @@ Re-run FastQC on the trimmed reads: adapter content should now be near zero.
 :::
 
 ::: {.notes}
-Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes unmapping reads, misalignment, and corrupts insert-size estimates.
+Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes unmapped reads, misalignment, and corrupts insert-size estimates.
 :::
 
 ## Align the reads
@@ -367,9 +369,9 @@ This is the design from earlier in practice: KO-ChIP as background, biological r
 | ChIP target | Genotype | Role in this course | Peak-calling background | Files in Galaxy |
 |---|---|---|---|---|
 | **HORMAD1** | WT | Binding map | Hormad1KO ChIP | [TODO] |
-| HORMAD1 | Hormad1KO | Specificity check: signal should vanish | — | [TODO] |
+| HORMAD1 | Hormad1KO | Specificity check: signal should vanish | none | [TODO] |
 | HORMAD1 | Iho1KO | **Comparative condition** (cofactor KO, target still present) | Hormad1KO ChIP | [TODO] |
-| **TOPOVIBL** | WT | Binding map, *your project* | Input, then Top6bl-/- ChIP | [TODO] |
+| **TOPOVIBL** | WT | Binding map, *your project* | Input, then Top6bl⁻/⁻ ChIP | [TODO] |
 | TOPOVIBL | Top6bl⁻/⁻ | Specificity check | Input | [TODO] |
 
 Both datasets: 2 biological replicates per condition · PE 150bp · mm10 · HORMAD1 data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)
