@@ -27,20 +27,29 @@ format:
 
 # Peak calling with MACS2
 
-## MACS2: what you get, what you choose
+## [MACS2](https://github.com/macs3-project/MACS): what you get, what you choose {.smaller}
 
 - Input: BAM files (ChIP + control)
 - Output: BED format with each row a peak (coordinates + summit + significance)
 - Your choices:
   - default (narrow) vs. `--broad`
-  - control: input / mock IP / KO, each defines a different null
+  - control: input / mock IP / target-KO ChIP, each defines a different null (session 1)
   - use `-f BAMPE` explicitly for paired-end data
-  - `--gsize` (effective genome size): **default is human!** provide the right value for the genome-wide background estimation
+  - `--gsize` (effective genome size): **default is human!** For mouse use `-g mm` (≈ 1.87 × 10⁹), it sets the genome-wide background
 
 ::: {.callout}
-- No control? MACS2 can still call peak but with weaker confidence
-- KO as control = *signal that depends on the protein* → the most stringent null
-- Check other options in the MACS2 [documentation](https://pypi.org/project/MACS2/).
+What a peak means depends on the control it beat:
+
+- vs. **input** → enriched over chromatin background
+- vs. **mock IP** → … and over non-specific pulldown
+- vs. **target-KO ChIP** → only signal that depends on the protein: the most stringent null
+- No control? MACS2 can still call peaks, with weaker confidence
+:::
+
+::: {.notes}
+MACS2 is no longer developed; MACS3 is the successor (same model, used by nf-core). We use MACS2 because it's what our Galaxy server offers.
+
+Effective genome size: MACS2's `mm` (1.87e9) and deepTools' mm10 value (2.50e9 for 150 bp reads, session 2) are different estimates of the "mappable" genome. Use each tool's own value; don't copy one into the other.
 :::
 
 ## What the model is actually doing (1)
@@ -166,7 +175,7 @@ Reproducible ≠ real: a systematic artifact reproduces too.
 4. Output: every paired peak gets an **IDR score** (-125·log₂(IDR)), higher = more reproducible
 
 ::: {.callout}
-- IDR expects both real signals and noise: call peaks with a looser threshold than usual, so the model can see the noise distribution.
+- IDR expects both real signals and noise: call peaks with a looser threshold than usual, so the model can see the noise distribution (e.g. [ENCODE pipeline](https://github.com/ENCODE-DCC/chip-seq-pipeline2/blob/master/docs/input.md): MACS2 `-p 0.01`, then IDR < 0.05).
 - IDR is built for **narrow** peaks: the ranking assumption breaks down for diffuse domains.
 - The number of peaks retained is capped by the weakest replicate.
 :::
@@ -210,9 +219,10 @@ Figure based on ENCODE ChIP-seq guidelines ([Landt et al., 2012](https://doi.org
 ::: {.callout}
 Figure based on ENCODE ChIP-seq guidelines ([Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)).
 
-Decision used by [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001): both ratio < 4 → report Nt with IDR < 0.05; any ratio > 4 → use better self-pseudoreplicates (max(N1, N2)) with IDR < 0.01
+**[ENCODE](https://www.encodeproject.org/chip-seq/transcription_factor/) standard:** passes if both the rescue ratio (Np/Nt) and the self-consistency ratio (N1/N2) are < 2. Labs adapt it, e.g.:
 
-Decision used by [Grey et al., 2017](http://genome.cshlp.org/lookup/doi/10.1101/gr.217240.116): Top N peaks from the pooled dataset, where N = max(Nt < 0.05, Np < 0.01)
+- Decision used by [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001): both ratio < 4 → report Nt with IDR < 0.05; any ratio > 4 → use better self-pseudoreplicates (max(N1, N2)) with IDR < 0.01
+- Decision used by [Grey et al., 2017](http://genome.cshlp.org/lookup/doi/10.1101/gr.217240.116): Top N peaks from the pooled dataset, where N = max(Nt < 0.05, Np < 0.01)
 :::
 
 ::: {.notes}
