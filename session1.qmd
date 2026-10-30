@@ -91,9 +91,7 @@ Keep this table in mind: we'll revisit it, one row at a time, as we go.
 Biological replicates are **not optional**.
 
 - **2 replicates**: for peak calling and descriptive binding maps (ENCODE minimum, [Landt et al., 2012](https://doi.org/10.1101/gr.136184.111))
-- **3+ replicates**: recommended for differential binding analysis between conditions
-- More when feasible ([Yang et al., 2014](https://doi.org/10.5936/csbj.201401002))
-- **Depth** (ENCODE [TF](https://www.encodeproject.org/chip-seq/transcription_factor/) / [histone](https://www.encodeproject.org/chip-seq/histone/) standards): ≥ 20 M usable fragments per replicate for TFs and narrow marks, ≥ 45 M for broad marks; under 10 M is insufficient
+- **3+ replicates**: recommended for differential binding analysis between conditions. More when feasible ([Yang et al., 2014](https://doi.org/10.5936/csbj.201401002))
 
 ::: {.callout}
 When do you need more biological replicates?
@@ -103,6 +101,8 @@ When do you need more biological replicates?
 :::
 
 **Technical replicates** add little, invest in biological ones.
+
+- **Depth** (ENCODE [TF](https://www.encodeproject.org/chip-seq/transcription_factor/) / [histone](https://www.encodeproject.org/chip-seq/histone/) standards): ≥ 20 M usable fragments per replicate for TFs and narrow marks, ≥ 45 M for broad marks
 
 :::{.notes}
 Depth: our training data are down-sampled to keep Galaxy jobs short, so they fall well below these numbers on purpose; don't judge depth from them.
@@ -171,8 +171,6 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 
 ## Nobody starts from a blank page
 
-Several ChIP-seq pipelines already exist, each with different trade-offs. No need to follow every row yet: you'll recognize them all by session 5.
-
 | | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2)<br>(gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|
 | Interface | GUI | CLI | CLI | CLI |
@@ -186,6 +184,8 @@ Several ChIP-seq pipelines already exist, each with different trade-offs. No nee
 
 :::{.notes}
 Present lightly: read the Interface row, then point at the ✗ in the Galaxy column (what this week adds). The step names become concrete over the next sessions.
+
+Several ChIP-seq pipelines already exist, each with different trade-offs. No need to follow every row yet: you'll recognize them all by session 5.
 
 nf-core: builds a consensus peak set and a real count matrix, but DESeq2 is called with design = ~ 1 and there's no DESeq() or results() anywhere. We get size factors, vst, PCA, sample clustering -> the inputs to a differential analysis, not the analysis.
 
@@ -259,7 +259,7 @@ Each sample produces data in a different format as it progresses through the ses
 | After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
 
 ::: {.callout}
-Today, we go as far as an **aligned BAM**, with the following steps:
+This session, we go as far as an **aligned BAM**, with the following steps:
 
 QC Raw reads → Trim adapters → Align the reads
 
@@ -371,13 +371,13 @@ This is the design from earlier in practice: KO-ChIP as background, biological r
 | **HORMAD1** | WT | Binding map | Hormad1KO ChIP | [TODO] |
 | HORMAD1 | Hormad1KO | Specificity check: signal should vanish | none | [TODO] |
 | HORMAD1 | Iho1KO | **Comparative condition** (cofactor KO, target still present) | Hormad1KO ChIP | [TODO] |
-| **TOPOVIBL** | WT | Binding map, *your project* | Input, then Top6bl⁻/⁻ ChIP | [TODO] |
-| TOPOVIBL | Top6bl⁻/⁻ | Specificity check | Input | [TODO] |
+| **TOPOVIBL** | WT | Binding map, *your project* | Input, then Top6bl-/- ChIP | [TODO] |
+| TOPOVIBL | Top6bl-/- | Specificity check | Input | [TODO] |
 
 Both datasets: 2 biological replicates per condition · PE 150bp · mm10 · HORMAD1 data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)
 
 ::: {.callout}
-Only **WT vs. Iho1KO** is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO, Top6bl⁻/⁻) tests the antibody, not the biology.
+Only **WT vs. Iho1KO** is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO, Top6bl-/-) tests the antibody, not the biology.
 :::
 
 ::: {.notes}
