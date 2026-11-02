@@ -31,8 +31,8 @@ format:
 
 Use [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) to **flag** duplicate reads in the BAM file:
 
-- Found by matching the 5′ start position and strand of each read (for paired-end: of both mates)
-- Origin distinguished by comparing physical position on the flow cell
+1. Same alignment position (and strand, mate position, library) → they’re duplicates.
+2. Among those duplicates, close together on the flowcell → optical. Not close → PCR.
 
 So we can:
 
@@ -44,7 +44,9 @@ For peak calling alone, MACS2 handles duplicates itself (`--keep-dup 1` by defau
 :::
 
 ::: {.notes}
-1st determine duplicates by the 5′ start position and strand of each read (both mates for paired-end), then distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates.
+1st by alignment position: determine duplicates by the 5′ start position and strand of each read (both mates for paired-end), then (physical position) distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates.
+PCR duplicates come from library preparation, they reflect library complexity. (They show how often you sequenced a molecule you’d already seen. A low PCR duplicate rate means most reads come from distinct original fragments, so the library still has plenty of unseen molecules left.)
+Optical duplicates come from the sequencing, a single cluster is read as if it were two.
 :::
 
 ## Filter the BAM {.smaller}
