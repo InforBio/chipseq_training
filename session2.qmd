@@ -49,28 +49,27 @@ PCR duplicates come from library preparation, they reflect library complexity. (
 Optical duplicates come from the sequencing, a single cluster is read as if it were two.
 :::
 
-## Filter the BAM {.smaller}
+## Filter the BAM
 
-Use [Samtools view](http://www.htslib.org/doc/samtools-view.html) to filter out the following reads:
+Use [Samtools view](http://www.htslib.org/doc/samtools-view.html) to remove:
 
-- **MAPQ** (e.g. ≥ 30): unmapped, ambiguous, multi-mapping reads
-- **Duplicates**: PCR/optical copies that inflate coverage without adding signal
-- **Properly paired** (paired-end data): keep only pairs where both mates aligned as expected (`-f 2`)
+- **Low mapping quality reads** (e.g. MAPQ < 30): ambiguous or multi-mapping reads
+- **Improperly paired reads** (PE data): pairs where the mates did not align as expected
+- **Duplicate reads**: PCR/optical copies that inflate coverage without adding signal
 
-Use [BEDTools intersect](https://bedtools.readthedocs.io/en/latest/content/tools/intersect.html) to filter out reads overlapping:
+Use [BEDTools intersect](https://bedtools.readthedocs.io/en/latest/content/tools/intersect.html) to remove:
 
-- **Blacklist**: reads in regions known to give false signal ([ENCODE Blacklist v2](https://github.com/Boyle-Lab/Blacklist/tree/master/lists), [Amemiya et al., 2019](https://doi.org/10.1038/s41598-019-45839-z); we use `mm10-blacklist.v2.bed.gz`)
+- **Blacklisted reads**: reads in regions with artifactual high signal ([ENCODE Blacklist v2](https://github.com/Boyle-Lab/Blacklist/tree/master/lists); `mm10-blacklist.v2.bed.gz`)
 
 
 ::: {.callout}
 This is the finish line for the BAM-cleanup step: a clean, filtered BAM, ready for ChIP-specific QC below.
 :::
 
-<br>
-
 If you want to have an aggregated quality summary report across steps/samples, you can use the **[MultiQC](https://seqera.io/multiqc/)** tool.
 
 ::: {.notes}
+`-q 30` for MAPQ ≥ 30, or `-F 4` to remove unmapped reads; `-f 2` for properly paired reads; `-F 1024` to remove duplicates;
 keep only confidently placed ones
 PCR/optical duplicates inflate coverage at one position without adding real signal
 blacklist: repetitive regions that produce false signal in every sample, regardless of the ChIP; available for human/mouse/D. melanogaster/C. elegans, may not exist for other species
