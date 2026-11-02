@@ -105,7 +105,7 @@ seq QC: the same regardless of the assay.
 |---|---|---|
 | Did each IP concentrate reads over background? | Fingerprint | `plotFingerprint` |
 | Do replicates agree and separate from control? | Genome-wide correlation, PCA | `multiBamSummary` + `plotCorrelation` / `plotPCA` |
-| What fraction of reads support the peaks? | FRiP *(session 3)* | `plotEnrichment` |
+| What fraction of reads are found in the peaks? | FRiP *(session 3)* | `plotEnrichment` |
 
 <br>
 
@@ -114,23 +114,20 @@ seq QC: the same regardless of the assay.
 - We'll come back to FRiP once we have peaks, in session 3.
 :::
 
-## plotFingerprint
+## Is the ChIP enriched?
 
-*Does the ChIP concentrate reads over background?*
+Fingerprint plots show the **cumulative fraction of reads vs. fraction of genome**
+(like Lorenz curves in economics):
 
-<br>
+1. Tile the genome into bins and count reads per bin
+2. Sort bins from low to high coverage and plot the cumulative read fraction
 
-The principle:
-
-- Tile the genome into bins, count reads per bin
-- Sort bins low → high, plot the cumulative fraction of reads
-
-A perfectly uniform genome (no enrichment anywhere) would trace the diagonal.
+Uniform coverage (no enrichment) would follow the diagonal.
 
 ::: {.callout}
-- Plot ChIP and control on the same axes: a weak ChIP hugs its control's curve.
-- A real-life control never reaches the diagonal either: accessibility & mappability
-  create **shared background** structure in every sample.
+- Plot ChIP and control together: a weak ChIP stays close to its control.
+- Even a control deviates from the diagonal: mappability, GC content and
+  accessibility create **shared background** in every sample.
 :::
 
 ::: {.notes}
@@ -143,41 +140,51 @@ For a number instead of a curve: `--outQualityMetrics`, and `--JSDsample <input.
 gives the Jensen–Shannon distance of each ChIP to the input.
 :::
 
-## Reading "fingerprint" plots
+## Reading fingerprint plots
 
 ![Source from [deepTools plotFingerprint](https://deeptools.readthedocs.io/en/3.0.0/content/tools/plotFingerprint.html#what-the-plots-tell-you) documentation.](images/QC_fingerprint.png)
 
 ::: {.callout}
 - The further a curve bows away from the diagonal, the more reads sit in few bins → enrichment.
-- A long flat start = many empty bins → might be low sequencing depth or extremely concentrated enrichment.
-- Broad enrichment gives a less distinct curve: it's not necessarily a failed ChIP.
+- A flat start = empty bins: unmappable regions, low depth, or very concentrated enrichment.
+- Broad marks give less distinct curves: not necessarily a failed ChIP.
 :::
 
 ::: {.notes}
 For factors that will enrich well-defined, rather narrow regions (e.g. transcription factors such as p300), the resulting plot can be used to assess the strength of a ChIP, but the broader the enrichments are to be expected, the less clear the plot will be. (deepTools documentation)
 :::
 
-## Replicate correlation: do the samples agree?
+## Do the samples agree?
 
 **What fingerprint can't see:** two well-enriched replicates can still disagree on *where* the signal is,
 and it won't catch sample swaps, batch effects.
 
 ::: {.smaller}
 - [`multiBamSummary`](https://deeptools.readthedocs.io/en/develop/content/tools/multiBamSummary.html) bins the genome and counts reads per bin, per BAM.
-- [`plotCorrelation`](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) / [`plotPCA`](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) then show whether replicates of the same mark cluster together, and separate from other marks.
+- [`plotCorrelation`](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) / [`plotPCA`](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) then show whether replicates cluster together and separate from other marks.
 :::
 
 ::: {.callout}
-- Default bin size is 10 kb, but you can go finer for more discriminating power (at the cost of more noise).
-- Use Spearman correlation: Pearson is sensitive to outliers (e.g. a few very high coverage bins, the shared background again).
+- Default bins: 10 kb (smaller = more resolution, more noise).
+- Correlation: use Spearman; insensitive to depth.
+- PCA: plot sample projections (`--transpose`, up to v4.0); sensitive to depth.
 :::
 
-## Reading the correlation results
+::: {.notes}
+- Default bin size is 10 kb, but you can go finer for more discriminating power (at the cost of more noise).
+- Use Spearman correlation: Pearson is sensitive to outliers (e.g. a few very high coverage bins, the shared background again).
+- PCA: use `--transpose` for a standard PCA (otherwise PC1 mostly reflects shared background).
+- PCA on raw counts is sensitive to depth: normalize first (e.g. CPM bigWigs).
+:::
+
+## Reading the correlation/PCA results
 
 ![Examples from [deepTools plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) and [plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) documentation.](images/QC_correlation.png)
 
 ::: {.callout}
-It's normal for ChIP to be correlated with control. The question is relative: ChIP-ChIP ≫ ChIP-control?
+It's normal for ChIP to be correlated with control (shared background). 
+
+The question is relative: is ChIP-ChIP ≫ ChIP-control?
 :::
 
 # From reads to coverage
