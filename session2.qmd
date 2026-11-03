@@ -1,9 +1,11 @@
 ---
 title: "Session 2: BAM Cleanup, ChIP-Specific QC & Coverage"
-subtitle: "ChIP-seq Training · Theory"
+subtitle: "ChIP-seq Training"
 format:
   revealjs:
-    theme: [default, theme.scss]
+    theme: [dracula, theme.scss]
+    width: 1280
+    height: 800
     slide-number: c/t
     transition: fade
     footer: "ChIP-seq in Galaxy · Session 2"

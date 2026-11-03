@@ -1,12 +1,11 @@
 ---
 title: "Session 1: Concepts, Design & FASTQ to BAM"
-subtitle: "ChIP-seq Training · Theory"
+subtitle: "ChIP-seq Training"
 format:
   revealjs:
-    theme: dracula
-    # theme: [default, theme.scss]
-    width: 1600
-    height: 1000
+    theme: [dracula, theme.scss]
+    width: 1280
+    height: 800
     slide-number: c/t
     transition: fade
     footer: "ChIP-seq in Galaxy · Session 1"
@@ -172,7 +171,7 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 
 # Bioinformatics pipeline landscape
 
-## Nobody starts from a blank page {.smaller}
+## Nobody starts from a blank page
 
 | | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2)<br>(gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|

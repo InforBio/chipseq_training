@@ -1,39 +1,88 @@
 /*-- scss:defaults --*/
 
-$body-bg: #fcfcfb;
-$body-color: #0b0b0b;
-$text-muted: #52514e;
+// Layered on top of Quarto's dracula theme: theme: [dracula, theme.scss].
+// Theory slides use dracula (dark). Hands-on slides set
+// background-color="#f8f8f2" (dracula's foreground); reveal then tags them
+// .has-light-background and we switch to the Alucard (Dracula light) palette.
 
-$link-color: #2a78d6;
-$selection-bg: #cde2fb;
+// Alucard palette, for light (hands-on) slides
+$light-fg: #1f1f1f;
+$light-purple: #644ac9;
+$light-pink: #a3144d;
+$light-cyan: #036a96;
+$light-green: #14710a;
+$light-orange: #a34d14;
+$light-yellow: #846e15;
+$light-comment: #635d97;
+$light-line: #d6d5cc;
 
-$presentation-heading-color: #0b0b0b;
 $presentation-heading-font-weight: 700;
 $presentation-h2-font-size: 1.5em;
 $presentation-font-size-root: 30px;
 
-$code-block-bg: #f4f3ef;
-$code-block-border-color: #e1e0d9;
+// Quarto's own light-background overrides (text, links, code, footer, slide number)
+$light-bg-text-color: $light-fg;
+$light-bg-link-color: $light-pink;
+$light-bg-code-color: $light-green;
 
 /*-- scss:rules --*/
 
+// Semantic colors, swapped per slide background
+.reveal {
+  --c-narrow: #{$cyan};
+  --c-broad: #{$orange};
+  --c-control: #{$comment};
+  --c-muted: #{$comment};
+  --c-line: #{$selection};
+  --c-box-bg: #{$selection};
+  --c-accent: #{$purple};
+}
+
+.reveal .slides section.has-light-background {
+  --c-narrow: #{$light-cyan};
+  --c-broad: #{$light-orange};
+  --c-control: #{$light-comment};
+  --c-muted: #{$light-comment};
+  --c-line: #{$light-line};
+  --c-box-bg: #ecebe3;
+  --c-accent: #{$light-purple};
+  // dracula's bold/italic/bullet colors are unreadable on a light background
+  --r-bold-color: #{$light-orange};
+  --r-italic-color: #{$light-yellow};
+  --r-inline-code-color: #{$light-green};
+  --r-list-bullet-color: #{$light-cyan};
+
+  h1, h2, h3, h4, h5, h6 {
+    color: $light-purple;
+  }
+
+  table th, table td {
+    border-color: $light-line;
+  }
+}
+
 .reveal .slide-number {
-  color: #898781;
+  color: var(--c-muted);
+}
+
+// Quarto doesn't recolor the footer on light slides, it stays near-white
+.reveal.has-light-background .footer {
+  color: $light-comment;
 }
 
 .reveal h2 {
-  border-bottom: 2px solid #e1e0d9;
+  border-bottom: 2px solid var(--c-line);
   padding-bottom: 0.2em;
 }
 
 .reveal .subtitle {
-  color: #52514e;
+  color: var(--c-muted);
 }
 
-// Fixed categorical identity used everywhere: narrow = blue, broad = orange, control = gray
-.narrow { color: #2a78d6; font-weight: 600; }
-.broad  { color: #eb6834; font-weight: 600; }
-.control { color: #52514e; font-weight: 600; }
+// Fixed categorical identity used everywhere: narrow = cyan, broad = orange, control = gray
+.narrow { color: var(--c-narrow); font-weight: 600; }
+.broad  { color: var(--c-broad); font-weight: 600; }
+.control { color: var(--c-control); font-weight: 600; }
 
 .badge-narrow, .badge-broad, .badge-control {
   display: inline-block;
@@ -42,38 +91,50 @@ $code-block-border-color: #e1e0d9;
   font-size: 0.65em;
   font-weight: 700;
   vertical-align: middle;
+  color: $background;
 }
-.badge-narrow { background: #cde2fb; color: #184f95; }
-.badge-broad  { background: #fbdccb; color: #8a3a17; }
-.badge-control{ background: #e1e0d9; color: #383835; }
+.badge-narrow { background: var(--c-narrow); }
+.badge-broad  { background: var(--c-broad); }
+.badge-control{ background: var(--c-control); }
+.reveal .slides section.has-light-background {
+  .badge-narrow, .badge-broad, .badge-control { color: #fff; }
+}
 
-.reveal .callout {
-  border-left: 4px solid #2a78d6;
-  background: #f4f8fd;
+.reveal div.callout {
+  border: none;
+  border-left: 4px solid var(--c-narrow);
+  background: var(--c-box-bg);
   padding: 0.5em 0.9em;
   border-radius: 0 8px 8px 0;
   font-size: 0.82em;
   margin-top: 0.6em;
 }
 
-.reveal .callout.warn {
-  border-left-color: #eda100;
-  background: #fdf6e6;
+.reveal div.callout.warn {
+  border-left-color: $yellow;
 }
 
-.reveal .callout.pitfall {
-  border-left-color: #e34948;
-  background: #fdecec;
+.reveal div.callout.pitfall {
+  border-left-color: $red;
 }
 
 .reveal .open-question {
-  border-left: 4px dashed #898781;
-  background: #f2f2f0;
+  border-left: 4px dashed var(--c-muted);
+  background: var(--c-box-bg);
   padding: 0.5em 0.9em;
   border-radius: 0 8px 8px 0;
   font-size: 0.78em;
-  color: #52514e;
+  color: var(--c-muted);
   margin-top: 0.6em;
+}
+
+// Many figures are transparent PNGs drawn with dark text for a white page;
+// give every slide image a light card so they stay readable on dracula.
+.reveal .slides section img {
+  background: $foreground;
+  padding: 0.3em;
+  border-radius: 6px;
+  box-sizing: border-box; // keep the padding inside max-width / r-stretch
 }
 
 .reveal table {
@@ -100,11 +161,11 @@ $code-block-border-color: #e1e0d9;
 
 .reveal .small {
   font-size: 0.72em;
-  color: #52514e;
+  color: var(--c-muted);
 }
 
 .reveal .diagram pre code {
-  font-size: 0.85em;
+  font-size: 1.1em;
   line-height: 1.25;
   white-space: pre;
   max-height: none; /* reveal.js caps pre code at 400px, which clipped the journey diagram */
@@ -116,8 +177,8 @@ $code-block-border-color: #e1e0d9;
   top: 0.6em;
   right: 0.9em;
   font-size: 0.42em;
-  background: #0b0b0b;
-  color: #fcfcfb;
+  background: var(--c-accent);
+  color: $background;
   padding: 0.2em 0.7em;
   border-radius: 999px;
   letter-spacing: 0.03em;
@@ -128,22 +189,31 @@ $code-block-border-color: #e1e0d9;
 // .reveal (injected via include-after-body), so they sit above reveal's own
 // scaled .slides container and stay pinned to the real viewport corners
 // instead of scaling with slides.
+// Reveal bubbles .has-light-background up to the .reveal element on light
+// (hands-on) slides, which the sibling selectors below key off.
 .corner-logo {
   position: fixed;
   top: 16px;
   right: 20px;
   z-index: 40;
   display: block;
-  height: 33.6px;
+  height: 24px;
   width: auto;
-  opacity: 0.92;
+  opacity: 0.85;
   pointer-events: none;
 }
 
+// fond_noir_small is transparent; fond_blanc_small has an opaque white box,
+// which multiply blends into the hands-on background.
+.corner-logo.logo-light {
+  display: none;
+  mix-blend-mode: multiply;
+}
+.reveal.has-light-background ~ .corner-logo.logo-dark { display: none; }
+.reveal.has-light-background ~ .corner-logo.logo-light { display: block; }
+
 @media (max-width: 600px) {
-  .corner-logo {
-    height: 22px;
-  }
+  .corner-logo { height: 16px; }
 }
 
 .home-button {
@@ -156,9 +226,9 @@ $code-block-border-color: #e1e0d9;
   gap: 6px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: #fcfcfb;
-  border: 1px solid #e1e0d9;
-  color: #52514e;
+  background: $selection;
+  border: 1px solid $comment;
+  color: $foreground;
   font-size: 14px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   text-decoration: none;
@@ -166,9 +236,20 @@ $code-block-border-color: #e1e0d9;
 }
 
 .home-button:hover {
-  color: #2a78d6;
-  border-color: #2a78d6;
+  color: $cyan;
+  border-color: $cyan;
   text-decoration: none;
+}
+
+.reveal.has-light-background ~ .home-button {
+  background: #fff;
+  border-color: $light-line;
+  color: $light-fg;
+
+  &:hover {
+    color: $light-cyan;
+    border-color: $light-cyan;
+  }
 }
 
 @media (max-width: 600px) {
