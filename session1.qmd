@@ -3,7 +3,10 @@ title: "Session 1: Concepts, Design & FASTQ to BAM"
 subtitle: "ChIP-seq Training · Theory"
 format:
   revealjs:
-    theme: [default, theme.scss]
+    theme: dracula
+    # theme: [default, theme.scss]
+    width: 1600
+    height: 1000
     slide-number: c/t
     transition: fade
     footer: "ChIP-seq in Galaxy · Session 1"
@@ -24,8 +27,8 @@ format:
 1. What is ChIP-seq measuring?
 2. Designing an analyzable experiment
 3. Bioinformatics pipeline landscape
-4. After sequencing: from reads to an aligned BAM
-5. Finding your way around Galaxy
+4. Finding your way around Galaxy
+5. After sequencing: from reads to an aligned BAM
 
 # What is ChIP-seq measuring?
 
@@ -169,7 +172,7 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 
 # Bioinformatics pipeline landscape
 
-## Nobody starts from a blank page
+## Nobody starts from a blank page {.smaller}
 
 | | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2)<br>(gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|
@@ -202,131 +205,6 @@ Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2
 <br>
 
 **What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization, etc. Part of what you'll learn this week is exactly how we close that gap.
-
-# After sequencing: from reads to an aligned BAM
-
-## The journey
-
-::: {.diagram}
-```
-[S1]                  FASTQ
-                        │  QC + trim, then align
-                        ▼
-[S2]                  raw BAM
-                        │  mark duplicates + filter
-                        ▼
-                      clean BAM
-        ┌───────────────┼─────────────────┐
-        ▼               ▼                 │
-      ChIP QC       coverage              ▼
-[S3]                                 peak calling
-                                (per-replicate peaks)
-                               ┌──────────┴────────────┐
-                               ▼                       │
-                       reproducibility                 │
-                       (final peak set)                │
-                               │                       ▼
-[S4]                           │              differential analysis
-                               │                (final region set)
-                               └───────────┬───────────┘
-                                           ▼
-                 visualization / annotation / motif / enrichment
-                                           │
-[S5]                          build a reusable Galaxy workflow
-```
-:::
-
-::: {.notes}
-raw BAM is tagged [S2], not [S1]: it's what S1 hands off, but the arrow
-right below it (mark duplicates + filter) is S2's own work turning it into
-a clean BAM. Peak calling branches straight off the clean BAM from S2 (same
-as ChIP QC and coverage), it doesn't wait on coverage. S3's reproducibility
-check and S4's differential analysis are parallel siblings, both working
-from the same per-replicate peaks, not a sequential chain: each produces
-its own final set, and both feed the same downstream
-visualization/annotation/motif step.
-:::
-
-## What "the data" looks like at each stage
-
-Each sample produces data in a different format as it progresses through the sessions:
-
-| Stage | Format | What it represents |
-|---|---|---|
-| Raw output | FASTQ | Millions of short reads, each a fragment of enriched or background chromatin |
-| After alignment | BAM | Reads placed on the reference genome |
-| After coverage | bigWig | Read density along the genome |
-| After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
-
-::: {.callout}
-This session, we go as far as an **aligned BAM**, with the following steps:
-
-QC Raw reads → Trim adapters → Align the reads
-
-Session 2 picks up from there: mark duplicates → filter the BAM → ChIP-specific QC.
-:::
-
-::: {.notes}
-here's the full data journey across all five sessions
-:::
-
-## FASTQ: raw reads
-
-Each read has 4 lines:
-
-![](images/fastq_example.png)
-
-- **Single-end (SE)**: one file, one read per fragment
-- **Paired-end (PE)**: two files (R1, R2), the two ends of the same fragment, read toward each other.
-
-## Control FASTQ quality
-
-**[FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)** checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).
-
-![Example report of bad data. (Source from [Babraham Bioinformatics](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))](images/fastqc_report.png)
-
-::: {.callout}
-Detailed interpretation of FastQC reports is covered in the hands-on session.
-:::
-
-## Trim adapters
-
-![Paired-end sequencing fragment.](images/seq_fragment.png){width="50%" .nostretch}
-
-- **Adapters**, ligated in library prep, let fragments bind the flow cell
-  - Same known sequence across the whole library
-  - Read into whenever a fragment is **shorter than the read length**
-- Left in: unmapped, misaligned, insert size distorted
-- **[Cutadapt](https://cutadapt.readthedocs.io/en/stable/)** removes them
-
-
-::: {.callout}
-Re-run FastQC on the trimmed reads: adapter content should now be near zero.
-:::
-
-::: {.notes}
-Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes unmapped reads, misalignment, and corrupts insert-size estimates.
-:::
-
-## Align the reads
-
-[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) aligns each read to a known *reference genome*, fast enough for millions of short reads.
-
-- **Reference genome build** (e.g. mm10 vs. mm9): match it to your species and to any published data you'll compare against
-- Output: **SAM** (human-readable) / **BAM** (compressed)
-  - keeps the FASTQ read ID
-  - adds alignment coordinates, mapping quality (MAPQ), flags, etc.
-- **Alignment rate** (in the log file): healthy is **≥ 70–80%**; lower suggests missed adapter contamination, wrong genome/species, or degraded library
-
-::: {.callout}
-This is the finish line for today: an aligned, sorted BAM, ready for cleanup and QC in session 2.
-:::
-
-::: {.notes}
-BLAST is used for a small number of short sequences to find where they come from, not built for NGS-scale data.
-
-Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (pipeline landscape) for exactly this."
-:::
 
 # Finding your way around Galaxy
 
@@ -388,6 +266,129 @@ Iho1KO: HORMAD1 drops at functional elements but is unchanged at CTCF sites (the
 TOPOVIBL data: kept deliberately as a QC-diagnosis exercise (similar peak counts in WT and KO against input → what do you check next?).
 
 TODO before delivery: confirm that the Iho1KO ChIP also uses Hormad1KO as background, and fill in the Galaxy file names.
+:::
+
+# After sequencing: from reads to an aligned BAM
+
+## The journey
+
+::: {.diagram}
+```
+[S1]                  FASTQ
+                        │  trim + align, sequencing QC
+                        ▼
+[S2]                  raw BAM
+                        │  mark duplicates + filter
+                        ▼
+                      clean BAM
+        ┌───────────────┼─────────────────┐
+        ▼               ▼                 │
+      ChIP QC       coverage              ▼
+[S3]                                 peak calling
+                                (per-replicate peaks)
+                               ┌──────────┴────────────┐
+                               ▼                       │
+                       reproducibility                 │
+                       (final peak set)                │
+                               │                       ▼
+[S4]                           │              differential analysis
+                               │                (final region set)
+                               └───────────┬───────────┘
+                                           ▼
+                 visualization / annotation / motif / enrichment
+                                           │
+[S5]                          build a reusable Galaxy workflow
+```
+:::
+
+::: {.notes}
+raw BAM is tagged [S2], not [S1]: it's what S1 hands off, but the arrow
+right below it (mark duplicates + filter) is S2's own work turning it into
+a clean BAM. Peak calling branches straight off the clean BAM from S2 (same
+as ChIP QC and coverage), it doesn't wait on coverage. S3's reproducibility
+check and S4's differential analysis are parallel siblings, both working
+from the same per-replicate peaks, not a sequential chain: each produces
+its own final set, and both feed the same downstream
+visualization/annotation/motif step.
+:::
+
+## What "the data" looks like at each stage
+
+Each sample produces data in a different format as it progresses through the sessions:
+
+| Stage | Format | What it represents |
+|---|---|---|
+| Raw output | FASTQ | Millions of short reads, each a fragment of enriched or background chromatin |
+| After alignment | BAM | Reads placed on the reference genome |
+| After coverage | bigWig | Read density along the genome |
+| After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
+
+::: {.callout}
+This session, we go as far as an **aligned BAM**, with the following steps:
+
+Trim adapters → QC Trimmed reads → Align the reads
+
+Session 2 picks up from there: mark duplicates → filter the BAM → ChIP-specific QC.
+:::
+
+::: {.notes}
+here's the full data journey across all five sessions
+:::
+
+## FASTQ: raw reads
+
+Each read has 4 lines:
+
+![](images/fastq_example.png)
+
+- **Single-end (SE)**: one file, one read per fragment
+- **Paired-end (PE)**: two files (R1, R2), the two ends of the same fragment, read toward each other.
+
+## ✋ Hands-on: Control FASTQ quality {background-color="#f8f8f2"}
+
+**[FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)** checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).
+
+![Example report of bad data. (Source from [Babraham Bioinformatics](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))](images/fastqc_report.png)
+
+
+## ✋ Hands-on: Trim adapters {background-color="#f8f8f2"}
+
+**Adapters**, ligated in library prep, let fragments bind the flow cell:
+
+  - Same known sequence across the whole library, depending on the kit used
+  - Read into whenever a fragment is **shorter than the read length**
+![Paired-end sequencing fragment.](images/seq_fragment.png){width="50%" .nostretch}
+
+Left in: unmapped, misaligned, insert size distorted
+
+- Removes them with **[Cutadapt](https://cutadapt.readthedocs.io/en/stable/)**
+
+::: {.callout}
+Re-run FastQC on the trimmed reads: adapter content should now be near zero.
+:::
+
+::: {.notes}
+Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes unmapped reads, misalignment, and corrupts insert-size estimates.
+:::
+
+## Align the reads
+
+[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) aligns each read to a known *reference genome*, fast enough for millions of short reads.
+
+- **Reference genome build** (e.g. mm10 vs. mm9): match it to your species and to any published data you'll compare against
+- Output: **SAM** (human-readable) / **BAM** (compressed)
+  - keeps the FASTQ read ID
+  - adds alignment coordinates, mapping quality (MAPQ), flags, etc.
+- **Alignment rate** (in the log file): healthy is **≥ 70–80%**; lower suggests missed adapter contamination, wrong genome/species, or degraded library
+
+::: {.callout}
+This is the finish line for today: an aligned, sorted BAM, ready for cleanup and QC in session 2.
+:::
+
+::: {.notes}
+BLAST is used for a small number of short sequences to find where they come from, not built for NGS-scale data.
+
+Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (pipeline landscape) for exactly this."
 :::
 
 ## Coming up next
