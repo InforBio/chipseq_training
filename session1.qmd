@@ -400,3 +400,53 @@ Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in G
 <br>
 
 **Deliverable**: aligned, sorted BAM files, ready for session 2.
+
+<!-- TODO: callout style demo, remove before delivery -->
+
+## Callout examples (theory)
+
+::: {.callout-note}
+## Note
+FastQC flags are calibrated for whole-genome DNA-seq, not ChIP-seq.
+:::
+
+::: {.callout-tip}
+## Tip
+Rename datasets as soon as they appear in the history.
+:::
+
+::: {.callout-warning}
+A low alignment rate often means the wrong genome build.
+:::
+
+::: {.callout-important}
+Never trim adapters with a kit sequence other than the one used in library prep.
+:::
+
+::: {.callout-caution}
+Re-running a tool creates a new dataset; it does not overwrite the old one.
+:::
+
+## ✋ Callout examples (hands-on) {background-color="#f8f8f2"}
+
+::: {.callout-note}
+## Note
+FastQC flags are calibrated for whole-genome DNA-seq, not ChIP-seq.
+:::
+
+::: {.callout-tip}
+## Tip
+Rename datasets as soon as they appear in the history.
+:::
+
+::: {.callout-warning}
+A low alignment rate often means the wrong genome build.
+:::
+
+::: {.callout-important}
+Never trim adapters with a kit sequence other than the one used in library prep.
+:::
+
+::: {.callout-caution}
+Re-running a tool creates a new dataset; it does not overwrite the old one.
+:::
