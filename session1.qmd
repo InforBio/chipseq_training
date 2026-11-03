@@ -52,11 +52,11 @@ Everything we do computationally starts *after* step "sequencing": the sequencer
 
 <br>
 
-<span class="badge-narrow" style="font-size: 1em;">Narrow</span> (e.g. CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.
+**Narrow** (e.g. CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.
 
 <br>
 
-<span class="badge-broad" style="font-size: 1em;">Broad</span> (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow.
+**Broad** (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow.
 
 <br>
 
@@ -78,7 +78,7 @@ The shape of enrichment drives a different analysis choice at every stage of the
 
 ## Where this comes back
 
-| Stage | <span class="narrow">Narrow</span><br>(CTCF, H3K4me3) | <span class="broad">Broad</span><br>(H3K27me3) | Covered |
+| Stage | Narrow<br>(CTCF, H3K4me3) | Broad<br>(H3K27me3) | Covered |
 |---|---|---|---|
 | ChIP quality QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Session 2 |
 | Peak calling (MACS2) | by default | `--broad` mode | Session 3 |

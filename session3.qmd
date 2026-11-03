@@ -73,7 +73,7 @@ MACS2 is no longer developed; MACS3 is the successor (same model, used by nf-cor
 
 Steps 1-3 are identical in both modes; they diverge at step 4. Both also always produce a `_peaks.xls` file with full peak info and run parameters.
 
-| | <span class="narrow">narrow</span> mode (default) | <span class="broad">\-\-broad</span> mode |
+| | narrow mode (default) | `--broad` mode |
 |---|---|---|
 | Example use for | CTCF, H3K4me3 | H3K27me3 |
 | Step 4 | Cutoff (q/p) → bridge gaps < read length → drop regions < d | Applied twice: strict cutoff → strong regions; loose `--broad-cutoff`, gaps < 4d → domains (strong regions nested inside) |
@@ -279,7 +279,7 @@ Based on the code in the [ChIP-R GitHub repository](https://github.com/rhysnewel
 |---|---|---|
 | Replicates | Pairwise | *n* natively (≥ 2) |
 | Peak calling upstream | Relaxed threshold required | Normal threshold |
-| Mark type | <span class="narrow">Narrow</span> | <span class="narrow">Narrow</span> & <span class="broad">Broad</span> |
+| Mark type | Narrow | Narrow & Broad |
 | Recognition | ENCODE standard | Published 2021, less established |
 
 <br>
@@ -294,7 +294,7 @@ To compare them, use matched peak counts (top *N* from each) rather than matched
 
 ## Narrow vs. broad: thread update
 
-| Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
+| Stage | Narrow | Broad | Status |
 |---|---|---|---|
 | plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
 | MACS2 | by default | `--broad` mode | ✓ Session 3 |
