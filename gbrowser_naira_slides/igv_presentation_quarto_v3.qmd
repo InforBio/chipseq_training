@@ -1,0 +1,420 @@
+---
+title: "IGV for ChIP-seq"
+subtitle: "Hands-on training: genome browsing and ChIP-seq data visualization"
+author: "Your Name — InforBio (IBPS, Sorbonne Université)"
+date: today
+format:
+  revealjs:
+    theme: night
+    slide-number: true
+    transition: slide
+    chalkboard: true            # note: incompatible with embed-resources: true
+    preview-links: auto
+    footer: "IGV for ChIP-seq — InforBio training"
+    # logo: images/inforbio_logo.png
+    width: 1600
+    height: 900
+    code-overflow: wrap
+    include-in-header:
+      text: |
+        <style>
+        .screenshot {
+          border: 2px dashed #888; border-radius: 8px; padding: 1.2em;
+          text-align: center; color: #aaa; font-style: italic; margin: 0.6em 0;
+        }
+        </style>
+---
+
+<!--
+Screenshots: each placeholder below is a `::: {.screenshot}` block.
+Replace it with an image, e.g. ![](images/igv_interface.png){width=85%}
+-->
+
+# Introduction
+
+## Learning objectives
+
+By the end of this session, you should be able to:
+
+- Navigate IGV and select the correct reference genome.
+- Load and organize ChIP-seq files (BAM, BigWig, peaks, annotations).
+- Set track scales so that samples can be compared honestly.
+- Inspect called peaks in their genomic context and at read level.
+- Save, share and reproduce an IGV view.
+
+## Agenda
+
+| Part | Content | Duration |
+|---|---|---|
+| 1 | What is IGV, installation, genome, navigation | ~25 min |
+| 🖐 Hands-on 1 | Genome and navigation | ~10 min |
+| 2 | Formats, loading tracks, display settings, scales | ~35 min |
+| 🖐 Hands-on 2 | Load a ChIP-seq dataset and fix the scales | ~20 min |
+| 3 | Inspecting ChIP-seq peaks, replicates, QC | ~35 min |
+| 🖐 Hands-on 3 | Explore peaks | ~25 min |
+| 4 | Sessions, figures, batch scripts | ~15 min |
+| 🖐 Final challenge | Full analysis of a locus + session export | ~20 min |
+
+::: {.notes}
+Adjust timings to the actual session length.
+:::
+
+## What is IGV?
+
+**Integrative Genomics Viewer (IGV)** is an interactive genome browser developed at the Broad Institute and UC San Diego.
+
+- Displays aligned reads, quantitative signal, genomic intervals and annotations.
+- Works at every scale, from a whole chromosome down to individual bases.
+- Available as a **desktop application** and as a **web application** (<https://igv.org/app>).
+
+::: {.callout-note}
+IGV is a **visualization and exploration tool**. Alignment, normalization, peak calling and differential binding happen upstream.
+:::
+
+## Where IGV fits in a ChIP-seq workflow
+
+```{mermaid}
+flowchart LR
+  A[FASTQ] --> B[QC]
+  B --> C[Alignment]
+  C --> D[Filtering<br/>dedup, MAPQ, blacklist]
+  D --> E[Signal tracks<br/>bamCoverage → BigWig]
+  E --> E2[ChIP / Input ratio<br/>bigwigCompare → log2 BigWig]
+  D --> F[Peak calling<br/>narrowPeak / broadPeak]
+  E --> G[IGV]
+  E2 --> G
+  F --> G
+  D -->|BAM + BAI| G
+  H[Gene annotation] --> G
+  G --> I[Visual inspection<br/>and interpretation]
+```
+
+# Getting started
+
+## Installing IGV — or not
+
+- **IGV Desktop:** download from <https://igv.org/doc/desktop/>. Recent releases bundle their own Java: use the package for your OS and follow the official instructions.
+- **IGV-Web** (<https://igv.org/app>): no installation, runs in the browser. Handy in a training room or on a locked-down machine.
+- **Programmatic use:** igv.js (web pages), igv-notebook (Jupyter), igvR (R/Bioconductor).
+
+::: {.callout-tip}
+For genome-wide signal, BigWig files are far lighter to browse than BAM files. Keep the BAM for read-level inspection.
+:::
+
+## IGV from Galaxy
+
+1. In your Galaxy history, click the visualization icon of a BAM, BigWig or BED dataset.
+2. Choose **display with IGV** (local or web, depending on the instance).
+3. For **IGV local**, IGV must be running and the batch port enabled: *View > Preferences > Advanced > Enable port* (default **60151**).
+
+::: {.screenshot}
+📷 Screenshot: dataset visualization menu in the InforBio Galaxy instance
+:::
+
+::: {.notes}
+Replace the generic steps with the exact path in the InforBio Galaxy instance.
+:::
+
+## Select the correct reference genome
+
+- **Hosted genome:** pick it from the genome drop-down menu.
+- **Local genome:** load a FASTA with its `.fai` index (or a genome JSON / GenArk hub for non-standard assemblies).
+
+::: {.callout-warning}
+### Two consistency checks
+
+1. **Same assembly** for every track (hg19 ≠ hg38, mm10 ≠ mm39). Tracks from different builds look plausible but are misplaced.
+2. **Same chromosome naming:** `chr1` (UCSC style) versus `1` (Ensembl style). IGV resolves common aliases, but a mismatch can silently produce empty tracks.
+:::
+
+## Navigating the interface
+
+::: {.screenshot}
+📷 Annotated screenshot of the IGV window: genome menu, locus box, ideogram, ruler, data panel, feature panel, track names
+:::
+
+- Type a gene symbol (`GAPDH`) or coordinates (`chr12:6,534,000-6,539,000`) in the locus box.
+- **Multi-locus view:** type several loci separated by spaces (`GAPDH ACTB MYC`) to see them side by side.
+- Zoom with `+`/`−`, double-click, or drag on the ruler; pan by dragging the data panel.
+- Click any feature, read or signal value to see its details.
+
+## 🖐 Hands-on 1 — Genome and navigation {background-color="#305ea0"}
+
+1. Select the reference genome given by the trainer (e.g. **hg38**).
+2. Go to `GAPDH`, then zoom out until you see its neighbouring genes.
+3. Open `GAPDH ACTB MYC` in multi-locus view.
+4. Jump to `chr12:6,534,000-6,539,000`. Which gene is there?
+
+**~10 min**
+
+# Data formats and tracks
+
+## Core formats for ChIP-seq
+
+| Format | Contains | Use in IGV |
+|---|---|---|
+| **BAM / CRAM** + `.bai` / `.crai` | Aligned reads (coordinate-sorted) | Read-level evidence, coverage |
+| **BigWig** | Indexed quantitative signal | Normalized ChIP / Input / ratio signal |
+| **narrowPeak / broadPeak** | Peak-caller intervals (BED-like) | Called enriched regions |
+| **BED** (+ `.tbi` if bgzipped) | Genomic intervals | Blacklist, regions of interest |
+| **GTF / GFF** | Gene and transcript models | Genomic context |
+
+::: {.callout-important}
+A BAM must be **sorted by coordinate** before indexing (`samtools sort` then `samtools index`). Always regenerate the index if the BAM changes.
+:::
+
+## A typical ChIP-seq track set
+
+Suggested order, from top to bottom:
+
+1. **ChIP BigWig** and **Input BigWig** — normalized signal.
+2. **log2(ChIP/Input) BigWig** — optional, from `bigwigCompare`.
+3. **Peaks** — narrowPeak or broadPeak.
+4. **ChIP BAM** and **Input BAM** — read-level inspection when zoomed in.
+5. **Genes** — RefSeq / GENCODE annotation.
+
+An IgG control is not interchangeable with an Input control: interpret each according to the experimental design.
+
+# Display settings and scales
+
+## BAM tracks: what you see is filtered
+
+::: {.columns}
+::: {.column width="55%"}
+- **Visibility window:** reads are only drawn below ~**30 kb** (default). Zoomed out, a BAM track looks empty — zoom in.
+- **Downsampling:** in dense regions IGV draws only a subset of reads (default: max 100 reads per 50 bp window). The **coverage track counts all reads** passing filters.
+- **Default filters:** PCR/optical **duplicates are hidden**; reads with **MAPQ 0** are drawn transparent (multi-mapping reads, repeats).
+
+These settings are in *View > Preferences > Alignments*.
+:::
+::: {.column width="45%"}
+::: {.screenshot}
+📷 Same region: zoomed out (empty BAM) vs zoomed in (reads + coverage), with downsampling marks
+:::
+:::
+:::
+
+## BAM tracks: useful display options
+
+- **Color alignments by > read strand:** for a transcription factor, + strand reads pile up upstream and − strand reads downstream of the binding site — the classic ChIP-seq signature.
+- **Group / sort** by strand, base at position, mapping quality…
+- **View as pairs** for paired-end data.
+- **Expanded / squished / collapsed** to control vertical space.
+
+::: {.screenshot}
+📷 CTCF peak with reads colored by strand: + reads on the left, − reads on the right
+:::
+
+## The autoscale trap
+
+::: {.columns}
+::: {.column width="50%"}
+::: {.screenshot}
+📷 ChIP vs Input, **autoscale**: both look enriched
+:::
+:::
+::: {.column width="50%"}
+::: {.screenshot}
+📷 Same region, **common data range**: Input is flat
+:::
+:::
+:::
+
+::: {.callout-warning}
+By default each track is autoscaled to its own visible maximum. **Never compare peak heights without checking the Y-axis range.**
+:::
+
+To compare tracks: select them, right-click, then **Group Autoscale** or **Set Data Range…** with the same values. *This rule applies to every comparison in the rest of this course.*
+
+## BigWig display options
+
+- **Set Data Range** (fixed min/max) and **Log scale**.
+- **Display mode:** bar chart, points, line plot or **heatmap** — compact for many samples.
+- **Windowing function** (mean, max…) used when zoomed out.
+- **Overlay tracks:** select tracks > right-click > *Overlay Tracks*, with distinct colours.
+- Track height and colour for readability.
+
+::: {.screenshot}
+📷 Several ChIP samples displayed as heatmap vs bar chart
+:::
+
+## Peak and annotation tracks
+
+**Peak tracks**
+
+- **Expanded / squished / collapsed** only change the display; overlapping peaks are not merged.
+- Click a peak to read its fields. For **narrowPeak**: `signalValue` (fold enrichment), `pValue` and `qValue` (−log10), `peak` (summit offset from start). **broadPeak** has no summit column.
+- **Jump from peak to peak:** click the peak track name, then **Ctrl+F** (next) / **Ctrl+B** (previous).
+
+**Gene tracks**
+
+- Exons as blocks, introns as lines, UTRs thinner than CDS.
+- Expand the track to see all isoforms; the collapsed view is not "the" canonical transcript.
+- Use an annotation (GENCODE, Ensembl, RefSeq) matching your assembly.
+
+## 🖐 Hands-on 2 — Load a dataset and fix the scales {background-color="#1f3a5f"}
+
+1. Load the ChIP and Input **BigWig** files, the peak file and the gene annotation.
+2. Load the ChIP and Input **BAM** files. Zoom out to 100 kb: what happens to the reads?
+3. Reorder tracks as on the "typical track set" slide; give ChIP and Input distinct colours.
+4. Go to the locus given by the trainer. Note the Y-axis maximum of each BigWig.
+5. Apply **Group Autoscale** to ChIP and Input. What changed?
+6. Switch the BigWigs to **heatmap** mode, then back.
+
+**~20 min**
+
+# Inspecting ChIP-seq signal
+
+## narrowPeak vs broadPeak
+
+| Output | Typical targets | Appearance |
+|---|---|---|
+| **narrowPeak** | Transcription factors (e.g. CTCF), also sharp marks such as H3K4me3, H3K27ac | Localized peaks with a summit |
+| **broadPeak** | Broad marks (e.g. H3K27me3, H3K36me3, H3K9me3) | Wide enriched domains |
+
+These are common cases, not strict rules: the strategy depends on the target and the expected signal.
+
+::: {.screenshot}
+📷 Side by side: CTCF narrow peaks vs H3K27me3 broad domain over a HOX cluster
+:::
+
+## Reading a peak: a checklist
+
+Move between **chromosome**, **locus** and **peak** scales — never conclude from one zoom level.
+
+1. **Enrichment vs control** — on a common scale, or on the log2(ChIP/Input) track.
+2. **Shape** — sharp or broad, as expected for the target?
+3. **Peak-caller support** — is there a called peak? What are its score, q-value, summit?
+4. **Read-level evidence** — strand asymmetry for TFs, no pile-up of duplicates or MAPQ 0 reads.
+5. **Genomic context** — promoter, gene body, distal region?
+6. **Reproducibility** — present in the biological replicates?
+
+A peak near a gene does not show that the gene is regulated by the target.
+
+## Normalization: decided upstream
+
+BigWig signal is normalized when it is generated (e.g. `deepTools bamCoverage`):
+
+- **CPM / BPM:** scaling by library size.
+- **RPGC:** 1× genome coverage, using an effective genome size.
+- **Spike-in** or other strategies when global occupancy changes between conditions (e.g. inhibitor treatment of a histone mark).
+
+**Ratio track** — directly shows enrichment over control:
+
+```bash
+bigwigCompare -b1 ChIP.bw -b2 Input.bw \
+  --operation log2 --pseudocount 1 \
+  -o ChIP_over_Input.log2.bw
+```
+
+IGV only displays these values: overlaying tracks does not normalize or subtract them.
+
+## Comparing biological replicates
+
+- Load replicates side by side, with compatible normalization and the **same data range**.
+- Compare positions, shapes and overall patterns of the peaks.
+- Investigate replicate-specific peaks before calling them biological differences.
+- Formal reproducibility (IDR, correlation) and differential binding (DiffBind, csaw…) are done outside IGV.
+
+## QC and artefacts
+
+- Load a **blacklist BED** for the same assembly (ENCODE blacklist): it flags regions with anomalous signal in most experiments.
+- Watch for towers of signal in repeats, satellites, rDNA, mitochondrial-like regions — often with duplicates or MAPQ 0 reads in the BAM.
+- Inspect several regions with no expected binding: is the ChIP background uniformly raised relative to Input?
+- Combine with dedicated metrics: FRiP, NSC/RSC, fingerprint plots, library complexity.
+
+::: {.callout-warning}
+There is no universal background threshold. Visual inspection is a diagnostic step, not a pass/fail criterion; one "gene desert" is not a universal reference.
+:::
+
+## 🖐 Hands-on 3 — Explore peaks {background-color="#1f3a5f"}
+
+1. Click the peak track name and use **Ctrl+F** to visit 5 peaks. For each: shape, q-value, context.
+2. On one TF peak, zoom to read level and **color reads by strand**. Do you see the strand shift?
+3. Load the blacklist BED. Find a blacklisted region with signal: what do the reads look like?
+4. Load the replicate BigWig. Find a peak present in only one replicate.
+5. *(Optional)* Load the log2(ChIP/Input) track and compare it with the Group-autoscaled view.
+
+**~25 min**
+
+::: {.notes}
+Suggested dataset: ENCODE, same cell line and assembly — CTCF (narrow peaks), H3K4me3 (e.g. GAPDH promoter), H3K27me3 (broad domain, e.g. a HOX cluster depending on the cell type). Prepare the expected answers per locus.
+:::
+
+# Save, share, reproduce
+
+## IGV sessions
+
+**File > Save Session** writes an XML file recording loaded tracks, order, display settings, scales and current locus.
+
+::: {.callout-warning}
+A session **does not contain the data**, only references to it. To share one:
+
+- Keep the session file next to the data (IGV stores relative paths when possible), or
+- Point to files by **URL** on a server accessible to collaborators.
+:::
+
+## Figures and batch scripts
+
+**For a figure:** consistent scales, control and annotation tracks visible, then *File > Save PNG/SVG Image*. Record assembly, samples, normalization and tool versions in the legend, and save the session alongside.
+
+**Batch script** — reproducible snapshots for a list of regions (*Tools > Run Batch Script*, or `igv.sh -b script.txt`):
+
+```text
+new
+genome hg38
+load /data/ChIP.bw
+load /data/Input.bw
+load /data/ChIP_peaks.narrowPeak
+snapshotDirectory /data/snapshots
+goto GAPDH
+snapshot GAPDH.png
+goto MYC
+snapshot MYC.png
+exit
+```
+
+## 🖐 Final challenge {background-color="#1f3a5f"}
+
+On the locus given by the trainer:
+
+1. Build a clean view: ChIP, Input, ratio, peaks, BAMs, genes, common scales.
+2. Answer: Is there enrichment over the control? Narrow or broad — consistent with the target? Supported by reads? Promoter, gene body or distal? Reproducible? Possible artefact?
+3. Save the session and export an SVG figure with a short legend.
+
+**~20 min**
+
+# Summary
+
+## What IGV does — and does not
+
+| IGV does | IGV does not |
+|---|---|
+| Display reads, coverage and signal | Align, normalize or call peaks |
+| Show called peaks in gene context | Prove binding specificity or regulation |
+| Compare regions visually | Replace statistics (IDR, differential binding) |
+| Save sessions and snapshots | Embed the data in the session |
+
+## Key take-home messages
+
+- **Same assembly and chromosome naming** for every track.
+- BigWig to browse, BAM to check reads — and remember the **visibility window, downsampling and default filters**.
+- **Check the Y-axis** before comparing anything: group autoscale or a fixed data range.
+- Judge a peak with the control, peak-caller output, read-level evidence, context and replicates.
+- Use blacklists and dedicated QC metrics to spot artefacts.
+- Sessions reference data; batch scripts make figures reproducible.
+
+## Useful resources
+
+- [IGV Desktop documentation](https://igv.org/doc/desktop/) — user guide, formats, preferences, batch commands.
+- [IGV-Web app](https://igv.org/app) — browser-based IGV.
+- [ENCODE ChIP-seq standards](https://www.encodeproject.org/data-standards/chip-seq/) — quality metrics and recommendations.
+- [ENCODE blacklists](https://github.com/Boyle-Lab/Blacklist) — problematic regions per assembly.
+- [deepTools documentation](https://deeptools.readthedocs.io/) — bamCoverage, bigwigCompare.
+- [Galaxy Training Network](https://training.galaxyproject.org/) — ChIP-seq and visualization tutorials.
+
+## Questions & discussion
+
+**Thank you!**
+
+Questions, or examples from your own ChIP-seq datasets?

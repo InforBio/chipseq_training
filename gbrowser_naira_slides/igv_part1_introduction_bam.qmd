@@ -1,0 +1,314 @@
+---
+title: "IGV — Part 1"
+subtitle: "Introduction to the genome browser and visualization of aligned reads"
+author: "Your Name — InforBio (IBPS, Sorbonne Université)"
+date: today
+format:
+  revealjs:
+    theme: night
+    slide-number: true
+    transition: slide
+    chalkboard: true            # note: incompatible with embed-resources: true
+    preview-links: auto
+    footer: "IGV Part 1 — Introduction & BAM visualization — InforBio training"
+    # logo: images/inforbio_logo.png
+    width: 1600
+    height: 900
+    code-overflow: wrap
+    include-in-header:
+      text: |
+        <style>
+        .screenshot {
+          border: 2px dashed #888; border-radius: 8px; padding: 1.2em;
+          text-align: center; color: #aaa; font-style: italic; margin: 0.6em 0;
+        }
+        </style>
+---
+
+<!--
+Screenshots: each placeholder below is a `::: {.screenshot}` block.
+Replace it with an image, e.g. ![](images/igv_interface.png){width=85%}
+
+Data for the hands-on: the ChIP and Input BAM files of Part 2 can be reused here.
+Subsetting them to one chromosome (e.g. chr12) keeps loading fast in the training room.
+-->
+
+# Introduction
+
+## Learning objectives
+
+By the end of Part 1, you should be able to:
+
+- Install or open IGV and select the correct reference genome.
+- Navigate the genome at different scales.
+- Load an indexed BAM file and understand what IGV actually displays.
+- Use alignment display options (colour, sort, group, pairs).
+- Work with annotation and interval tracks.
+- Save and reopen an IGV session, and export a figure.
+
+*Part 2 applies these skills to ChIP-seq data and good practices for interpreting it.*
+
+## Agenda
+
+| Part | Content | Duration |
+|---|---|---|
+| 1 | What is IGV, installation, genome, navigation | ~20 min |
+| 🖐 Hands-on 1 | Genome and navigation | ~10 min |
+| 2 | Formats, index files, BAM display and filters | ~35 min |
+| 🖐 Hands-on 2 | Explore a BAM file | ~25 min |
+| 3 | Annotation and interval tracks, sessions, figures | ~15 min |
+| 🖐 Hands-on 3 | Annotations, regions and sessions | ~20 min |
+
+::: {.notes}
+Adjust timings to the actual session length.
+:::
+
+## What is IGV?
+
+**Integrative Genomics Viewer (IGV)** is an interactive genome browser developed at the Broad Institute and UC San Diego.
+
+- Displays aligned reads, quantitative signal, genomic intervals and annotations.
+- Works at every scale, from a whole chromosome down to individual bases.
+- Available as a **desktop application** and as a **web application** (<https://igv.org/app>).
+
+::: {.callout-note}
+IGV is a **visualization and exploration tool**. Alignment, normalization, variant or peak calling and statistics happen upstream.
+:::
+
+## Where IGV fits in a sequencing workflow
+
+```{mermaid}
+flowchart LR
+  A[FASTQ] --> B[QC]
+  B --> C[Alignment]
+  C --> D[Sorting, indexing<br/>filtering]
+  D -->|BAM + BAI| G[IGV]
+  D --> E[Derived files<br/>BigWig, BED, VCF...]
+  E --> G
+  H[Genome annotation] --> G
+  G --> I[Visual inspection<br/>and interpretation]
+```
+
+IGV is used after processing, to inspect results and selected regions.
+
+# Getting started
+
+## Installing IGV — or not
+
+- **IGV Desktop:** download from <https://igv.org/doc/desktop/>. Recent releases bundle their own Java: use the package for your OS and follow the official instructions.
+- **IGV-Web** (<https://igv.org/app>): no installation, runs in the browser. Handy in a training room or on a locked-down machine.
+- **Programmatic use:** igv.js (web pages), igv-notebook (Jupyter), igvR (R/Bioconductor).
+
+::: {.callout-tip}
+For genome-wide signal, BigWig files are far lighter to browse than BAM files. Keep the BAM for read-level inspection.
+:::
+
+## IGV from Galaxy
+
+1. In your Galaxy history, click the visualization icon of a BAM, BigWig or BED dataset.
+2. Choose **display with IGV** (local or web, depending on the instance).
+3. For **IGV local**, IGV must be running and the batch port enabled: *View > Preferences > Advanced > Enable port* (default **60151**).
+
+::: {.screenshot}
+📷 Screenshot: dataset visualization menu in the InforBio Galaxy instance
+:::
+
+::: {.notes}
+Replace the generic steps with the exact path in the InforBio Galaxy instance.
+:::
+
+## Select the correct reference genome
+
+- **Hosted genome:** pick it from the genome drop-down menu.
+- **Local genome:** load a FASTA with its `.fai` index (or a genome JSON / GenArk hub for non-standard assemblies).
+
+::: {.callout-warning}
+### Two consistency checks
+
+1. **Same assembly** for every track (hg19 ≠ hg38, mm10 ≠ mm39). Tracks from different builds look plausible but are misplaced.
+2. **Same chromosome naming:** `chr1` (UCSC style) versus `1` (Ensembl style). IGV resolves common aliases, but a mismatch can silently produce empty tracks.
+:::
+
+## Navigating the interface
+
+::: {.screenshot}
+📷 Annotated screenshot of the IGV window: genome menu, locus box, ideogram, ruler, data panel, feature panel, track names
+:::
+
+- Type a gene symbol (`GAPDH`) or coordinates (`chr12:6,534,000-6,539,000`) in the locus box.
+- **Multi-locus view:** type several loci separated by spaces (`GAPDH ACTB MYC`) to see them side by side.
+- Zoom with `+`/`−`, double-click, or drag on the ruler; pan by dragging the data panel.
+- Click any feature, read or signal value to see its details.
+
+## 🖐 Hands-on 1 — Genome and navigation {background-color="#1f3a5f"}
+
+1. Select the reference genome given by the trainer (e.g. **hg38**).
+2. Go to `GAPDH`, then zoom out until you see its neighbouring genes.
+3. Open `GAPDH ACTB MYC` in multi-locus view.
+4. Jump to `chr12:6,534,000-6,539,000`. Which gene is there?
+5. Zoom in until you see the DNA sequence. On which strand is the gene?
+
+**~10 min**
+
+# Data formats and BAM files
+
+## Core formats
+
+| Format | Contains | Use in IGV |
+|---|---|---|
+| **BAM / CRAM** + `.bai` / `.crai` | Aligned reads (coordinate-sorted) | Read-level evidence, coverage |
+| **BigWig** | Indexed quantitative signal | Normalized coverage or enrichment |
+| **BED** (+ `.tbi` if bgzipped) | Genomic intervals | Regions of interest, blacklists |
+| **narrowPeak / broadPeak** | Peak-caller intervals (BED-like) | Called enriched regions (Part 2) |
+| **GTF / GFF** | Gene and transcript models | Genomic context |
+| **VCF** | Sequence variants | Variant inspection |
+
+## Index files
+
+::: {.callout-important}
+A BAM must be **sorted by coordinate** before indexing:
+
+```bash
+samtools sort -o sample.sorted.bam sample.bam
+samtools index sample.sorted.bam     # creates sample.sorted.bam.bai
+```
+
+Always regenerate the index if the BAM changes.
+:::
+
+- CRAM files need a `.crai` index (and access to the reference used for compression).
+- bgzip-compressed interval files use a Tabix `.tbi` index.
+- BigWig is indexed internally.
+- Remote files (URLs) must be served with their index by a server supporting range requests.
+
+## BAM tracks: what you see is filtered
+
+::: {.columns}
+::: {.column width="55%"}
+- **Visibility window:** reads are only drawn below ~**30 kb** (default). Zoomed out, a BAM track looks empty — zoom in.
+- **Downsampling:** in dense regions IGV draws only a subset of reads (default: max 100 reads per 50 bp window). The **coverage track counts all reads** passing filters.
+- **Default filters:** PCR/optical **duplicates are hidden**; reads with **MAPQ 0** are drawn transparent (multi-mapping reads, repeats).
+
+These settings are in *View > Preferences > Alignments*.
+:::
+::: {.column width="45%"}
+::: {.screenshot}
+📷 Same region: zoomed out (empty BAM) vs zoomed in (reads + coverage), with downsampling marks
+:::
+:::
+:::
+
+## Reading the coverage track
+
+- The grey histogram above the reads is the **coverage**: number of reads covering each position.
+- Click a bar to see depth and base counts at that position.
+- The Y-axis is **autoscaled** to the visible region: always read the number in the top-left corner of the track.
+- Comparing the coverage of several samples requires a common scale — see Part 2.
+
+::: {.screenshot}
+📷 Coverage track with its scale and the pop-up after clicking a position
+:::
+
+## BAM tracks: useful display options
+
+Right-click on the track:
+
+- **Color alignments by** read strand, first-of-pair strand, insert size, read group…
+- **Group / sort** by strand, base at position, mapping quality…
+- **View as pairs** for paired-end data.
+- **Expanded / squished / collapsed** to control vertical space.
+- Coloured bases in reads show **mismatches** with the reference.
+
+::: {.screenshot}
+📷 Reads coloured by strand and grouped, at a locus with a pile-up
+:::
+
+These options help investigate local patterns; they do not replace alignment QC.
+
+## 🖐 Hands-on 2 — Explore a BAM file {background-color="#1f3a5f"}
+
+1. Load the BAM file given by the trainer (check that the `.bai` is next to it).
+2. Go to a 100 kb region: what happens to the reads? Zoom in until they appear.
+3. Click the coverage track at a covered position: what is the depth?
+4. **Color by read strand**, then **group by strand**. Try expanded / squished / collapsed.
+5. Find downsampled regions (marks above the reads).
+6. In *Preferences > Alignments*, uncheck **Filter duplicate reads**. What changes at the locus given by the trainer?
+7. Go to the repeat region given by the trainer: what do the transparent reads mean?
+
+**~25 min**
+
+::: {.notes}
+Prepare: one high-coverage locus (downsampling), one locus with visible duplicates, one repeat region with MAPQ 0 reads.
+:::
+
+# Annotations, regions and sessions
+
+## Gene annotation tracks
+
+- Exons as blocks, introns as lines, UTRs thinner than CDS.
+- Expand the track to see all isoforms; the collapsed view is not "the" canonical transcript.
+- Use an annotation matching your assembly:
+
+| Resource | Examples of data |
+|---|---|
+| **GENCODE** | Human and mouse gene/transcript annotations |
+| **Ensembl** | Genome annotations across many species |
+| **RefSeq** | NCBI reference gene and transcript annotations |
+| **UCSC Genome Browser** | Repeats, conservation, custom tracks |
+
+## Interval tracks and regions of interest
+
+- **Expanded / squished / collapsed** only change the display; overlapping intervals are not merged.
+- Click an interval to read its fields (name, score, strand…).
+- **Jump from feature to feature:** click the track name, then **Ctrl+F** (next) / **Ctrl+B** (previous).
+- **Region Navigator** (*Regions > Region Navigator*, *Regions > Import Regions* from a BED) to list and visit regions of interest.
+
+## Sessions and figures
+
+**File > Save Session** writes an XML file recording loaded tracks, order, display settings and current locus.
+
+::: {.callout-warning}
+A session **does not contain the data**, only references to it. To share one:
+
+- Keep the session file next to the data (IGV stores relative paths when possible), or
+- Point to files by **URL** on a server accessible to collaborators.
+:::
+
+**Figures:** *File > Save PNG/SVG Image*. SVG can be edited in Inkscape or Illustrator.
+
+## 🖐 Hands-on 3 — Annotations, regions and sessions {background-color="#1f3a5f"}
+
+1. Expand the gene track at a gene with several isoforms (e.g. given by the trainer).
+2. Import the BED of regions given by the trainer with *Regions > Import Regions*; visit them with the Region Navigator.
+3. Load the same BED as a track, click its name, and move through regions with **Ctrl+F / Ctrl+B**.
+4. Save the session, close IGV, reopen the session: is everything back?
+5. Move the BAM to another folder and reopen the session. What happens?
+6. Export the current view as SVG.
+
+**~20 min**
+
+# Summary
+
+## Key take-home messages — Part 1
+
+- **Same assembly and chromosome naming** for every track.
+- BAM files must be **sorted and indexed**.
+- A BAM track is a **filtered, downsampled view**: visibility window, downsampling, duplicates, MAPQ 0.
+- Read the **Y-axis value** of every coverage track.
+- Colour, sort and group options help reveal read-level patterns.
+- Sessions reference data; they do not embed it.
+
+**Next — Part 2:** ChIP-seq data, comparing ChIP and control, interpreting peaks, QC.
+
+## Useful resources
+
+- [IGV Desktop documentation](https://igv.org/doc/desktop/) — user guide, formats, preferences.
+- [IGV-Web app](https://igv.org/app) — browser-based IGV.
+- [samtools documentation](https://www.htslib.org/doc/samtools.html) — sort, index, view.
+- [Galaxy Training Network](https://training.galaxyproject.org/) — tutorials, including visualization.
+
+## Questions & discussion
+
+**Thank you!**
+
+Questions before Part 2?
