@@ -20,54 +20,32 @@ format:
 
 ## Topics
 
-**Last session** you got clean BAMs, coverage tracks, and ChIP-specific QC. **Now**: call peaks, look at them, and check that they're reproducible across replicates.
+**Last session** you got clean BAMs, coverage tracks, and ChIP-specific QC. 
+
+**Now**: call peaks, look at them, and check that they're reproducible across replicates.
 
 1. Peak calling with MACS2: the model behind the button
-2. Closing the ChIP QC loop: FRiP
+2. Last ChIP QC: FRiP
 3. Visualizing peaks: IGV & UCSC
-4. Reproducibility of peaks across replicates (descriptive design)
+4. Peak reproducibility (descriptive design)
 
 # Peak calling with MACS2
 
-## [MACS2](https://github.com/macs3-project/MACS): what you get, what you choose {.smaller}
-
-- Input: BAM files (ChIP + control)
-- Output: BED format with each row a peak (coordinates + summit + significance)
-- Your choices:
-  - default (narrow) vs. `--broad`
-  - control: input / mock IP / target-KO ChIP, each defines a different null (session 1)
-  - use `-f BAMPE` explicitly for paired-end data
-  - `--gsize` (effective genome size, sets the genome-wide background): **default is human!** For mouse use `-g mm` (≈ 1.87 × 10⁹)
-
-::: {.callout}
-What a peak means depends on the control it beat:
-
-- vs. **input** → enriched over chromatin background
-- vs. **mock IP** → … and over non-specific pulldown
-- vs. **target-KO ChIP** → only signal that depends on the protein: the most stringent null
-- No control? MACS2 can still call peaks, with weaker confidence
-:::
-
-::: {.notes}
-MACS2 is no longer developed; MACS3 is the successor (same model, used by nf-core). We use MACS2 because it's what our Galaxy server offers.
-:::
-
-## What the model is actually doing (1)
+## [MACS2](https://github.com/macs3-project/MACS): What the model is actually doing (1)
 
 ![](images/macs2_step1_pileup_with_d_estimation.png)
 
-## What the model is actually doing (2)
+## [MACS2](https://github.com/macs3-project/MACS): What the model is actually doing (2)
 
 ![](images/macs2_step2_lambda_local.png)
 
-## What the model is actually doing (3)
+## [MACS2](https://github.com/macs3-project/MACS): What the model is actually doing (3)
 
 ![](images/macs2_step3_poisson_test.png)
 
-## What the model is actually doing (4)
+## [MACS2](https://github.com/macs3-project/MACS): What the model is actually doing (4)
 
 ![](images/macs2_step4_cutoff_merge_summit.png)
-
 
 ## Narrow mode vs. broad mode
 
@@ -88,7 +66,32 @@ MACS2 runs step 4 twice, with two different roles:
 - Loose cutoff (--broad-cutoff) → identifies everything weakly-enriched, then uses it to bridge strict-cutoff regions that are close together (gap < 4d, where d is the fragment size estimated back in step 1). Two strong cores connected by a stretch that clears the loose cutoff get merged into one continuous domain.
 :::
 
-## Closing the ChIP QC loop: FRiP
+
+## ✋ MACS2 with appropriate parameters {background-color="#f8f8f2" .smaller}
+
+- Input: BAM files (ChIP + control)
+- Output: BED format with each row a peak (coordinates + summit + significance)
+- Your choices:
+  - default (narrow) vs. `--broad`
+  - control: input / mock IP / target-KO ChIP, each defines a different null (session 1)
+  - use `-f BAMPE` explicitly for paired-end data
+  - `--gsize` (effective genome size, sets the genome-wide background): **default is human!** For mouse use `-g mm` (≈ 1.87 × 10⁹)
+
+::: {.callout}
+What a peak means depends on the control it beat: (à modifier)
+
+- vs. **input** → enriched over chromatin background
+- vs. **mock IP** → enriched over chromatin background + and over non-specific pulldown
+- vs. **target-KO ChIP** → only signal that depends on the protein: the most stringent null
+- No control? MACS2 can still call peaks, with weaker confidence
+:::
+
+::: {.notes}
+MACS2 is no longer developed; MACS3 is the successor (same model, used by nf-core). We use MACS2 because it's what our Galaxy server offers.
+:::
+
+
+## Last ChIP QC: FRiP
 
 Before peak calling, we could only ask *"did the ChIP work?"* indirectly (fingerprint and replicate correlation).
 
@@ -99,6 +102,12 @@ Before peak calling, we could only ask *"did the ChIP work?"* indirectly (finger
 - FRiP is only comparable between similar experiments & pipelines
 - Low FRiP + many reads = mostly background → **deeper sequencing won't rescue a failed IP**
 - High FRiP ≠ automatically good → check duplicates & blacklist filtering
+
+## FRiP cutoff interpretaion (AI-generated)
+
+Referecence provided from different publications:
+
++ Claude table
 
 ## Never FRiP alone
 
@@ -114,7 +123,11 @@ Interpret together with:
 - The Fingerprint plot
   → does a caller-independent view agree?
 
-# Visualizing peaks: IGV & UCSC
+## ✋ FRiP {background-color="#f8f8f2" .smaller}
+
+# Visualizing peaks: IGV & UCSC @Naira
+
+Intro + visualisation
 
 ## Two ways to look at a locus
 
@@ -133,6 +146,8 @@ Same idea as "ChIP vs. control by eye" from session 2, now with called peaks and
 ::: {.notes}
 Galaxy datasets (bigWig, BED, BAM) generally carry a "display at UCSC" link once they have a recognized genome build assigned, which pushes them to the UCSC browser as custom tracks without a manual upload step.
 :::
+
+# BREAK TIME!
 
 # Reproducibility: which peaks are consistent?
 

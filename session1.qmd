@@ -1,5 +1,5 @@
 ---
-title: "Session 1: Concepts, Design & FASTQ to BAM"
+title: "Session 1: Introduction ChIP-seq & Sequencing Quality Control"
 subtitle: "ChIP-seq Training"
 format:
   revealjs:
@@ -207,37 +207,17 @@ Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2
 
 # Finding your way around Galaxy
 
-## The three objects you'll live in this week
+## Intro general
 
-- **History**: your analyses' timeline (every input, every tool run, every output)
-- **Dataset**: one file in a history (a FASTQ, a BAM, a bigWig, etc.). Upload from local file or download from a URL.
-- **Collection**: a group of datasets handled together (e.g. all FASTQ files of a project), so one tool run processes them all at once
+## ✋ Prise en main Galaxy {background-color="#f8f8f2"}
 
-::: {.callout}
-For a fuller self-paced walkthrough of the Galaxy interface, see the official tutorial: [A short introduction to Galaxy](https://galaxyproject.github.io/training-material/topics/introduction/tutorials/galaxy-intro-short/tutorial.html).
-:::
-
-## Running a tool, reading a log
-
-You can find available tools in the "Tools" Panel.
-Every Galaxy tool run produces:
-
-- The **output dataset(s)**
-- A **job info** page: exact command line, versions, parameters (useful when something looks wrong)
-- A **standard output / error log**: read it before asking "why is this empty?"
-
-::: {.callout}
-Rename displayed datasets to something meaningful so you can tell them apart in the history.
-:::
-
-## Building a workflow
-
-- Match each step's expected input/output so the workflow chains cleanly
-- Decide what stays editable per run (e.g. genome build, MAPQ threshold) vs. what's fixed
-
-::: {.callout}
-By the end of session 5, your full history (FASTQ to annotated peaks) becomes a **reusable workflow**. We build towards that from the very first click today.
-:::
+- interface
+- panels
+- histories
+- outils
+- collections
+- workflows
+- datasets
 
 ## What you'll analyze in Galaxy {.smaller}
 
@@ -276,7 +256,7 @@ TODO before delivery: confirm that the Iho1KO ChIP also uses Hormad1KO as backgr
 [S1]                  FASTQ
                         │  trim + align, sequencing QC
                         ▼
-[S2]                  raw BAM
+[S2]                   BAM
                         │  mark duplicates + filter
                         ▼
                       clean BAM
@@ -311,13 +291,13 @@ its own final set, and both feed the same downstream
 visualization/annotation/motif step.
 :::
 
-## What "the data" looks like at each stage
+## Data at each stage
 
-Each sample produces data in a different format as it progresses through the sessions:
+Each sample produces data in a different format as it progresses through the analysis:
 
 | Stage | Format | What it represents |
 |---|---|---|
-| Raw output | FASTQ | Millions of short reads, each a fragment of enriched or background chromatin |
+| After sequencing<br>*raw data* | FASTQ | Millions of short reads, each a fragment of enriched or background chromatin |
 | After alignment | BAM | Reads placed on the reference genome |
 | After coverage | bigWig | Read density along the genome |
 | After peak calling | BED (narrowPeak / broadPeak) | Regions where IP signal exceeds background |
@@ -370,7 +350,7 @@ Re-run FastQC on the trimmed reads: adapter content should now be near zero.
 Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes unmapped reads, misalignment, and corrupts insert-size estimates.
 :::
 
-## Align the reads
+## Align the reads @Naira
 
 [Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) aligns each read to a known *reference genome*, fast enough for millions of short reads.
 
@@ -390,7 +370,7 @@ BLAST is used for a small number of short sequences to find where they come from
 Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (pipeline landscape) for exactly this."
 :::
 
-## Coming up next
+## Bilan de session
 
 **Hands-on (~2h30)**:
 

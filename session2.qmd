@@ -1,5 +1,5 @@
 ---
-title: "Session 2: BAM Cleanup, ChIP-Specific QC & Coverage"
+title: "Session 2: Exploring ChIP-seq Data"
 subtitle: "ChIP-seq Training"
 format:
   revealjs:
@@ -29,7 +29,18 @@ format:
 
 # Cleaning up the BAM
 
+## Explore BAM files @Naira
+
+- header
+- flags
+- mapping quality
+- insert size
+
+- samtools + samtools flagstat
+
 ## Mark duplicates
+
++ Context
 
 Use [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) to **flag** duplicate reads in the BAM file:
 
@@ -51,7 +62,11 @@ PCR duplicates come from library preparation, they reflect library complexity. (
 Optical duplicates come from the sequencing, a single cluster is read as if it were two.
 :::
 
-## Filter the BAM
+## blacklist context 
+
+
+
+## ✋ Cleaning BAM files {background-color="#f8f8f2"}
 
 Use [Samtools view](http://www.htslib.org/doc/samtools-view.html) to remove:
 
@@ -77,21 +92,20 @@ PCR/optical duplicates inflate coverage at one position without adding real sign
 blacklist: repetitive regions that produce false signal in every sample, regardless of the ChIP; available for human/mouse/D. melanogaster/C. elegans, may not exist for other species
 :::
 
-# Why sequencing-level QC isn't enough
+# Controlling ChIP quality
 
-## Two waves of QC answer different questions
+## Another QC, but this time ChIP-specific
 
-- Sequencing-level QC (Session 1)
+Two waves of QC answer different questions
 
-> *Were the reads good quality, well-trimmed, well-aligned?*
+- Were the reads good quality, well-trimmed, well-aligned? Sequencing-level QC (Session 1)
+- Did the ChIP actually enrich? ChIP-specific QC (now)
 
-- ChIP-specific QC
+<br>
 
->*Did the ChIP actually enrich?*
+**A perfectly sequenced library from a failed IP can pass every sequencing-level check.**
 
-::: {.callout}
-A perfectly sequenced library from a failed IP can pass every sequencing-level check.
-:::
+<br>
 
 This requires metrics that compare **ChIP against control**, and **replicate against replicate**.
 
@@ -99,9 +113,7 @@ This requires metrics that compare **ChIP against control**, and **replicate aga
 seq QC: the same regardless of the assay.
 :::
 
-# Common ChIP-specific QC metrics
-
-## One question each
+## ChIP-specific QC metrics
 
 | Question | Metric / approach | Tool |
 |---|---|---|
@@ -116,7 +128,7 @@ seq QC: the same regardless of the assay.
 - We'll come back to FRiP once we have peaks, in session 3.
 :::
 
-## Is the ChIP enriched?
+## Did the ChIP work?
 
 Fingerprint plots show the **cumulative fraction of reads vs. fraction of genome**
 (like Lorenz curves in economics):
@@ -156,7 +168,7 @@ gives the Jensen–Shannon distance of each ChIP to the input.
 For factors that will enrich well-defined, rather narrow regions (e.g. transcription factors such as p300), the resulting plot can be used to assess the strength of a ChIP, but the broader the enrichments are to be expected, the less clear the plot will be. (deepTools documentation)
 :::
 
-## Do the samples agree?
+## Check replicates consistency
 
 **What fingerprint can't see:** two well-enriched replicates can still disagree on *where* the signal is,
 and it won't catch sample swaps, batch effects.
@@ -189,9 +201,16 @@ It's normal for ChIP to be correlated with control (shared background).
 The question is relative: is ChIP-ChIP ≫ ChIP-control?
 :::
 
+## ✋ Hands-on: Fingerprint/Correlation {background-color="#f8f8f2"}
+
++ params 
+
+
 # From reads to coverage
 
 ## Building a coverage track
+
++ context
 
 - Extend reads to **fragments** → pileup → binned coverage → **bigWig**
 - Raw counts aren't comparable between samples: different depths → normalize
@@ -208,7 +227,9 @@ The question is relative: is ChIP-ChIP ≫ ChIP-control?
 Effective genome size = the mappable part of the genome, which grows with read length (longer reads place uniquely in more regions). deepTools gives one value per genome and read length (mm10, 150 bp: 2,497,610,741, see the [deepTools table](https://deeptools.readthedocs.io/en/latest/content/feature/effectiveGenomeSize.html)). MACS2's `-g mm` (≈ 1.87e9) is an older built-in estimate. Don't mix them up between tools.
 :::
 
-## ChIP vs. control by eye
+
+## ✋ Check ChIP/control by eye {background-color="#f8f8f2"}
+ 
 
 **Check coverage in IGV before you call peaks.** If there's nothing to see, a peak caller will still return a list of noise:
 
@@ -226,7 +247,10 @@ on an **appropriate scale**, **against the control**.
 **Next session:** call peaks with MACS2, and check whether they're reproducible across replicates.
 :::
 
-## Coming up next
+## IGV @Naira
+
+
+## Bilan de session @Naira
 
 **Hands-on (~3h)**:
 
