@@ -3,7 +3,9 @@ title: "Session 4: Differential Analysis & Biological Insight"
 subtitle: "ChIP-seq Training · Theory"
 format:
   revealjs:
-    theme: [default, theme.scss]
+    theme: [dracula, theme.scss]
+    width: 1280
+    height: 800
     slide-number: c/t
     transition: fade
     footer: "ChIP-seq in Galaxy · Session 4"
