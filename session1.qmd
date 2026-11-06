@@ -219,6 +219,8 @@ Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2
 - workflows
 - datasets
 
+# BREAK TIME
+
 ## What you'll analyze in Galaxy {.smaller}
 
 This is the design from earlier in practice: KO-ChIP as background, biological replicates, one comparative pair. Reads were randomly down-sampled from two real mouse meiosis projects and are aligned to the full genome.
@@ -323,6 +325,8 @@ Each read has 4 lines:
 - **Single-end (SE)**: one file, one read per fragment
 - **Paired-end (PE)**: two files (R1, R2), the two ends of the same fragment, read toward each other.
 
+## Sequencing library + adapters
+
 ## ✋ Hands-on: Control FASTQ quality {background-color="#f8f8f2"}
 
 **[FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)** checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).
@@ -369,6 +373,9 @@ BLAST is used for a small number of short sequences to find where they come from
 
 Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (pipeline landscape) for exactly this."
 :::
+
+## ✋ Alignment {background-color="#f8f8f2"} @Naira
+
 
 ## Bilan de session
 

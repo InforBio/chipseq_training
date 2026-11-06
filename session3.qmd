@@ -319,7 +319,10 @@ To compare them, use matched peak counts (top *N* from each) rather than matched
 **Next session:** does binding actually change between conditions? And what does the peak set mean biologically?
 :::
 
-## Coming up next
+## ✋ Reproducibility {background-color="#f8f8f2"} @Joe
+
+
+## Bilan de session
 
 **Hands-on (~3h30)**:
 

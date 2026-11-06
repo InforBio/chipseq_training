@@ -266,7 +266,9 @@ gProfiler performs ORA (over-representation analysis).
 In R, ChIPseeker hands enrichment to clusterProfiler (ORA with a hypergeometric test); the Galaxy ChIPseeker tool only annotates and plots, no enrichment.
 :::
 
-## Coming up next
+## ✋ Hands-on: DE + plot profile + annotation {background-color="#f8f8f2"}
+
+## Bilan de session
 
 **Hands-on (~3h)**:
 
