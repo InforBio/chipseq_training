@@ -193,6 +193,51 @@ $callout-icons: (
   align-items: start;
 }
 
+// Galaxy intro: bullet points on the left, server screenshot on the right
+.reveal .galaxy-intro {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  gap: 1.2em;
+  align-items: center;
+  min-height: 600px; // fill the slide below the title, content centred
+  margin-top: 0.2em;
+
+  ul {
+    font-size: 0.72em;
+    margin: 0;
+  }
+
+  li + li {
+    margin-top: 0.8em;
+  }
+
+  img {
+    width: 100%;
+  }
+}
+
+// Figure on the left, its bullet points on the right
+.reveal .lib-reads {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 1em;
+  align-items: center;
+  margin-top: 0.6em;
+
+  img {
+    width: 100%;
+  }
+
+  ul {
+    font-size: 0.74em;
+    margin: 0;
+  }
+
+  li + li {
+    margin-top: 0.5em;
+  }
+}
+
 .reveal .small {
   font-size: 0.72em;
   color: var(--c-muted);

@@ -25,7 +25,7 @@ format:
 
 1. What is ChIP-seq measuring?
 2. Designing an analyzable experiment
-3. Bioinformatics pipeline landscape
+3. The bioinformatics pipeline
 4. Finding your way around Galaxy
 5. After sequencing: from reads to an aligned BAM
 
@@ -36,16 +36,12 @@ format:
 ChIP-seq answers one question: **where, genome-wide, is a protein of interest located on chromatin?**
 
 - A **transcription factor (TF)** (e.g. CTCF) binds short, specific DNA sequences
-- A **histone modification** (e.g. H3K4me3, H3K27me3) marks nucleosomes over a domain
+- A **histone modification** (e.g. H3K4me3, H3K27me3) is a chemical mark on nucleosomes, the proteins DNA is wrapped around
 
 Both leave the same kind of experimental trace: DNA fragments that were physically close to the protein/mark get enriched, sequenced, and mapped back to the genome. Where reads pile up → a **peak**.
 
-## The ChIP-seq outline
-
-![Figure adapted from [Jkwchui](https://commons.wikimedia.org/wiki/File:Chromatin_immunoprecipitation_sequencing.svg), CC BY-SA 3.0.](images/chipseq_outline.png)
-
-::: {.callout}
-Everything we do computationally starts *after* step "sequencing": the sequencer hands us reads, and our job is to work out where they came from and whether the enrichment is real.
+::: {.notes}
+The *shape* of that peak depends on the target, not on the TF / histone category: see next slide.
 :::
 
 ## Two shapes of enrichment
@@ -65,6 +61,14 @@ The shape of enrichment drives a different analysis choice at every stage of the
 :::
 
 
+## The ChIP-seq outline
+
+![Figure adapted from [Jkwchui](https://commons.wikimedia.org/wiki/File:Chromatin_immunoprecipitation_sequencing.svg), CC BY-SA 3.0.](images/chipseq_outline_full.png){.r-stretch}
+
+::: {.callout}
+Everything we do computationally starts *after* step "sequencing": the sequencer hands us reads, and our job is to work out where they came from and whether the enrichment is real.
+:::
+
 :::{.notes}
 | Category | Typical size range | Examples | Notes |
 |---|---|---|---|
@@ -74,17 +78,6 @@ The shape of enrichment drives a different analysis choice at every stage of the
 | Broad peaks / domains | ~5 kb – hundreds of kb (up to Mb) | H3K36me3, H3K79me2 (gene bodies); H3K27me3, H3K9me3 (repressive/heterochromatin) | Diffuse; use MACS2 `--broad`, SICER/epic2, or homer histone mode |
 | Super-enhancers | ~10 – 50 kb (sometimes larger) | H3K27ac, Mediator, BRD4 clusters | Not a peak type per se; enhancers stitched within ~12.5 kb (ROSE), ranked by signal |
 :::
-
-
-## Where this comes back
-
-| Stage | Narrow<br>(CTCF, H3K4me3) | Broad<br>(H3K27me3) | Covered |
-|---|---|---|---|
-| ChIP quality QC (plotFingerprint) | Sharp late rise | Weak separation from input (*normal*) | Session 2 |
-| Peak calling (MACS2) | by default | `--broad` mode | Session 3 |
-| Reproducibility | IDR applicable | IDR **not** applicable → overlap / ChIP-R | Session 3 |
-
-Keep this table in mind: we'll revisit it, one row at a time, as we go.
 
 # Designing an analyzable experiment
 
@@ -169,23 +162,38 @@ input corrects for chromatin-level bias and is easy to do well; mock IP addition
 | **Replicates** | ≥ 2 | ≥ 3 per condition |
 
 
-# Bioinformatics pipeline landscape
+# The bioinformatics pipeline
 
-## Nobody starts from a blank page
+## The analysis steps
+
+1. **Read QC & trimming**: are the reads usable?
+2. **Alignment**: where does each read come from?
+3. **ChIP-specific QC**: did the IP enrich anything?
+4. **Peak calling**: where is the signal above the control?
+5. Depending on the question, using replicates:
+    - **Replicate reproducibility**: which peaks do replicates agree on?
+    - **Comparative analysis**: where does binding change between conditions?
+6. **Downstream analysis**: what do the peaks mean? (annotation, motifs, enrichment, visualization)
+
+
+:::{.notes}
+Same step names and order as the rows of the next slide's table: learners meet the vocabulary here, then the table only says who does which step.
+:::
+
+## Existing pipelines
 
 | | [Galaxy ChIPseq workflow](https://usegalaxy.eu/published/workflow?id=39b195a36408277c) | [ ENCODE chip-seq-pipeline2](https://github.com/ENCODE-DCC/chip-seq-pipeline2)<br>(gold standard) | [nf-core/chipseq pipeline](https://nf-co.re/chipseq/2.1.0/) | [Institut Curie ChIP-seq pipeline](https://github.com/bioinfo-pf-curie/ChIP-seq)|
 |---|---|---|---|---|
-| Interface | GUI | CLI | CLI | CLI |
-| Trimming tools | cutadapt | none (optional cropping) | Trim Galore | Trim Galore |
+| Trimming | cutadapt | none (optional cropping) | Trim Galore | Trim Galore |
 | Alignment | Bowtie2 | Bowtie2/BWA | BWA/Chromap/Bowtie2/STAR | BWA/Bowtie2/STAR |
-| Peak caller | MACS2 | SPP (TF) / MACS2 (histone) | MACS3 | MACS2 |
 | ChIP-specific QC | ✗ | ✓ | ✓ | ✓ |
+| Peak calling | MACS2 | SPP (TF) / MACS2 (histone) | MACS3 | MACS2 |
 | Replicate reproducibility | ✗ | IDR | consensus peak set | IDR |
 | Comparative analysis | ✗ | ✗ | count table only<br>(featureCounts + DESeq2 QC) | ✗ |
 | Annotation | ✗ | ✗ | HOMER | HOMER |
 
 :::{.notes}
-Present lightly: read the Interface row, then point at the ✗ in the Galaxy column (what this week adds). The step names become concrete over the next sessions.
+Present lightly: point at the ✗ in the Galaxy column (what this week adds). Galaxy is the only GUI here, the other three are command-line pipelines (see next slide). The step names were introduced on the previous slide.
 
 Several ChIP-seq pipelines already exist, each with different trade-offs. No need to follow every row yet: you'll recognize them all by session 5.
 
@@ -195,56 +203,74 @@ Curie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2
 :::
 
 
-## Where this training sits in the landscape
+## Why Galaxy, and what we add
 
 <br>
 
-**Why Galaxy**: a graphical interface, no command line, reproducible histories, and workflows you can save and re-run: the right fit for a biologist audience with little programming experience.
+**Why Galaxy**: a graphical interface, no command line, reproducible histories, and workflows you can save and re-run: the right fit for biologists with little programming experience.
 
 <br>
 
-**What it doesn't have out of the box**: ChIP-specific QC, IDR/ChIP-R reproducibility handling, annotation, visualization, etc. Part of what you'll learn this week is exactly how we close that gap.
+**What the Galaxy workflow lacks**: ChIP-specific QC, replicate reproducibility, comparative analysis and annotation, plus visualization. This week, we fill those gaps with Galaxy tools.
+
+:::{.notes}
+Visualization is not a row of the previous table, but it is part of what we add this week.
+:::
 
 # Finding your way around Galaxy
 
-## Intro general
+## Galaxy in a nutshell
 
-## ✋ Prise en main Galaxy {background-color="#f8f8f2"}
+:::: {.galaxy-intro}
+::: {}
+- **A web platform**: tools run on remote servers, all you need is a browser
+- **Open source**, developed since 2005 by an international community
+- **Thousands of tools**, each behind a form: no installation, no command line
+- **Many servers, one software**: public ones ([usegalaxy.org](https://usegalaxy.org), [.eu](https://usegalaxy.eu), [.fr](https://usegalaxy.fr)) and institutional ones, like InforBio's [Mississippi](https://mississippi.sorbonne-universite.fr) that we use this week
+- **Keep learning**: free tutorials on the [Galaxy Training Network](https://training.galaxyproject.org)
+:::
+
+![](images/galaxy_interface_plain.png){fig-alt="The Mississippi Galaxy server's home page"}
+::::
+
+:::{.notes}
+General picture only, no clicking yet: the interface and its vocabulary (dataset, collection, history, workflow) are taught live in the hands-on that follows.
+:::
+
+## ✋ Getting started with Galaxy {background-color="#f8f8f2"}
+
+@Naira
 
 - interface
 - panels
 - histories
-- outils
+- tools
 - collections
 - workflows
 - datasets
 
 # BREAK TIME
 
-## What you'll analyze in Galaxy {.smaller}
+## What you'll analyze in Galaxy
 
-This is the design from earlier in practice: KO-ChIP as background, biological replicates, one comparative pair. Reads were randomly down-sampled from two real mouse meiosis projects and are aligned to the full genome.
+This is the design from earlier in practice: KO-ChIP as background, biological replicates, one comparative pair. Reads were randomly down-sampled from original data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001).
 
 | ChIP target | Genotype | Role in this course | Peak-calling background | Files in Galaxy |
 |---|---|---|---|---|
 | **HORMAD1** | WT | Binding map | Hormad1KO ChIP | [TODO] |
 | HORMAD1 | Hormad1KO | Specificity check: signal should vanish | none | [TODO] |
 | HORMAD1 | Iho1KO | **Comparative condition** (cofactor KO, target still present) | Hormad1KO ChIP | [TODO] |
-| **TOPOVIBL** | WT | Binding map, *your project* | Input, then Top6bl-/- ChIP | [TODO] |
-| TOPOVIBL | Top6bl-/- | Specificity check | Input | [TODO] |
 
-Both datasets: 2 biological replicates per condition · PE 150bp · mm10 · HORMAD1 data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)
+2 biological replicates per condition · PE 150bp · mm10 · data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)
 
 ::: {.callout}
-Only **WT vs. Iho1KO** is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO, Top6bl-/-) tests the antibody, not the biology.
+Only **WT vs. Iho1KO** is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO) tests the antibody, not the biology.
 :::
 
 ::: {.notes}
 HORMAD1 = meiotic chromosome-axis protein, neither a TF nor a histone mark. In Biot 2024 it is enriched at DSB hotspots, CTCF sites and functional elements (promoters/enhancers), i.e. localized sites → narrow mode.
 
 Iho1KO: HORMAD1 drops at functional elements but is unchanged at CTCF sites (their Fig. 5B/C), a built-in "not everything changes the same way" result.
-
-TOPOVIBL data: kept deliberately as a QC-diagnosis exercise (similar peak counts in WT and KO against input → what do you check next?).
 
 TODO before delivery: confirm that the Iho1KO ChIP also uses Hormad1KO as background, and fill in the Galaxy file names.
 :::
@@ -256,7 +282,7 @@ TODO before delivery: confirm that the Iho1KO ChIP also uses Hormad1KO as backgr
 ::: {.diagram}
 ```
 [S1]                  FASTQ
-                        │  trim + align, sequencing QC
+                        │  sequencing QC + trim, then align
                         ▼
 [S2]                   BAM
                         │  mark duplicates + filter
@@ -307,13 +333,41 @@ Each sample produces data in a different format as it progresses through the ana
 ::: {.callout}
 This session, we go as far as an **aligned BAM**, with the following steps:
 
-Trim adapters → QC Trimmed reads → Align the reads
-
-Session 2 picks up from there: mark duplicates → filter the BAM → ChIP-specific QC.
+QC raw reads (FASTQ) → Trim adapters → QC Trimmed reads → Align the reads
 :::
 
 ::: {.notes}
 here's the full data journey across all five sessions
+:::
+
+## From library to reads
+
+After library preparation, each ChIP DNA fragment (the **insert**) sits between two known **adapters**, which attach it to the flow cell and give the sequencing primer a place to bind.
+
+:::: {.lib-reads}
+![](images/read_through.png){.nostretch fig-alt="Two library molecules: with a long insert the reads stay in the insert; with a short insert they run into the adapter"}
+
+::: {}
+- **Read length** is fixed by the run (our data: 2 × 150 bp)
+- **Insert size** varies from fragment to fragment
+- **Single-end**: one end of each insert is read; **paired-end**: both ends, toward each other
+- Adapters are synthetic sequences, and the same across the whole library (set by the kit).
+
+:::
+::::
+
+:::{.notes}
+Adapters, ligated in library prep, carry: P5/P7 (pairs with the oligos fixed on the flow cell surface: anchoring + cluster amplification), an index (sample barcode), and the sequencing primer site next to the insert. The sequencing primer itself is not on the fragment nor fixed on the flow cell: it comes with the sequencing reagents and binds to that site. The first base read is the first base of the insert, so the adapter on the starting side never appears in the read.
+Insert = the ChIP DNA we care about; fragment = insert + adapters. Read-through is common in ChIP-seq because sonicated fragments can be shorter than the read length, especially with 2 × 150 bp reads.
+Left in, adapter sequence at the 3' end makes reads fail to map or misalign, and distorts insert-size estimates
+
+P5/P7 (pairs with flow-cell oligos) – index (sample barcode) – sequencing primer site │ insert
+
+          primer binds here
+          ┌────────┐
+Adapter ──┴────────┴│ Insert ...............│── Adapter
+                    ▲
+                    read starts here (base 1)
 :::
 
 ## FASTQ: raw reads
@@ -322,39 +376,54 @@ Each read has 4 lines:
 
 ![](images/fastq_example.png)
 
-- **Single-end (SE)**: one file, one read per fragment
-- **Paired-end (PE)**: two files (R1, R2), the two ends of the same fragment, read toward each other.
+- **Single-end (SE)**: one file, one read per insert
+- **Paired-end (PE)**: two files (R1, R2), one per end of the same insert
 
-## Sequencing library + adapters
+## ✋ Control FASTQ quality {background-color="#f8f8f2"}
 
-## ✋ Hands-on: Control FASTQ quality {background-color="#f8f8f2"}
+::: {.callout}
+Find **[FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)** in Galaxy Tools panel, select fastq files and run it.
+:::
 
-**[FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)** checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).
+FastQC checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).
 
 ![Example report of bad data. (Source from [Babraham Bioinformatics](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))](images/fastqc_report.png)
 
+::: {.notes}
+Adapter content is flat at the start of the reads and rises toward the end: the read starts at the first base of the insert, so adapter can only appear once the read has passed the end of a short insert (see "From library to reads").
 
-## ✋ Hands-on: Trim adapters {background-color="#f8f8f2"}
+On 2-colour instruments (NextSeq, NovaSeq), reads that run past the adapter too give poly-G tails: they show up in "Overrepresented sequences".
+:::
 
-**Adapters**, ligated in library prep, let fragments bind the flow cell:
 
-  - Same known sequence across the whole library, depending on the kit used
-  - Read into whenever a fragment is **shorter than the read length**
-![Paired-end sequencing fragment.](images/seq_fragment.png){width="50%" .nostretch}
-
-Left in: unmapped, misaligned, insert size distorted
-
-- Removes them with **[Cutadapt](https://cutadapt.readthedocs.io/en/stable/)**
+## ✋ Trim adapters, QC again {background-color="#f8f8f2"}
 
 ::: {.callout}
-Re-run FastQC on the trimmed reads: adapter content should now be near zero.
+Remove the adapter sequence from the reads with **[Cutadapt](https://cutadapt.readthedocs.io/en/stable/)**: left in, it makes reads fail to map or misalign.
+:::
+
+Parameters to set in Galaxy's Cutadapt tool:
+
+1. **Single-end or Paired-end reads?** → Paired-end
+2. **Read 1 adapters** → **5' or 3' (Anywhere) Adapters** → **Source** → **Enter custom sequence**: name "Illumina Universal Adapter", sequence `AGATCGGAAGAG`
+3. **Read 2 adapters** → **5' or 3' (Anywhere) Adapters** → **Source** → **Enter custom sequence**: same name and sequence
+4. **Additional outputs to generate** → **Report** (per-adapter statistics, readable by MultiQC)
+
+::: {.callout}
+Re-run FastQC on the trimmed reads: adapter content should now be near zero, and read lengths now vary (reads from short inserts were shortened).
 :::
 
 ::: {.notes}
-Adapters, ligated during library prep to let fragments bind the flow cell, share the same known sequence across the whole library. When a fragment is shorter than the read length, sequencing reads into the adapter. Left in place, that causes unmapped reads, misalignment, and corrupts insert-size estimates.
+Why adapters end up in the reads is on the "From library to reads" slide.
+
+3' (End), not "Anywhere": in a standard Illumina library the adapter can only be at the 3' end of a read (the read starts at the first base of the insert). "Anywhere" also searches the 5' end and can occasionally trim real sequence.
+
+AGATCGGAAGAG is the start of the TruSeq adapter, shared by the Read 1 and Read 2 adapters, hence the same sequence for both.
 :::
 
-## Align the reads @Naira
+## Align the reads
+
+@Naira
 
 [Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) aligns each read to a known *reference genome*, fast enough for millions of short reads.
 
@@ -371,69 +440,49 @@ This is the finish line for today: an aligned, sorted BAM, ready for cleanup and
 ::: {.notes}
 BLAST is used for a small number of short sequences to find where they come from, not built for NGS-scale data.
 
-Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (pipeline landscape) for exactly this."
+Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (in the bioinformatics pipeline section) for exactly this."
 :::
 
-## ✋ Alignment {background-color="#f8f8f2"} @Naira
+## ✋ Alignment {background-color="#f8f8f2"} 
+
+@Naira
+
+Galaxy Bowtie2 tool options:
+
+- pair-end
+- Do you want to set paired-end options? -> Yes
+  - min frag length -I 100
+  - max frag length -X 1000
+- Use built-in reference genome -> mm10
+- Select analysis mode -> Full parameter list
+  - Do you want to tweak alignment options? -> Yes
+    - number of mismatches to be allowed -N 1
+- Save the bowtie2 mapping statistics to the history -> Yes
 
 
-## Bilan de session
+## Session summary
 
-**Hands-on (~2h30)**:
+:::: {.two-col}
+::: {}
+**Key ideas**
 
-- Get familiar with Galaxy interface
-- In Galaxy: import the FASTQ files listed above → QC FASTQ (FastQC) → Trim adapters (Cutadapt) → QC trimmed reads (FastQC) → Align reads (Bowtie2)
-
-<br>
-
-**Deliverable**: aligned, sorted BAM files, ready for session 2.
-
-<!-- TODO: callout style demo, remove before delivery -->
-
-## Callout examples (theory)
-
-::: {.callout-note}
-## Note
-FastQC flags are calibrated for whole-genome DNA-seq, not ChIP-seq.
+- ChIP-seq maps where a protein or mark sits on chromatin; narrow vs. broad enrichment drives later analysis choices
+- An analyzable experiment needs ≥ 2 biological replicates and a matched control
+- Reads start at the insert; short inserts make reads run into the adapter, so we trim
 :::
 
-::: {.callout-tip}
-## Tip
-Rename datasets as soon as they appear in the history.
+::: {}
+**What you did in Galaxy**
+
+FASTQ → FastQC → Cutadapt → FastQC → Bowtie2 → aligned **BAM**
+
+Checkpoints:
+
+- Adapter content ≈ 0 after trimming
+- Alignment rate ≥ 70–80%
 :::
+::::
 
-::: {.callout-warning}
-A low alignment rate often means the wrong genome build.
-:::
-
-::: {.callout-important}
-Never trim adapters with a kit sequence other than the one used in library prep.
-:::
-
-::: {.callout-caution}
-Re-running a tool creates a new dataset; it does not overwrite the old one.
-:::
-
-## ✋ Callout examples (hands-on) {background-color="#f8f8f2"}
-
-::: {.callout-note}
-## Note
-FastQC flags are calibrated for whole-genome DNA-seq, not ChIP-seq.
-:::
-
-::: {.callout-tip}
-## Tip
-Rename datasets as soon as they appear in the history.
-:::
-
-::: {.callout-warning}
-A low alignment rate often means the wrong genome build.
-:::
-
-::: {.callout-important}
-Never trim adapters with a kit sequence other than the one used in library prep.
-:::
-
-::: {.callout-caution}
-Re-running a tool creates a new dataset; it does not overwrite the old one.
+::: {.callout}
+Next session: clean the BAM (duplicates, filtering) and check whether the ChIP actually enriched.
 :::
