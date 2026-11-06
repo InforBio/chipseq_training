@@ -33,6 +33,10 @@ $light-bg-code-color: $light-green;
   --c-line: #{$selection};
   --c-box-bg: #{$selection};
   --c-accent: #{$purple};
+  // Text selection: dracula's default is dark text (#282a36) on #44475a,
+  // nearly unreadable. Use the accent as highlight with dark text instead.
+  --r-selection-background-color: #{$purple};
+  --r-selection-color: #{$background};
 }
 
 .reveal .slides section.has-light-background {
@@ -45,6 +49,8 @@ $light-bg-code-color: $light-green;
   --r-italic-color: #{$light-yellow};
   --r-inline-code-color: #{$light-green};
   --r-list-bullet-color: #{$light-cyan};
+  --r-selection-background-color: #{$light-purple};
+  --r-selection-color: #fff;
 
   h1, h2, h3, h4, h5, h6 {
     color: $light-purple;
