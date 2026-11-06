@@ -1,9 +1,11 @@
 ---
 title: "Session 5: Recap & a Reusable Workflow"
-subtitle: "ChIP-seq Training · Recap + Closing"
+subtitle: "ChIP-seq Training"
 format:
   revealjs:
-    theme: [default, theme.scss]
+    theme: [dracula, theme.scss]
+    width: 1280
+    height: 800
     slide-number: c/t
     transition: fade
     footer: "ChIP-seq in Galaxy · Session 5"
@@ -103,6 +105,10 @@ This is today's real deliverable alongside the figures.
 - **Hide** intermediate outputs you don't need to revisit
 - **Clean the history** before extracting a workflow
 - **Annotate** the final workflow so it's reusable by future-you
+
+## Using public data
+
+
 
 ## Coming up next
 

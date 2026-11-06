@@ -27,7 +27,7 @@ website:
       - href: session5.qmd
         text: "Session 5"
     right:
-      - icon: github
+      - icon: globe
         href: https://inforbio.github.io/
         text: InforBio
         target: "_blank"

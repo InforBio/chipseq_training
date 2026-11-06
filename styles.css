@@ -86,17 +86,6 @@ body {
   margin: 0;
 }
 
-.badge-narrow, .badge-broad {
-  display: inline-block;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.badge-narrow { background: #cde2fb; color: #184f95; }
-.badge-broad { background: #fbdccb; color: #8a3a17; }
-
 .note-box {
   border-left: 3px solid var(--series-narrow);
   background: #f4f8fd;

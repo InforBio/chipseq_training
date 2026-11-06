@@ -1,79 +1,174 @@
 /*-- scss:defaults --*/
 
-$body-bg: #fcfcfb;
-$body-color: #0b0b0b;
-$text-muted: #52514e;
+// Layered on top of Quarto's dracula theme: theme: [dracula, theme.scss].
+// Theory slides use dracula (dark). Hands-on slides set
+// background-color="#f8f8f2" (dracula's foreground); reveal then tags them
+// .has-light-background and we switch to the Alucard (Dracula light) palette.
 
-$link-color: #2a78d6;
-$selection-bg: #cde2fb;
+// Alucard palette, for light (hands-on) slides
+$light-fg: #1f1f1f;
+$light-purple: #644ac9;
+$light-pink: #a3144d;
+$light-cyan: #036a96;
+$light-green: #14710a;
+$light-orange: #a34d14;
+$light-yellow: #846e15;
+$light-comment: #635d97;
+$light-line: #d6d5cc;
 
-$presentation-heading-color: #0b0b0b;
 $presentation-heading-font-weight: 700;
 $presentation-h2-font-size: 1.5em;
 $presentation-font-size-root: 30px;
 
-$code-block-bg: #f4f3ef;
-$code-block-border-color: #e1e0d9;
+// Quarto's own light-background overrides (text, links, code, footer, slide number)
+$light-bg-text-color: $light-fg;
+$light-bg-link-color: $light-pink;
+$light-bg-code-color: $light-green;
 
 /*-- scss:rules --*/
 
+// Semantic colors, swapped per slide background
+.reveal {
+  --c-muted: #{$comment};
+  --c-line: #{$selection};
+  --c-box-bg: #{$selection};
+  --c-accent: #{$purple};
+  // Text selection: dracula's default is dark text (#282a36) on #44475a,
+  // nearly unreadable. Use the accent as highlight with dark text instead.
+  --r-selection-background-color: #{$purple};
+  --r-selection-color: #{$background};
+}
+
+.reveal .slides section.has-light-background {
+  --c-muted: #{$light-comment};
+  --c-line: #{$light-line};
+  --c-box-bg: #ecebe3;
+  --c-accent: #{$light-purple};
+  // dracula's bold/italic/bullet colors are unreadable on a light background
+  --r-bold-color: #{$light-orange};
+  --r-italic-color: #{$light-yellow};
+  --r-inline-code-color: #{$light-green};
+  --r-list-bullet-color: #{$light-cyan};
+  --r-selection-background-color: #{$light-purple};
+  --r-selection-color: #fff;
+
+  h1, h2, h3, h4, h5, h6 {
+    color: $light-purple;
+  }
+
+  table th, table td {
+    border-color: $light-line;
+  }
+}
+
 .reveal .slide-number {
-  color: #898781;
+  color: var(--c-muted);
+}
+
+// Quarto doesn't recolor the footer on light slides, it stays near-white
+.reveal.has-light-background .footer {
+  color: $light-comment;
 }
 
 .reveal h2 {
-  border-bottom: 2px solid #e1e0d9;
+  border-bottom: 2px solid var(--c-line);
   padding-bottom: 0.2em;
 }
 
 .reveal .subtitle {
-  color: #52514e;
+  color: var(--c-muted);
 }
 
-// Fixed categorical identity used everywhere: narrow = blue, broad = orange, control = gray
-.narrow { color: #2a78d6; font-weight: 600; }
-.broad  { color: #eb6834; font-weight: 600; }
-.control { color: #52514e; font-weight: 600; }
-
-.badge-narrow, .badge-broad, .badge-control {
-  display: inline-block;
-  padding: 0.08em 0.6em;
-  border-radius: 999px;
-  font-size: 0.65em;
-  font-weight: 700;
-  vertical-align: middle;
+// Callouts: plain `::: {.callout}` and Quarto's typed ones (callout-note,
+// -tip, -warning, -important, -caution) share one look, a colored left bar on
+// a box. --callout-c sets the color and follows the slide background: dracula
+// on theory slides, Alucard on hands-on slides. The three-class selectors are
+// needed to beat Quarto's own callout-style-* rules.
+.reveal {
+  --co-note: #{$cyan};
+  --co-tip: #{$green};
+  --co-warning: #{$yellow};
+  --co-important: #{$red};
+  --co-caution: #{$orange};
 }
-.badge-narrow { background: #cde2fb; color: #184f95; }
-.badge-broad  { background: #fbdccb; color: #8a3a17; }
-.badge-control{ background: #e1e0d9; color: #383835; }
 
-.reveal .callout {
-  border-left: 4px solid #2a78d6;
-  background: #f4f8fd;
-  padding: 0.5em 0.9em;
-  border-radius: 0 8px 8px 0;
+.reveal .slides section.has-light-background {
+  --co-note: #{$light-cyan};
+  --co-tip: #{$light-green};
+  --co-warning: #{$light-yellow};
+  --co-important: #a3144d;
+  --co-caution: #{$light-orange};
+}
+
+.reveal div.callout {
+  --callout-c: var(--c-accent);
   font-size: 0.82em;
   margin-top: 0.6em;
 }
 
-.reveal .callout.warn {
-  border-left-color: #eda100;
-  background: #fdf6e6;
+.reveal div.callout.callout-style-simple,
+.reveal div.callout.callout-style-default {
+  border: none;
+  border-left: 4px solid var(--callout-c);
+  border-radius: 0 8px 8px 0;
+  background: var(--c-box-bg);
 }
 
-.reveal .callout.pitfall {
-  border-left-color: #e34948;
-  background: #fdecec;
+// Quarto paints the title text with the global text color, which stays light
+// on hands-on slides
+.reveal div.callout.callout-style-simple div.callout-title p,
+.reveal div.callout.callout-style-default div.callout-title p {
+  color: inherit;
 }
+
+// Quarto's icons are SVGs with the color baked in; reuse their shapes as masks
+// so they take --callout-c instead.
+$callout-icons: (
+  note: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/></svg>',
+  tip: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M2 6a6 6 0 1 1 10.174 4.31c-.203.196-.359.4-.453.619l-.762 1.769A.5.5 0 0 1 10.5 13a.5.5 0 0 1 0 1 .5.5 0 0 1 0 1l-.224.447a1 1 0 0 1-.894.553H6.618a1 1 0 0 1-.894-.553L5.5 15a.5.5 0 0 1 0-1 .5.5 0 0 1 0-1 .5.5 0 0 1-.46-.302l-.761-1.77a1.964 1.964 0 0 0-.453-.618A5.984 5.984 0 0 1 2 6zm6-5a5 5 0 0 0-3.479 8.592c.263.254.514.564.676.941L5.83 12h4.342l.632-1.467c.162-.377.413-.687.676-.941A5 5 0 0 0 8 1z"/></svg>',
+  warning: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.146.146 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.163.163 0 0 1-.054.06.116.116 0 0 1-.066.017H1.146a.115.115 0 0 1-.066-.017.163.163 0 0 1-.054-.06.176.176 0 0 1 .002-.183L7.884 2.073a.147.147 0 0 1 .054-.057zm1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566z"/><path d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995z"/></svg>',
+  important: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/></svg>',
+  caution: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M9.97 4.88l.953 3.811C10.158 8.878 9.14 9 8 9c-1.14 0-2.159-.122-2.923-.309L6.03 4.88C6.635 4.957 7.3 5 8 5s1.365-.043 1.97-.12zm-.245-.978L8.97.88C8.718-.13 7.282-.13 7.03.88L6.274 3.9C6.8 3.965 7.382 4 8 4c.618 0 1.2-.036 1.725-.098zm4.396 8.613a.5.5 0 0 1 .037.96l-6 2a.5.5 0 0 1-.316 0l-6-2a.5.5 0 0 1 .037-.96l2.391-.598.565-2.257c.862.212 1.964.339 3.165.339s2.303-.127 3.165-.339l.565 2.257 2.391.598z"/></svg>',
+);
+
+@each $type, $icon in $callout-icons {
+  .reveal div.callout.callout-#{$type} {
+    --callout-c: var(--co-#{$type});
+    border-left-color: var(--callout-c);
+  }
+  .reveal div.callout.callout-#{$type}.callout-style-default .callout-title {
+    background-color: color-mix(in srgb, var(--callout-c) 18%, transparent);
+  }
+  // margin, not Quarto's padding: the mask covers the padding box
+  .reveal div.callout.callout-#{$type} .callout-icon::before {
+    padding: 0 !important;
+    margin-right: 0.35em;
+    background: var(--callout-c);
+    -webkit-mask: url('#{$icon}') no-repeat center / contain;
+    mask: url('#{$icon}') no-repeat center / contain;
+  }
+}
+
+.reveal div.callout.warn { --callout-c: var(--co-warning); }
+.reveal div.callout.pitfall { --callout-c: var(--co-important); }
 
 .reveal .open-question {
-  border-left: 4px dashed #898781;
-  background: #f2f2f0;
+  border-left: 4px dashed var(--c-muted);
+  background: var(--c-box-bg);
   padding: 0.5em 0.9em;
   border-radius: 0 8px 8px 0;
   font-size: 0.78em;
-  color: #52514e;
+  color: var(--c-muted);
   margin-top: 0.6em;
+}
+
+// Many figures are transparent PNGs drawn with dark text for a white page;
+// give every slide image a light card so they stay readable on dracula.
+.reveal .slides section img {
+  background: $foreground;
+  padding: 0.3em;
+  border-radius: 6px;
+  box-sizing: border-box; // keep the padding inside max-width / r-stretch
 }
 
 .reveal table {
@@ -98,13 +193,58 @@ $code-block-border-color: #e1e0d9;
   align-items: start;
 }
 
+// Galaxy intro: bullet points on the left, server screenshot on the right
+.reveal .galaxy-intro {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr;
+  gap: 1.2em;
+  align-items: center;
+  min-height: 600px; // fill the slide below the title, content centred
+  margin-top: 0.2em;
+
+  ul {
+    font-size: 0.72em;
+    margin: 0;
+  }
+
+  li + li {
+    margin-top: 0.8em;
+  }
+
+  img {
+    width: 100%;
+  }
+}
+
+// Figure on the left, its bullet points on the right
+.reveal .lib-reads {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 1em;
+  align-items: center;
+  margin-top: 0.6em;
+
+  img {
+    width: 100%;
+  }
+
+  ul {
+    font-size: 0.74em;
+    margin: 0;
+  }
+
+  li + li {
+    margin-top: 0.5em;
+  }
+}
+
 .reveal .small {
   font-size: 0.72em;
-  color: #52514e;
+  color: var(--c-muted);
 }
 
 .reveal .diagram pre code {
-  font-size: 0.85em;
+  font-size: 1.1em;
   line-height: 1.25;
   white-space: pre;
   max-height: none; /* reveal.js caps pre code at 400px, which clipped the journey diagram */
@@ -116,8 +256,8 @@ $code-block-border-color: #e1e0d9;
   top: 0.6em;
   right: 0.9em;
   font-size: 0.42em;
-  background: #0b0b0b;
-  color: #fcfcfb;
+  background: var(--c-accent);
+  color: $background;
   padding: 0.2em 0.7em;
   border-radius: 999px;
   letter-spacing: 0.03em;
@@ -128,22 +268,31 @@ $code-block-border-color: #e1e0d9;
 // .reveal (injected via include-after-body), so they sit above reveal's own
 // scaled .slides container and stay pinned to the real viewport corners
 // instead of scaling with slides.
+// Reveal bubbles .has-light-background up to the .reveal element on light
+// (hands-on) slides, which the sibling selectors below key off.
 .corner-logo {
   position: fixed;
   top: 16px;
   right: 20px;
   z-index: 40;
   display: block;
-  height: 33.6px;
+  height: 24px;
   width: auto;
-  opacity: 0.92;
+  opacity: 0.85;
   pointer-events: none;
 }
 
+// fond_noir_small is transparent; fond_blanc_small has an opaque white box,
+// which multiply blends into the hands-on background.
+.corner-logo.logo-light {
+  display: none;
+  mix-blend-mode: multiply;
+}
+.reveal.has-light-background ~ .corner-logo.logo-dark { display: none; }
+.reveal.has-light-background ~ .corner-logo.logo-light { display: block; }
+
 @media (max-width: 600px) {
-  .corner-logo {
-    height: 22px;
-  }
+  .corner-logo { height: 16px; }
 }
 
 .home-button {
@@ -156,9 +305,9 @@ $code-block-border-color: #e1e0d9;
   gap: 6px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: #fcfcfb;
-  border: 1px solid #e1e0d9;
-  color: #52514e;
+  background: $selection;
+  border: 1px solid $comment;
+  color: $foreground;
   font-size: 14px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   text-decoration: none;
@@ -166,9 +315,20 @@ $code-block-border-color: #e1e0d9;
 }
 
 .home-button:hover {
-  color: #2a78d6;
-  border-color: #2a78d6;
+  color: $cyan;
+  border-color: $cyan;
   text-decoration: none;
+}
+
+.reveal.has-light-background ~ .home-button {
+  background: #fff;
+  border-color: $light-line;
+  color: $light-fg;
+
+  &:hover {
+    color: $light-cyan;
+    border-color: $light-cyan;
+  }
 }
 
 @media (max-width: 600px) {
