@@ -106,6 +106,10 @@ This is today's real deliverable alongside the figures.
 - **Clean the history** before extracting a workflow
 - **Annotate** the final workflow so it's reusable by future-you
 
+## Using public data
+
+
+
 ## Coming up next
 
 **Hands-on (~2h)**:
