@@ -101,29 +101,29 @@ No list for your species? It may not exist outside human/mouse/worm/fly; the Bla
 
 ## ✋ Cleaning BAM files {background-color="#f8f8f2" .smaller}
 
-**1. [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard)** on each Bowtie2 BAM
+1. **[Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard)** on each Bowtie2 BAM
 
-- **If true do not write duplicates to the output file…** → No (flag only, step 2 removes them)
-- Outputs: marked BAM + **metrics** file (duplication rate)
+    - **If true do not write duplicates to the output file…** → No (flag only, step 2 removes them)
+    - Outputs: marked BAM + **metrics** file (duplication rate)
 
 ::: {.fragment}
-**2. [Samtools view](http://www.htslib.org/doc/samtools-view.html)** on the marked BAM
+2. **[Samtools view](http://www.htslib.org/doc/samtools-view.html)** on the marked BAM
 
-- **What would you like to look at?** → A filtered/subsampled selection of reads
-  - **Configure filters** → **Filter by quality** → `30` (drops ambiguous / multi-mapping reads)
-  - **Require that these flags are set** → Read is mapped in a proper pair
-  - **Exclude reads with any of the following flags set** → Read is a PCR or optical duplicate
-- **What would you like to have reported?** → All reads retained after filtering and subsampling
-- **Output format** → BAM (-b)
+    - **What would you like to look at?** → A filtered/subsampled selection of reads
+      - **Configure filters** → **Filter by quality** → `30` (drops ambiguous / multi-mapping reads)
+      - **Require that these flags are set** → Read is mapped in a proper pair
+      - **Exclude reads with any of the following flags set** → Read is a PCR or optical duplicate
+    - **What would you like to have reported?** → All reads retained after filtering and subsampling
+    - **Output format** → BAM (-b)
 :::
 
 :::: {.fragment}
-**3. [Samtools view](http://www.htslib.org/doc/samtools-view.html) again**, on the filtered BAM, to drop blacklisted reads
+3. **[Samtools view](http://www.htslib.org/doc/samtools-view.html) again**, on the filtered BAM, to drop blacklisted reads
 
-- Upload the blacklist: **Upload** → **Paste/Fetch data** → [mm10-blacklist.v2.bed.gz](https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz), type `bed`, genome `mm10`
-- **What would you like to look at?** → A filtered/subsampled selection of reads
-  - **Configure filters** → **Filter by regions** → Regions from BED file → blacklist
-- **What would you like to have reported?** → **Reads dropped** during filtering and subsampling (= reads *outside* the blacklist)
+    - Upload the blacklist: **Upload** → **Paste/Fetch data** → [mm10-blacklist.v2.bed.gz](https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz), type `bed`, genome `mm10`
+    - **What would you like to look at?** → A filtered/subsampled selection of reads
+      - **Configure filters** → **Filter by regions** → Regions from BED file → blacklist
+    - **What would you like to have reported?** → **Reads dropped** during filtering and subsampling (= reads *outside* the blacklist)
 
 ::: {.callout}
 Finish line for the BAM cleanup: a clean, filtered BAM, ready for ChIP-specific QC. Run **[MultiQC](https://seqera.io/multiqc/)** on the MarkDuplicates metrics for one report across samples.
@@ -264,20 +264,23 @@ Input: the **clean BAMs** (all ChIPs + controls)
 
 <br>
 
-**1. [plotFingerprint](https://deeptools.readthedocs.io/en/stable/content/tools/plotFingerprint.html)**: **BAM/CRAM file** → all clean BAMs
+1. **[plotFingerprint](https://deeptools.readthedocs.io/en/stable/content/tools/plotFingerprint.html)**: **BAM/CRAM file** → all clean BAMs
 
 ::: {.fragment}
-**2. [multiBamSummary](https://deeptools.readthedocs.io/en/stable/content/tools/multiBamSummary.html)**: **BAM/CRAM file** → all clean BAMs, defaults (10 kb bins) → one read-count matrix
+2. **[multiBamSummary](https://deeptools.readthedocs.io/en/stable/content/tools/multiBamSummary.html)**: **BAM/CRAM file** → all clean BAMs, defaults (10 kb bins) → one read-count matrix
 :::
 
 ::: {.fragment}
-**3. [plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html)** on the matrix: **Correlation method** → Spearman (default) · **Skip zeros** → Yes
+3. **[plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html)** on the matrix: **Correlation method** → Spearman (default); **Skip zeros** → Yes
+
+    In **Plotting type** options, it is possible to:
+
+    - Plot the correlation values on top of the heatmap
+    - Tweak min/max value for the heatmap intensities to better see the difference
 :::
 
 ::: {.fragment}
-**4. [plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html)** on the same matrix: defaults
-
-<br>
+4. **[plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html)** on the same matrix: **Show advanced options** → Yes; **Transpose Matrix?** → Yes
 
 ::: {.callout}
 Check: ChIP curves bow away from the control? ChIP-ChIP correlation ≫ ChIP-control? Replicates together on the PCA?
