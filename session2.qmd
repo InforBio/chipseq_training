@@ -306,48 +306,99 @@ Command-line equivalents: `plotFingerprint -b *.bam -plot fingerprint.png`; `mul
 
 # From reads to coverage
 
-## Building a coverage track
+## Seeing the signal: coverage tracks
 
-+ context
+QC says the ChIP worked: now, **where** is the signal?
 
-- Extend reads to **fragments** → pileup → binned coverage → **bigWig**
-- Raw counts aren't comparable between samples: different depths → normalize
+**Idea**: reads → **signal per bin**, one light track per sample (**bigWig**)
 
-![Source from [deepTools bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html#bamcoverage) documentation.](images/norm_IGVsnapshot_indFiles.png)
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="60%"}
+![Source: [deepTools bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html#bamcoverage) documentation.](images/norm_IGVsnapshot_indFiles.png)
+:::
 
-::: {.callout}
-- For PE data, use `--extendReads` with no value: the fragment is taken from the pair
-- Default = no normalization! Use CPM (counts per million) or RPGC ("1× coverage", needs the effective genome size). **Normalization fixes only depth but not the IP efficiency.**
-- A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps in session 4.
+::: {.column width="40%" .fragment}
+**How**:
+
+1. Extend reads to **fragments**
+2. Count fragments per bin
+3. **Normalize** for depth (not by default!)
+:::
+::::
+
+::: {.notes}
+Why not just look at the BAM: it lists reads one by one (heavy, slow to browse genome-wide), and samples have different depths, so raw counts aren't comparable.
+
+Why extend: a read is only one end of the fragment (150 bp read vs. a longer fragment). The protein sits somewhere along the fragment, so piling up whole fragments puts the signal over the binding site, not shifted to either side. With PE data the fragment is known exactly from the pair; with SE it has to be estimated.
+
+Normalization options: CPM (counts per million mapped reads, simple) or RPGC ("1× coverage", needs the effective genome size). Default in deepTools = no normalization.
+
+Effective genome size = the mappable part of the genome, which grows with read length (longer reads place uniquely in more regions). deepTools gives one value per genome and read length (mm10, 150 bp: 2,497,610,741, see the [deepTools table](https://deeptools.readthedocs.io/en/latest/content/feature/effectiveGenomeSize.html)). MACS2's `-g mm` (≈ 1.87e9) is an older built-in estimate. Don't mix them up between tools.
+
+If someone asks about a ChIP ÷ control track: deepTools [bamCompare](https://deeptools.readthedocs.io/en/stable/content/tools/bamCompare.html) gives log2(ChIP/control) per bin. Tested on the course data, it is too noisy to read, even with 200 bp bins and smoothing, and agrees less with the called peaks than the separate tracks do: each bin divides two sparse counts (down-sampled data), and the KO-ChIP control shares background with the ChIP, so the contrast at peaks is small. That is why peak callers like MACS2 model the local background from the control over wider windows (1 kb, 10 kb) instead of dividing bin by bin (session 3).
+:::
+
+
+## ✋ Get coverage tracks {background-color="#f8f8f2"}
+
+Input: the **clean BAMs** (all ChIPs + controls)
+
+Run **[bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html)** on each clean BAM → one bigWig per sample
+
+- **Scaling/Normalization method** → Normalize to counts per million (CPM)
+- **Coverage file format** → bigwig
+- **Show advanced options** → Yes
+  - **Extend reads** → Yes (PE: fragment taken from the pair)
+  - **Center reads** → Yes (sharper signal for narrow peaks)
+
+:::{.callout}
+After the break: explore these tracks in IGV.
 :::
 
 ::: {.notes}
-Effective genome size = the mappable part of the genome, which grows with read length (longer reads place uniquely in more regions). deepTools gives one value per genome and read length (mm10, 150 bp: 2,497,610,741, see the [deepTools table](https://deeptools.readthedocs.io/en/latest/content/feature/effectiveGenomeSize.html)). MACS2's `-g mm` (≈ 1.87e9) is an older built-in estimate. Don't mix them up between tools.
-:::
+Field names to check on Mississippi's bamCoverage form (especially the "Extend reads" option, and whether the normalization menu wording matches).
 
+Why CPM: CPM and RPGC both divide by the sample's mapped reads; RPGC only multiplies by a constant (effective genome size ÷ fragment length), so peaks and sample-to-sample differences look the same. RPGC reads as "× genome average" (10 = 10× the uniform 1× coverage) but needs the effective genome size (see previous slide's note). RPKM/BPM also correct for bin length, useless with equal-size bins.
 
-## ✋ Check ChIP/control by eye {background-color="#f8f8f2"}
- 
+Extend reads with PE 2 × 150 bp: Galaxy's "Extend reads" with no value takes the real fragment from the two mates. Fragment > 300 bp: fills the gap between mates, often where the binding site is. Fragment < 300 bp: the mates overlap, and coverage follows the fragment rather than the two reads. With typical ChIP fragments (~150-300 bp) the mates already cover most of the fragment, so the effect is small here (unlike SE, where unextended reads split a narrow peak into two strand-shifted lumps), but it's the correct setting and costs nothing. Check the fragment sizes on the insert-size plot ("Explore BAM files").
 
-**Check coverage in IGV before you call peaks.** If there's nothing to see, a peak caller will still return a list of noise:
+Center reads: keeps the fragment but centers its coverage on the fragment middle, giving a sharper signal around enriched regions (deepTools docs). Useful for narrow targets like HORMAD1; skip it for broad marks.
 
-- Side-by-side tracks: ChIP and control, **same scale** → do you see enrichment?
-- `bamCompare`: log2(ChIP/control) in one track
-  → fold enrichment over control, position by position
+Bin size: default 50 bp, fine for browsing and narrow peaks; smaller bins = more detail but bigger, noisier files; larger bins = smaller files, smoother tracks.
 
-::: {.callout}
-- "Flat" is scale-dependent: judge at **known positive loci**,
-on an **appropriate scale**, **against the control**.
-- You can also get an idea of the peak shape (narrow or broad).
-:::
+Duplicates and blacklisted reads are already gone from the clean BAMs, so no need for bamCoverage's own duplicate or blacklist options.
 
-::: {.callout}
-**Next session:** call peaks with MACS2, and check whether they're reproducible across replicates.
+Command-line equivalent: `bamCoverage -b chip.bam -o chip.bw --normalizeUsing CPM --extendReads --centerReads`.
 :::
 
 # BREAK TIME
 
 ## IGV @Naira
+
+
+## ✋ Check the signal by eye {background-color="#f8f8f2"}
+
+Load all bigWigs in IGV, **same scale**. Compare WT, Iho1KO, Hormad1KO at:
+
+- `chr19:5,480,535-5,562,808`
+- `chr19:5,799,775-5,810,058` (vs. the first locus?)
+- `chr19:10,378,759-10,399,327`
+
+For each locus: is the signal in the ChIP only, or in the control too? Same in WT and Iho1KO?
+
+::: {.notes}
+IGV loci, expected answers:
+
+1. `chr19:5,480,535-5,562,808`: signal in WT and Iho1KO, flat in Hormad1KO → real HORMAD1 enrichment, kept without IHO1.
+2. `chr19:5,799,775-5,810,058`: strong in WT, weaker in Iho1KO, flat in Hormad1KO → reduced without IHO1. Compare with locus 1: CPM doesn't correct IP efficiency, so "weaker in Iho1KO" only means something because Iho1KO keeps its signal at locus 1.
+3. `chr19:10,378,759-10,399,327`: high in Hormad1KO too → shared background, not binding: why the control matters.
+
+Take-home: real signal is in the ChIP, not in the control, in both replicates. Worth checking by eye before peak calling (session 3): a peak caller returns peaks even on noise.
+
+Also ask: narrow or broad peaks? "Flat" or "high" only means something side by side, on the same scale.
+
+**Next session:** call peaks with MACS2, and check whether they're reproducible across replicates.
+:::
 
 
 ## Bilan de session @Naira
@@ -356,7 +407,7 @@ on an **appropriate scale**, **against the control**.
 
 - Mark duplicates (`MarkDuplicates`) → filter the BAM (`samtools`) → `MultiQC` → inspect the BAM in IGV
 - Fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) 
-- Coverage tracks (`bamCoverage`/`bamCompare`) → inspect the bigWig in IGV
+- Coverage tracks (`bamCoverage`) → inspect the bigWig in IGV
 
 <br>
 
