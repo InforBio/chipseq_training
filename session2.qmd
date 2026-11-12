@@ -348,7 +348,7 @@ Run **[bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bam
 - **Scaling/Normalization method** → Normalize to counts per million (CPM)
 - **Coverage file format** → bigwig
 - **Show advanced options** → Yes
-  - **Extend reads** → Yes (PE: fragment taken from the pair)
+  - **Extend reads to the given average fragment size** → paired-end extension
   - **Center reads** → Yes (sharper signal for narrow peaks)
 
 :::{.callout}
@@ -356,11 +356,11 @@ After the break: explore these tracks in IGV.
 :::
 
 ::: {.notes}
-Field names to check on Mississippi's bamCoverage form (especially the "Extend reads" option, and whether the normalization menu wording matches).
+Field names to check on Mississippi's bamCoverage form: whether the normalization menu wording and "Center reads" match. "Extend reads to the given average fragment size → paired-end extension" is confirmed (= `--extendReads` with no value: fragment taken from the two mates).
 
 Why CPM: CPM and RPGC both divide by the sample's mapped reads; RPGC only multiplies by a constant (effective genome size ÷ fragment length), so peaks and sample-to-sample differences look the same. RPGC reads as "× genome average" (10 = 10× the uniform 1× coverage) but needs the effective genome size (see previous slide's note). RPKM/BPM also correct for bin length, useless with equal-size bins.
 
-Extend reads with PE 2 × 150 bp: Galaxy's "Extend reads" with no value takes the real fragment from the two mates. Fragment > 300 bp: fills the gap between mates, often where the binding site is. Fragment < 300 bp: the mates overlap, and coverage follows the fragment rather than the two reads. With typical ChIP fragments (~150-300 bp) the mates already cover most of the fragment, so the effect is small here (unlike SE, where unextended reads split a narrow peak into two strand-shifted lumps), but it's the correct setting and costs nothing. Check the fragment sizes on the insert-size plot ("Explore BAM files").
+Extend reads with PE 2 × 150 bp: Galaxy's "paired-end extension" takes the real fragment from the two mates. Fragment > 300 bp: fills the gap between mates, often where the binding site is. Fragment < 300 bp: the mates overlap, and coverage follows the fragment rather than the two reads. With typical ChIP fragments (~150-300 bp) the mates already cover most of the fragment, so the effect is small here (unlike SE, where unextended reads split a narrow peak into two strand-shifted lumps), but it's the correct setting and costs nothing. Check the fragment sizes on the insert-size plot ("Explore BAM files").
 
 Center reads: keeps the fragment but centers its coverage on the fragment middle, giving a sharper signal around enriched regions (deepTools docs). Useful for narrow targets like HORMAD1; skip it for broad marks.
 
@@ -401,7 +401,7 @@ Also ask: narrow or broad peaks? "Flat" or "high" only means something side by s
 :::
 
 
-## Bilan de session @Naira
+## Session summary @Naira
 
 **Hands-on (~3h)**:
 
