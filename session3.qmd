@@ -144,7 +144,7 @@ MACS2 runs step 4 twice, with two different roles:
 Input: the **clean BAMs**. Run **[MACS2 callpeak](https://github.com/macs3-project/MACS)** on each ChIP replicate (WT and Iho1KO, 2 each) → one narrowPeak per replicate
 
 - **Are you pooling Treatment files?** → No; **ChIP-Seq Treatment File** → the ChIP BAM
-- **Do you have a Control file?** → Yes; **Are you pooling Control files?** → No; **ChIP-Seq Control File** → Hormad1KO BAM, same replicate (rep1 → rep1)
+- **Do you have a Control file?** → Yes; **Are you pooling Control files?** → Yes; **ChIP-Seq Control File** → both Hormad1KO BAMs (rep1 + rep2)
 - **Format of Input Files** → Paired-end BAM
 - **Effective genome size** → M.musculus (1.87e9)
 - **Build Model** → Do not build the shifting model (PE: fragments are known)
@@ -160,13 +160,13 @@ Why q 0.05 here: these per-replicate peaks feed tools that expect confident peak
 
 IDR is the exception: it needs to see the noise to model it, so peaks are called loosely (p 0.01, ENCODE pipeline; also Biot et al. 2024: MACS2 `--format BAMPE -p 0.01`, KO ChIP as control) and IDR does the filtering. The Galaxy MACS2 + IDR tool used later runs MACS2 with that loose threshold itself.
 
-Controls are paired by replicate, not pooled: Hormad1KO rep1 is the control for WT rep1 and Iho1KO rep1; rep2 for rep2.
+Why a pooled control: the two Hormad1KO replicates have very different depths (rep1 59 M reads, rep2 194 M). By default MACS2 scales the larger dataset down to the smaller one (`--scale-to small`), so a ~200 M ChIP paired with the 59 M control is treated as if it had 59 M reads: less power, fewer peaks. First run (controls paired by replicate): rep1 peak sets far smaller than rep2 (FRiP of Iho1KO rep1 on its own peaks 0.66 % vs. 3.53 % for rep2; WT rep1 2.61 % vs. 4.46 %). MACS2 merges the control files (no averaging): 253 M pooled reads, scaled down to the ChIP's depth, so no artificial excess of control. ENCODE does the same: `chip.ctl_depth_ratio` (default 1.2), "If ratio of depth between controls is higher than this, then always use a pooled control for all replicates" (here 3.3). Cost: the pooled background is mostly rep2's (~3/4 of the reads); acceptable, same genotype.
 
 Peak summits: needed in session 4 (motif search around summits). Not needed: "Scores in bedGraph" (the session 2 bigWigs already show the signal); the html summary page is optional.
 
 Peaks as tabular file = the `_peaks.xls`, which MultiQC reads (peak counts, fragment length).
 
-Command-line equivalent: `macs2 callpeak -t chip.bam -c Hormad1KO.bam -f BAMPE -g mm -q 0.05 -n WT_rep1`.
+Command-line equivalent: `macs2 callpeak -t chip.bam -c Hormad1KO_rep1.bam Hormad1KO_rep2.bam -f BAMPE -g mm -q 0.05 -n WT_rep1`.
 :::
 
 
@@ -225,8 +225,8 @@ Run [**plotEnrichment**](https://deeptools.readthedocs.io/en/stable/content/tool
 
 **Questions:**
 
-- FRiP of each ChIP replicate on **its own** peaks?
-- FRiP of **Hormad1KO** on the same peaks?
+- For each ChIP replicate, what % of its reads fall in **its own** peaks (e.g. WT rep1 BAM × WT rep1 peaks)? Above 1 %? WT vs. Iho1KO?
+- On those **same peaks**, what % of the **Hormad1KO** reads fall? How does it compare with the ChIP?
 
 ::: {.notes}
 The output table has every BAM × every peak file. Read three kinds of cells:
@@ -237,17 +237,22 @@ The output table has every BAM × every peak file. Read three kinds of cells:
 
 A read can be counted in several peak files (WT and Iho1KO peaks overlap): each cell is correct on its own, they just don't add up.
 
-Expected answers, measured on the IDR peak sets (one per genotype; ~60-225 M reads per BAM). [TODO: re-run on the 4 per-replicate q 0.05 peak files used in the hands-on, and on the down-sampled course BAMs: values will differ.]
+Expected answers, measured on the full data (~60-225 M reads per BAM), per-replicate q 0.05 peaks called against the **pooled** Hormad1KO control. [TODO: re-run on the down-sampled course BAMs (chr9): values will differ.]
 
-| BAM | on WT IDR peaks | on Iho1KO IDR peaks |
-|---|---|---|
-| WT rep1 / rep2 | **4.99 / 4.90 %** | 2.55 / 2.40 % |
-| Iho1KO rep1 / rep2 | 3.56 / 3.76 % | **2.31 / 2.34 %** |
-| Hormad1KO rep1 / rep2 | 2.56 / 2.30 % | 1.28 / 1.18 % |
+| BAM ↓ / peaks → | WT rep1 | WT rep2 | Iho1KO rep1 | Iho1KO rep2 |
+|---|---|---|---|---|
+| WT rep1 | **6.25** | 3.81 | 2.02 | 3.31 |
+| WT rep2 | 5.08 | **4.14** | 1.91 | 2.55 |
+| Iho1KO rep1 | 3.71 | 2.77 | **1.95** | 2.18 |
+| Iho1KO rep2 | 4.60 | 2.83 | 1.83 | **3.08** |
+| Hormad1KO rep1 | 3.36 | 1.88 | 1.00 | 1.81 |
+| Hormad1KO rep2 | 2.61 | 1.71 | 0.89 | 1.35 |
 
-1. Own peaks: WT ≈ 5 %, Iho1KO ≈ 2.3 %, replicates agree closely, both above ENCODE's 1 %. WT > Iho1KO, as expected (fewer, weaker HORMAD1 sites without IHO1).
-2. Hormad1KO on the same peaks: ≈ 2.4 % on WT peaks, ≈ 1.2 % on Iho1KO peaks → the ChIP has about 2× the control. Lower, but far from zero: the KO ChIP keeps reads at these sites (shared background, same as the IGV background locus in session 2). Caveat: the peaks were called against Hormad1KO, so the control can't be high there by construction; the 2× is a modest but real enrichment.
-3. Bonus: Iho1KO reads land more on WT peaks (≈ 3.7 %) than on its own (≈ 2.3 %): the WT set is larger and Iho1KO keeps HORMAD1 at part of the WT sites (e.g. CTCF sites, Biot et al.). Not a problem: FRiP depends on the peak set, compare on the same set.
+1. Own peaks (bold): WT 6.25 / 4.14 %, Iho1KO 1.95 / 3.08 %, all above ENCODE's 1 %. WT > Iho1KO, as expected (fewer, weaker HORMAD1 sites without IHO1). The two replicates differ more than their signal does: WT rep2 reads reach 5.08 % on WT rep1 peaks, more than on their own. The rep1 peak set is simply larger; FRiP depends on the peak set, so compare BAMs on the same set (one column).
+2. Hormad1KO on the same peaks: about half the ChIP (e.g. WT rep1 peaks: 6.25 / 5.08 % in WT vs. 3.36 / 2.61 % in Hormad1KO) → ~2× enrichment. Lower, but far from zero: the KO ChIP keeps reads at these sites (shared background, same as the IGV background locus in session 2). Caveat: the peaks were called against Hormad1KO, so the control can't be high there by construction; the 2× is a modest but real enrichment.
+3. Bonus: Iho1KO reads land more on WT peaks (3.71 / 4.60 % on WT rep1 peaks) than on their own: the WT set is larger and Iho1KO keeps HORMAD1 at part of the WT sites (e.g. CTCF sites, Biot et al.).
+
+Why the pooled control: with controls paired by replicate (Hormad1KO rep1 only 59 M reads), rep1 peak sets were far smaller (own-peak FRiP WT rep1 2.61 %, Iho1KO rep1 0.66 %); pooling raised them to 6.25 % and 1.95 %, rep2 barely moved (4.46 → 4.14 %, 3.53 → 3.08 %). See the MACS2 hands-on notes.
 
 A read can count in both peak sets, so rows don't add up. Hormad1KO rep1 has fewer reads (59 M vs. ~200 M) but FRiP is a percentage, so it stays comparable.
 
@@ -456,10 +461,10 @@ To compare them, use matched peak counts (top *N* from each) rather than matched
 
 ## Session summary
 
-- Call peaks per replicate, WT and Iho1KO vs. Hormad1KO (`MACS2`, q 0.05) → FRiP (`plotEnrichment`)
+- Call peaks per replicate, Hormad1WT and Iho1KO vs. Hormad1KO (`MACS2`, q 0.05) → FRiP (`plotEnrichment`)
 - Visualize the peaks and bigWig tracks in IGV / UCSC
-- Reproducibility: `MACS2 + IDR`, the ENCODE way, for WT and Iho1KO → *(optional)* `ChIP-R` on the q 0.05 peaks
+- Reproducibility: `MACS2 + IDR`, the ENCODE way, for Hormad1WT and Iho1KO → *(optional)* `ChIP-R` on the q 0.05 peaks
 
 <br>
 
-**Deliverable**: per-replicate peaks (q 0.05, for DiffBind) + one reproducible peak set per genotype (WT, Iho1KO), ready for session 4.
+**Deliverable**: per-replicate peaks (q 0.05, for DiffBind) + one reproducible peak set per genotype (Hormad1WT, Iho1KO), ready for session 4.
