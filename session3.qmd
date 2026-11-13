@@ -1,6 +1,6 @@
 ---
 title: "Session 3: Peak Calling & Reproducibility"
-subtitle: "ChIP-seq Training · Theory"
+subtitle: "ChIP-seq Training"
 format:
   revealjs:
     theme: [dracula, theme.scss]
@@ -20,64 +20,112 @@ format:
 
 ## Topics
 
-**Last session** you got clean BAMs, coverage tracks, and ChIP-specific QC. **Now**: call peaks, look at them, and check that they're reproducible across replicates.
+**Last session** you got clean BAMs, coverage tracks, and ChIP-specific QC. 
+
+**Now**: call peaks, look at them, and check that they're reproducible across replicates.
 
 1. Peak calling with MACS2: the model behind the button
-2. Closing the ChIP QC loop: FRiP
+2. Last ChIP QC: FRiP
 3. Visualizing peaks: IGV & UCSC
-4. Reproducibility of peaks across replicates (descriptive design)
+4. Peak reproducibility (descriptive design)
 
 # Peak calling with MACS2
 
-## [MACS2](https://github.com/macs3-project/MACS): what you get, what you choose {.smaller}
+## [MACS2](https://github.com/macs3-project/MACS) step 1/4: pileup
 
-- Input: BAM files (ChIP + control)
-- Output: BED format with each row a peak (coordinates + summit + significance)
-- Your choices:
-  - default (narrow) vs. `--broad`
-  - control: input / mock IP / target-KO ChIP, each defines a different null (session 1)
-  - use `-f BAMPE` explicitly for paired-end data
-  - `--gsize` (effective genome size, sets the genome-wide background): **default is human!** For mouse use `-g mm` (≈ 1.87 × 10⁹)
-
-::: {.callout}
-What a peak means depends on the control it beat:
-
-- vs. **input** → enriched over chromatin background
-- vs. **mock IP** → … and over non-specific pulldown
-- vs. **target-KO ChIP** → only signal that depends on the protein: the most stringent null
-- No control? MACS2 can still call peaks, with weaker confidence
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="80%"}
+![](images/macs2_step1_pileup_with_d_estimation.png)
 :::
+
+::: {.column style="width: 20%; font-size: 0.7em;"}
+**PE data**: fragments come from the pairs → no model to build
+
+([Zhang et al., 2008](https://doi.org/10.1186/gb-2008-9-9-r137))
+:::
+::::
 
 ::: {.notes}
+The question: where does the ChIP have more fragments than its control predicts? MACS2 answers it in 4 steps: pileup → local background → test → peaks.
+
+Step 1: reads → fragments, stacked (ChIP and control separately). Setting: input format (PE: fragments from the pairs; SE: estimate *d*).
+
 MACS2 is no longer developed; MACS3 is the successor (same model, used by nf-core). We use MACS2 because it's what our Galaxy server offers.
+
+With PE data (our case), MACS2 takes each fragment directly from its two mates (`-f BAMPE`), so there's no *d* to estimate: *d* is just the observed mean fragment length. With SE, MACS2 builds a model from the offset between + and − strand read peaks to estimate *d*, then extends each read by *d*. Without `-f BAMPE`, MACS2 treats a PE BAM as SE and ignores the mates.
 :::
 
-## What the model is actually doing (1)
+## MACS2 step 2/4: local background
 
-![](images/macs2_step1_pileup_with_d_estimation.png)
-
-## What the model is actually doing (2)
-
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="80%"}
 ![](images/macs2_step2_lambda_local.png)
+:::
 
-## What the model is actually doing (3)
+::: {.column style="width: 20%; font-size: 0.7em;"}
+**Control**: sets λ_local
+
+<br>
+
+**Genome size**: sets λ_BG. Default is **human**!
+:::
+::::
+
+::: {.notes}
+Step 2: expected count λ from the control, at several scales. Settings: control file, effective genome size.
+
+λ_local takes the maximum of the control's expected count over windows of *d*, 1 kb and 10 kb, and the genome-wide λ_BG: the most conservative background wins, so a local bump in the control raises the bar for the ChIP there.
+
+λ_BG = total fragments × *d* / genome size: that's why the effective genome size matters. MACS2's default is human (`hs`); for mouse use `mm` (≈ 1.87e9). Too large a genome size → λ_BG too low → too many peaks.
+:::
+
+## MACS2 step 3/4: test
 
 ![](images/macs2_step3_poisson_test.png)
 
-## What the model is actually doing (4)
+::: {.callout}
+A peak beats **its** control:
 
+- vs. **input** → above chromatin background
+- vs. **mock IP** → also above non-specific pulldown
+- vs. **target-KO ChIP** (here: Hormad1KO) → only signal that depends on the protein
+:::
+
+::: {.notes}
+Step 3: Poisson p-value of the ChIP pileup given λ_local, at each position. Nothing to set here; the control chosen in step 2 decides what the test means (callout).
+
+Without a control, MACS2 still runs, using the ChIP itself to estimate λ (λ_BG and the large 10 kb window only, so a peak doesn't raise its own background), with weaker confidence: background bumps (open chromatin, sticky regions) look like peaks.
+:::
+
+## MACS2 step 4/4: peaks
+
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="80%"}
 ![](images/macs2_step4_cutoff_merge_summit.png)
+:::
 
+::: {.column style="width: 20%; font-size: 0.7em;"}
+**Cutoff**: p or q value, sets how many peaks you get
+
+<br>
+
+**Mode**: narrow (default) or broad
+:::
+::::
+
+::: {.notes}
+Step 4: cutoff → merge close regions → drop short ones → summit. Settings: p or q cutoff; narrow vs. broad mode (next slide).
+:::
 
 ## Narrow mode vs. broad mode
 
 Steps 1-3 are identical in both modes; they diverge at step 4. Both also always produce a `_peaks.xls` file with full peak info and run parameters.
 
-| | <span class="narrow">narrow</span> mode (default) | <span class="broad">\-\-broad</span> mode |
+| | narrow mode (default) | `--broad` mode |
 |---|---|---|
-| Example use for | CTCF, H3K4me3 | H3K27me3 |
+| Example use for | HORMAD1 (this course), CTCF, H3K4me3 | H3K27me3 |
 | Step 4 | Cutoff (q/p) → bridge gaps < read length → drop regions < d | Applied twice: strict cutoff → strong regions; loose `--broad-cutoff`, gaps < 4d → domains (strong regions nested inside) |
-| Peak files | `_peaks.narrowPeak` + `_summits.bed` | `_peaks.broadPeak` (domains) + `_peaks.gappedPeak` (domains with strong sub-regions); no summits |
+| Output files | `_peaks.narrowPeak` + `_summits.bed` | `_peaks.broadPeak` (domains) + `_peaks.gappedPeak` (domains with strong sub-regions); no summits |
 
 ::: {.notes}
 `--call-summits` (off by default, narrow mode only) splits a peak into multiple sub-peaks if it has more than one local maximum, useful when nearby binding events get merged into one broad-looking region.
@@ -86,35 +134,136 @@ In narrow mode, step 4 is a single q/p-value cutoff: bins that clear it become p
 MACS2 runs step 4 twice, with two different roles:
 - Strict cutoff (the normal -q/-p) → identifies the confidently-enriched "core" sub-regions. These become the strong blocks nested inside a gappedPeak.
 - Loose cutoff (--broad-cutoff) → identifies everything weakly-enriched, then uses it to bridge strict-cutoff regions that are close together (gap < 4d, where d is the fragment size estimated back in step 1). Two strong cores connected by a stretch that clears the loose cutoff get merged into one continuous domain.
+
+"Narrow" doesn't cap the peak width: a peak is any stretch above the cutoff, so a wide enriched region gives a wide narrowPeak, and a relaxed cutoff (p 0.01) widens peaks further. Expected for HORMAD1: at hotspots its enrichment covers up to ~5 kb, with a central peak and two flanking peaks ~1.5 kb from the center, linked to DSB end resection ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001), Fig. 2). Biot et al. used the default narrow mode (MACS2 2.2.6, `--format BAMPE`, `-p 0.01`, KO ChIP as control), the loose threshold being for IDR; our hands-on uses the same settings except q 0.05. So the HORMAD1 peaks you call may be a bit narrower than Biot's.
 :::
 
-## Closing the ChIP QC loop: FRiP
+
+## ✋ Call peaks with MACS2 {background-color="#f8f8f2"}
+
+Input: the **clean BAMs**. Run **[MACS2 callpeak](https://github.com/macs3-project/MACS)** on each ChIP replicate (WT and Iho1KO, 2 each) → one narrowPeak per replicate
+
+- **Are you pooling Treatment files?** → No; **ChIP-Seq Treatment File** → the ChIP BAM
+- **Do you have a Control file?** → Yes; **Are you pooling Control files?** → Yes; **ChIP-Seq Control File** → both Hormad1KO BAMs (rep1 + rep2)
+- **Format of Input Files** → Paired-end BAM
+- **Effective genome size** → M.musculus (1.87e9)
+- **Build Model** → Do not build the shifting model (PE: fragments are known)
+- **Peak detection based on** → q-value; **q-value cutoff** → 0.05 (default, normal threshold)
+- **Additional Output Files** → Peaks as tabular file (for MultiQC); Peak summits
+
+::: {.callout}
+These peaks feed FRiP, ChIP-R *(optional)* and DiffBind (session 4). The reproducibility check later in this session calls its own peaks, with a loose threshold.
+:::
+
+::: {.notes}
+Why q 0.05 here: these per-replicate peaks feed tools that expect confident peaks. ChIP-R wants a normal threshold. DiffBind only uses peaks to pick the regions to count (sites in ≥ minOverlap samples); a loose set would add noise regions to test and weaken the FDR.
+
+IDR is the exception: it needs to see the noise to model it, so peaks are called loosely (p 0.01, ENCODE pipeline; also Biot et al. 2024: MACS2 `--format BAMPE -p 0.01`, KO ChIP as control) and IDR does the filtering. The Galaxy MACS2 + IDR tool used later runs MACS2 with that loose threshold itself.
+
+Why a pooled control: the two Hormad1KO replicates have very different depths (rep1 59 M reads, rep2 194 M). By default MACS2 scales the larger dataset down to the smaller one (`--scale-to small`), so a ~200 M ChIP paired with the 59 M control is treated as if it had 59 M reads: less power, fewer peaks. First run (controls paired by replicate): rep1 peak sets far smaller than rep2 (FRiP of Iho1KO rep1 on its own peaks 0.66 % vs. 3.53 % for rep2; WT rep1 2.61 % vs. 4.46 %). MACS2 merges the control files (no averaging): 253 M pooled reads, scaled down to the ChIP's depth, so no artificial excess of control. ENCODE does the same: `chip.ctl_depth_ratio` (default 1.2), "If ratio of depth between controls is higher than this, then always use a pooled control for all replicates" (here 3.3). Cost: the pooled background is mostly rep2's (~3/4 of the reads); acceptable, same genotype.
+
+Peak summits: needed in session 4 (motif search around summits). Not needed: "Scores in bedGraph" (the session 2 bigWigs already show the signal); the html summary page is optional.
+
+Peaks as tabular file = the `_peaks.xls`, which MultiQC reads (peak counts, fragment length).
+
+Command-line equivalent: `macs2 callpeak -t chip.bam -c Hormad1KO_rep1.bam Hormad1KO_rep2.bam -f BAMPE -g mm -q 0.05 -n WT_rep1`.
+:::
+
+
+## Last ChIP QC: FRiP
 
 Before peak calling, we could only ask *"did the ChIP work?"* indirectly (fingerprint and replicate correlation).
 
-> FRiP answers it directly **with the peaks themselves.**
+**FRiP** (**F**raction of **R**eads falling **I**nside called **P**eaks) answers it directly with the peaks themselves.
 
-- FRiP = fraction of (filtered, deduplicated) reads falling inside called peaks
 - ENCODE historical rule of thumb: > 1 % ([Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)), now treated as a comparative metric rather than a hard cutoff
 - FRiP is only comparable between similar experiments & pipelines
 - Low FRiP + many reads = mostly background → **deeper sequencing won't rescue a failed IP**
 - High FRiP ≠ automatically good → check duplicates & blacklist filtering
 
-## Never FRiP alone
+## Reading FRiP
 
-A single FRiP value can hide different things:
-peaks in the wrong places, weak signal, small peak set.
+| Target | Examples | FRiP | Watch out |
+|---|---|---|---|
+| Strong, many sites | CTCF, REST, GABP | 20-50 % (best ENCODE)<br>[[Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)]{style="font-size: 0.6em;"} | High even when suboptimal |
+| Typical TFs | most TFs | ≥ 1 % (75 % of ENCODE)<br>[[Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)]{style="font-size: 0.6em;"} | Below 1 % → look closer |
+| Few-site factors | ZNF274, Pol III | < 1 %<br>[[Landt et al., 2012](https://doi.org/10.1101/gr.136184.111)]{style="font-size: 0.6em;"} | Can still be fine |
+| Broad marks | H3K27me3 | 15-66 % (ENCODE examples)<br>[[Zhao et al., 2021](https://academic.oup.com/nar/article/49/21/e125/6371973); [Hu et al., 2022](https://www.biorxiv.org/content/10.1101/2022.03.30.486382v2.full)]{style="font-size: 0.6em;"} | Depends on the peak caller |
 
-Interpret together with:
+<br>
 
-- FRiP of the **control on the same peaks**
-  → specificity: how much would land there *without specific enrichment*? (the genome-wide summary of the ratio track you browsed in session 2.)
-- **Number of peaks & genome fraction covered**
-  → is a low FRiP just a small peak set? (few-sites TFs can be < 1 % and fine)
-- The Fingerprint plot
-  → does a caller-independent view agree?
+::: {.callout}
+**Never FRiP alone**, compare with:
 
-# Visualizing peaks: IGV & UCSC
+- the **control** on the same peaks (here: Hormad1KO) → would reads land there without the protein?
+- the **number of peaks** & genome fraction covered → is a low FRiP just a small peak set?
+- the **fingerprint** → does a caller-independent view agree?
+:::
+
+::: {.notes}
+A single FRiP value can hide different things: peaks in the wrong places, weak signal, small peak set.
+
+HORMAD1 has no reference FRiP value: read it relatively. WT vs. Iho1KO vs. Hormad1KO on the same peaks, and replicate vs. replicate. The control FRiP comes from the same plotEnrichment run (hands-on).
+
+Broad marks: always report FRiP together with the fraction of the genome the peaks cover, and rely on the fingerprint. Strongly depends on the peak caller (MACS2 `--broad`, SICER, epic2).
+
+Sources of the numbers (checked):
+
+- Landt et al., 2012: "the most successful point-source factor experiments for ENCODE have FRiP values of 0.2–0.5 (factors such as REST, GABP, and CTCF)"; "Most (787 of 1052) ENCODE data sets have a FRiP enrichment of 1% or more" (MACS default peaks); ZNF274 and RNA Pol III "have very few true binding sites and a FRiP of <1% is obtained"; factors with very high enrichment or many sites "can result in FRiP scores that exceed those obtained for most factors, even for experiments that are suboptimal".
+- H3K27me3, ENCODE ChIP-seq: 15.32 % (mouse) and 25.25 % (GM12878) in Zhao et al., 2021 (NAR, FACT-seq); 66 % in Hu et al., 2022 (bioRxiv preprint, CUT&Tag vs. ENCODE; published 2025 in Nat. Commun.). Same mark, different peak sets → very different FRiP: the point of the row.
+- No sourced value found for H3K4me3, so it's not in the table.
+:::
+
+## ✋ Get the FRiP {background-color="#f8f8f2"}
+
+Run [**plotEnrichment**](https://deeptools.readthedocs.io/en/stable/content/tools/plotEnrichment.html) once, on everything:
+
+- **BAM/CRAM file** → all 6 clean BAMs (WT, Iho1KO, Hormad1KO × 2 replicates)
+- **Regions in BED/GTF format** → the 4 narrowPeak files from MACS2 (WT, Iho1KO × 2 replicates)
+- **Save percentages to a file** → Yes
+<br>
+
+**Questions:**
+
+- For each ChIP replicate, what % of its reads fall in **its own** peaks (e.g. WT rep1 BAM × WT rep1 peaks)? Above 1 %? WT vs. Iho1KO?
+- On those **same peaks**, what % of the **Hormad1KO** reads fall? How does it compare with the ChIP?
+
+::: {.notes}
+The output table has every BAM × every peak file. Read three kinds of cells:
+
+- ChIP BAM on its own peaks (WT rep1 BAM × WT rep1 peaks) → the FRiP itself.
+- Control BAM on the ChIP's peaks (Hormad1KO rep1 × WT rep1 peaks) → would reads land there without the protein? Should be much lower.
+- ChIP BAM on the other replicate's peaks (WT rep2 × WT rep1 peaks) → quick replicate agreement.
+
+A read can be counted in several peak files (WT and Iho1KO peaks overlap): each cell is correct on its own, they just don't add up.
+
+Expected answers, measured on the full data (~60-225 M reads per BAM), per-replicate q 0.05 peaks called against the **pooled** Hormad1KO control. [TODO: re-run on the down-sampled course BAMs (chr9): values will differ.]
+
+| BAM ↓ / peaks → | WT rep1 | WT rep2 | Iho1KO rep1 | Iho1KO rep2 |
+|---|---|---|---|---|
+| WT rep1 | **6.25** | 3.81 | 2.02 | 3.31 |
+| WT rep2 | 5.08 | **4.14** | 1.91 | 2.55 |
+| Iho1KO rep1 | 3.71 | 2.77 | **1.95** | 2.18 |
+| Iho1KO rep2 | 4.60 | 2.83 | 1.83 | **3.08** |
+| Hormad1KO rep1 | 3.36 | 1.88 | 1.00 | 1.81 |
+| Hormad1KO rep2 | 2.61 | 1.71 | 0.89 | 1.35 |
+
+1. Own peaks (bold): WT 6.25 / 4.14 %, Iho1KO 1.95 / 3.08 %, all above ENCODE's 1 %. WT > Iho1KO, as expected (fewer, weaker HORMAD1 sites without IHO1). The two replicates differ more than their signal does: WT rep2 reads reach 5.08 % on WT rep1 peaks, more than on their own. The rep1 peak set is simply larger; FRiP depends on the peak set, so compare BAMs on the same set (one column).
+2. Hormad1KO on the same peaks: about half the ChIP (e.g. WT rep1 peaks: 6.25 / 5.08 % in WT vs. 3.36 / 2.61 % in Hormad1KO) → ~2× enrichment. Lower, but far from zero: the KO ChIP keeps reads at these sites (shared background, same as the IGV background locus in session 2). Caveat: the peaks were called against Hormad1KO, so the control can't be high there by construction; the 2× is a modest but real enrichment.
+3. Bonus: Iho1KO reads land more on WT peaks (3.71 / 4.60 % on WT rep1 peaks) than on their own: the WT set is larger and Iho1KO keeps HORMAD1 at part of the WT sites (e.g. CTCF sites, Biot et al.).
+
+Why the pooled control: with controls paired by replicate (Hormad1KO rep1 only 59 M reads), rep1 peak sets were far smaller (own-peak FRiP WT rep1 2.61 %, Iho1KO rep1 0.66 %); pooling raised them to 6.25 % and 1.95 %, rep2 barely moved (4.46 → 4.14 %, 3.53 → 3.08 %). See the MACS2 hands-on notes.
+
+A read can count in both peak sets, so rows don't add up. Hormad1KO rep1 has fewer reads (59 M vs. ~200 M) but FRiP is a percentage, so it stays comparable.
+
+Paired-end extension (`--extendReads`): counts each fragment, taken from its two mates, instead of each read. A small effect on FRiP here: with 2 × 150 bp reads both mates of a fragment usually fall in the same peak, and the extra counts appear in both the numerator and the total, so the ratio barely moves (differences only at peak edges). Left at its default (no extension) in the hands-on; if someone asks, "Extend reads to the given average fragment size → paired-end extension" in the advanced options counts fragments, as MACS2 did.
+
+Command-line equivalent: `plotEnrichment -b *.bam --BED *_peaks.narrowPeak --outRawCounts frip.tab -o frip.png`.
+:::
+
+# Visualizing peaks: IGV & UCSC @Naira
+
+Intro + visualisation
 
 ## Two ways to look at a locus
 
@@ -134,6 +283,8 @@ Same idea as "ChIP vs. control by eye" from session 2, now with called peaks and
 Galaxy datasets (bigWig, BED, BAM) generally carry a "display at UCSC" link once they have a recognized genome build assigned, which pushes them to the UCSC browser as custom tracks without a manual upload step.
 :::
 
+# BREAK TIME!
+
 # Reproducibility: which peaks are consistent?
 
 ## Recap: descriptive vs. comparative
@@ -144,13 +295,19 @@ Galaxy datasets (bigWig, BED, BAM) generally carry a "display at UCSC" link once
 | **Method** | Compare ranks across replicates (IDR, ChIP-R) | Count reads per region, test across samples (DiffBind, DESeq2) |
 | **Covered** | This session | Next session |
 
+<br>
+
 ::: {.callout}
-Both branches start from the same per-replicate peaks called above, in parallel, not one after the other.
+Both branches start from per-replicate peaks, in parallel, not one after the other.
 :::
 
-## Merging isn't reproducibility
+::: {.notes}
+Which peaks: the IDR tool calls its own loose peaks (MACS2 p 0.01); ChIP-R and DiffBind use the q 0.05 peaks from the MACS2 hands-on.
+:::
 
-> Is a given peak's signal statistically consistent across replicates, or could it be replicate-specific noise?
+## Three ways to check reproducibility
+
+Is a given peak's signal statistically consistent across replicates, or could it be replicate-specific noise?
 
 
 | Approach | Tool | Statistical basis | Notes |
@@ -187,7 +344,7 @@ IDR is not an H0 test; it asks whether the rank agreement between replicates loo
 
 IDR fits a copula: conditional on a latent label (real signal vs. noise), each pair of replicate ranks is modeled as bivariate Gaussian, with high correlation for real signal and near-zero correlation for noise. The reason to use a copula instead of a plain bivariate Gaussian is that it only models this correlation structure, not the shape of each replicate's individual rank distribution.
 
-IDR reports the common peak as the union of both replicates' calls: min(start1, start2) to max(end1, end2). The reported p-value (col 7) value is the minimum (weaker) of the two replicates' signal values, a conservative "as strong as the weakest replicate" score.
+IDR reports the common peak as the union of both replicates' calls: min(start1, start2) to max(end1, end2). The reported signal value (col 7) is the minimum (weaker) of the two replicates' signal values, a conservative "as strong as the weakest replicate" score. Col 8 = p-value, col 9 = q-value.
 
 IDR ≤ 0.05 means: among the peaks I'm keeping, about 5% are expected to be irreproducible. Note IDR's -log2 scaled column 5 encodes the global value (score = min(round(-125·log2(IDR)), 1000)), so 540 ≈ IDR 0.05.
 :::
@@ -221,13 +378,17 @@ Figure based on ENCODE ChIP-seq guidelines ([Landt et al., 2012](https://doi.org
 
 **[ENCODE](https://www.encodeproject.org/chip-seq/transcription_factor/) standard:** passes if both the rescue ratio (Np/Nt) and the self-consistency ratio (N1/N2) are < 2. Labs adapt it, e.g.:
 
-- Decision used by [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001): both ratio < 4 → report Nt with IDR < 0.05; any ratio > 4 → use better self-pseudoreplicates (max(N1, N2)) with IDR < 0.01
+- Decision used by [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001): both ratios < 4 → report Nt with IDR < 0.05; any ratio > 4 → use better self-pseudoreplicates (max(N1, N2)) with IDR < 0.01
 - Decision used by [Grey et al., 2017](http://genome.cshlp.org/lookup/doi/10.1101/gr.217240.116): Top N peaks from the pooled dataset, where N = max(Nt < 0.05, Np < 0.01)
 :::
 
 ::: {.notes}
 "To ensure similar weighting of individual replicates for identifying binding regions, we further recommend that the number of significant peaks identified using IDR on each individual replicate (obtained by partitioning reads into two equal groups for the IDR analysis) be within a factor of 2 of one another (N1/N2 < 2)"
 :::
+
+## ✋ MACS2 + IDR, the ENCODE way {background-color="#f8f8f2"}
+
+@Joe
 
 ## ChIP-R: rank product on fragments
 
@@ -244,14 +405,16 @@ How does it work?
 5. Retain fragments passing that test, tiered: `-a` alpha (default 0.05) → Tier 1; binomial threshold → Tier 2; union → ALL. `-m` sets the minimum replicates a region must appear in, can't exceed your number of input files. Reassemble the retained fragments into final peaks
 :::
 
-## ChIP-R in & out {.smaller}
+## ✋ ChIP-R in & out *(optional)* {background-color="#f8f8f2" .smaller}
 
-**Input**: narrowPeak/broadPeak from each replicate, called at a **normal** threshold
+@Joe: to add hands-on if tools available in Galaxy
+
+**Input**: the q 0.05 narrowPeak files from the MACS2 hands-on (normal threshold)
 
 **Main parameters**:
 
-- `minentries`: how many replicates must overlap
-- `size`: minimum peak size (default 20 suggested for TF, increase for broad marks)
+- `minentries`: how many replicates must overlap → 2
+- `size`: minimum peak size when fragments are reconnected (default 20 bp; increase for broad marks)
 
 **Output**:
 
@@ -267,6 +430,10 @@ Based on the code in the [ChIP-R GitHub repository](https://github.com/rhysnewel
   filter on the qValue (col 9) if you need FDR control.
 :::
 
+::: {.notes}
+`minentries`: the `chipr -h` help says default 1, while the README recommends 2 ("typically provides the best results in our benchmarks"). Set it explicitly to 2 with 2 replicates.
+:::
+
 
 ## Choosing between IDR and ChIP-R
 
@@ -279,7 +446,7 @@ Based on the code in the [ChIP-R GitHub repository](https://github.com/rhysnewel
 |---|---|---|
 | Replicates | Pairwise | *n* natively (≥ 2) |
 | Peak calling upstream | Relaxed threshold required | Normal threshold |
-| Mark type | <span class="narrow">Narrow</span> | <span class="narrow">Narrow</span> & <span class="broad">Broad</span> |
+| Mark type | Narrow | Narrow & Broad |
 | Recognition | ENCODE standard | Published 2021, less established |
 
 <br>
@@ -292,29 +459,12 @@ column 8 is an *uncorrected p-value*. "IDR < 0.05" and ChIP-R's optimal set are
 To compare them, use matched peak counts (top *N* from each) rather than matched thresholds.
 :::
 
-## Narrow vs. broad: thread update
+## Session summary
 
-| Stage | <span class="narrow">Narrow</span> | <span class="broad">Broad</span> | Status |
-|---|---|---|---|
-| plotFingerprint | Sharp late rise | Weak separation (normal) | ✓ Session 2 |
-| MACS2 | by default | `--broad` mode | ✓ Session 3 |
-| Reproducibility | Overlap / IDR / ChIP-R | Overlap / ChIP-R | ✓ Session 3 |
-
-::: {.callout}
-**Next session:** does binding actually change between conditions? And what does the peak set mean biologically?
-:::
-
-## Coming up next
-
-**Hands-on (~3h30)**:
-
-- Peak calling with different thresholds (`MACS2`) → FRiP (`plotEnrichment`)
-- Visualize the BED files and bigWig tracks in IGV / UCSC
-- Reproducibility: naive overlap (`bedtools intersect`)
-  → `IDR` on a replicate pair → `ChIP-R` on the same data
-  → compare the three peak sets and pick a final one
-- Run `MultiQC`, including MACS2 output
+- Call peaks per replicate, Hormad1WT and Iho1KO vs. Hormad1KO (`MACS2`, q 0.05) → FRiP (`plotEnrichment`)
+- Visualize the peaks and bigWig tracks in IGV / UCSC
+- Reproducibility: `MACS2 + IDR`, the ENCODE way, for Hormad1WT and Iho1KO → *(optional)* `ChIP-R` on the q 0.05 peaks
 
 <br>
 
-**Deliverable**: one peak set per replicate + a reproducible peak set, ready for session 4.
+**Deliverable**: per-replicate peaks (q 0.05, for DiffBind) + one reproducible peak set per genotype (Hormad1WT, Iho1KO), ready for session 4.
