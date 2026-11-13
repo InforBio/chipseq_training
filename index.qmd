@@ -57,7 +57,7 @@ The MACS2 peak-calling model, FRiP, visualizing peaks in IGV/UCSC, then why merg
 ::: {.day-card}
 <div class="day-label">Session 4</div>
 
-### [Differential Analysis & Insight](session4.html){.stretched-link}
+### [Differential Binding & Peak Annotation](session4.html){.stretched-link}
 
 Differential binding with DiffBind/DESeq2 or the window-based csaw alternative, then heatmaps, annotation, motifs, and functional enrichment.
 :::
