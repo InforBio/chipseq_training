@@ -380,18 +380,18 @@ Command-line equivalent: `bamCoverage -b chip.bam -o chip.bw --normalizeUsing CP
 
 Load all bigWigs in IGV, **same scale**. Compare WT, Iho1KO, Hormad1KO at:
 
-- `chr19:5,480,535-5,562,808`
-- `chr19:5,799,775-5,810,058` (vs. the first locus?)
-- `chr19:10,378,759-10,399,327`
+- `chr9:43,959,115-44,018,213`
+- `chr9:41,778,660-41,945,527` (vs. the first locus?)
+- `chr9:21,326,548-21,409,981`
 
 For each locus: is the signal in the ChIP only, or in the control too? Same in WT and Iho1KO?
 
 ::: {.notes}
 IGV loci, expected answers:
 
-1. `chr19:5,480,535-5,562,808`: signal in WT and Iho1KO, flat in Hormad1KO → real HORMAD1 enrichment, kept without IHO1.
-2. `chr19:5,799,775-5,810,058`: strong in WT, weaker in Iho1KO, flat in Hormad1KO → reduced without IHO1. Compare with locus 1: CPM doesn't correct IP efficiency, so "weaker in Iho1KO" only means something because Iho1KO keeps its signal at locus 1.
-3. `chr19:10,378,759-10,399,327`: high in Hormad1KO too → shared background, not binding: why the control matters.
+1. `chr9:43,959,115-44,018,213`: signal in WT and Iho1KO, flat in Hormad1KO → real HORMAD1 enrichment, kept without IHO1.
+2. `chr9:41,778,660-41,945,527`: strong in WT, weaker in Iho1KO, flat in Hormad1KO → reduced without IHO1. Compare with locus 1: CPM doesn't correct IP efficiency, so "weaker in Iho1KO" only means something because Iho1KO keeps its signal at locus 1.
+3. `chr9:21,326,548-21,409,981`: high in Hormad1KO too → shared background, not binding: why the control matters.
 
 Take-home: real signal is in the ChIP, not in the control, in both replicates. Worth checking by eye before peak calling (session 3): a peak caller returns peaks even on noise.
 
