@@ -9,16 +9,27 @@ pagetitle: "ChIP-seq Bioinformatics Training"
 
 - **Audience**: biologists with little or no programming experience.
 - **Format**: 5 sessions over 3 days, **December 7–9, 2026**, all analysis performed in **Galaxy**.
-- **Dataset**: **HORMAD1 ChIP-seq** in WT, Hormad1KO, and Iho1KO ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)), down-sampled to keep Galaxy jobs short (controls and peak-calling backgrounds are described in session 1).
+- **Dataset**: **HORMAD1 ChIP-seq** in WT, Hormad1KO, and Iho1KO ([Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)), restricted to chromosome 9 to keep Galaxy jobs short (controls and peak-calling backgrounds are described in session 1).
 
 By the end of the training, participants will be able to:
 
 - Explain the biological principle of ChIP-seq and the requirements of a sound experimental design (role of the input, replicates, TF vs. histone marks).
 - Run a complete ChIP-seq analysis in Galaxy, from raw FASTQ to annotated peaks.
 - Assess ChIP-seq quality (sequencing QC + ChIP-specific QC) and interpret metrics **relative to the expected mark type**.
-- Handle replicates and produce a reproducible peak set (consensus / IDR / ChIP-R).
-- Visualize, annotate, and biologically interpret peaks.
+- Handle replicates and produce a reproducible peak set (IDR / ChIP-R).
+- Test whether binding changes between two conditions (differential binding).
+- Visualize and annotate peaks, and know what motif and functional enrichment analyses can answer.
 - Save and reuse their analysis as a Galaxy workflow.
+
+### Program
+
+| Day | Morning (9:30 – 12:30) | Afternoon (13:30 – 17:30) |
+|---|---|---|
+| **Mon, Dec 7** | Session 1: Introduction ChIP-seq & Sequencing Quality Control | Session 2: Exploring ChIP-seq Data |
+| **Tue, Dec 8** | Session 3: Peak Calling & Reproducibility | Session 4: Differential Binding & Peak Annotation |
+| **Wed, Dec 9** | Session 5: Recap & a Reusable Workflow | |
+
+Lunch 12:30 – 13:30. One 15-minute break in each session (around 10:45 and 15:15).
 
 ### Before the course
 
@@ -26,14 +37,14 @@ By the end of the training, participants will be able to:
 - Install [IGV desktop](https://igv.org/doc/desktop/) (or plan to use [IGV-Web](https://igv.org/app/)).
 - Bring a laptop with a recent Chrome or Firefox; the training data will be shared as a Galaxy data library / history: **[TODO: link]**.
 
-This site collects the **theory slides** for each session. Hands-on exercises are run live in Galaxy and are not part of these decks.
+This site collects the slides for each session: theory, plus the hands-on steps to run in Galaxy (light-background slides marked ✋).
 
 <div class="day-grid">
 
 ::: {.day-card}
 <div class="day-label">Session 1</div>
 
-### [Concepts, Design & FASTQ to BAM](session1.html){.stretched-link}
+### [Introduction ChIP-seq & Sequencing Quality Control](session1.html){.stretched-link}
 
 From immunoprecipitation to sequence: experimental design, input/IP/mock, narrow vs. broad, pipeline landscape, first steps in Galaxy, FASTQ to an aligned BAM.
 :::
@@ -41,9 +52,9 @@ From immunoprecipitation to sequence: experimental design, input/IP/mock, narrow
 ::: {.day-card}
 <div class="day-label">Session 2</div>
 
-### [BAM Cleanup & ChIP QC](session2.html){.stretched-link}
+### [Exploring ChIP-seq Data](session2.html){.stretched-link}
 
-Mark duplicates, filter the BAM, then fingerprint, replicate correlation, and coverage normalization.
+Mark duplicates, filter the BAM, then fingerprint and replicate correlation, coverage tracks (bigWig) and a first look in IGV.
 :::
 
 ::: {.day-card}
@@ -59,13 +70,13 @@ The MACS2 peak-calling model, FRiP, visualizing peaks in IGV/UCSC, then why merg
 
 ### [Differential Binding & Peak Annotation](session4.html){.stretched-link}
 
-Differential binding with DiffBind/DESeq2 or the window-based csaw alternative, then heatmaps, annotation, motifs, and functional enrichment.
+Differential binding with DiffBind/DESeq2 (csaw as the window-based alternative), heatmaps at the changed sites, annotation with ChIPseeker; motifs and functional enrichment in theory.
 :::
 
 ::: {.day-card}
 <div class="day-label">Session 5</div>
 
-### [Recap & Workflow](session5.html){.stretched-link}
+### [Recap & a Reusable Workflow](session5.html){.stretched-link}
 
 Looking back at the full pipeline, then turning a history into a reusable Galaxy workflow, plus good practices and pitfalls.
 :::
