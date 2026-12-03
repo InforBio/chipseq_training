@@ -58,7 +58,7 @@ The same matrix serves both purposes: PCA and clustering to check the replicates
   - **Control BAM files** → leave empty
 - **Only include peaks in at least this many peaksets in the main binding matrix** → 2 (default): a site must be a peak in ≥ 2 of the 4 samples
 - **Underlying method…** → DESeq2 (default); **FDR Threshold** → 0.05 (default)
-- **Output Options** → **Visualising the analysis results** → Yes (PCA, MA, heatmap)
+- **Output Options** → **Output Format**: Tabular; **Visualising the analysis results** → Yes (PCA, MA, heatmap)
 
 ::: {.callout}
 **Replicates per condition**: 2 is the minimum the tool accepts. It runs, but with low power: only large, consistent changes pass the FDR. Plan **≥ 3** for your own experiments.
@@ -174,7 +174,9 @@ On the command line, mode is a required subcommand (`computeMatrix reference-poi
 
 Where HORMAD1 drops in Iho1KO (DiffBind): **gone, or only reduced?**
 
-1. make the DiffBind output a BED: **Remove beginning of a file** → 1 line, then **Cut** → `c1-c6`, then set the datatype → `bed`.
+1. make the DiffBind output a BED: 
+    - `Remove beginning of a file`: **Remove first** → 1 line
+    - `Cut`: **Cut columns** → `c1-c6`; when the output is ready, clic the pencil icon ("Edit attributes") of the dataset, select "Datatypes", set "New Type" to *bed*. Rename the dataset to *DiffBind.bed* (or similar) for clarity.
 
 2. Run [**computeMatrix**](https://deeptools.readthedocs.io/en/stable/content/tools/computeMatrix.html):
 
@@ -271,6 +273,7 @@ GTF (General Transfer Format) is a standard annotation format with one line per 
 
     - **Peaks file** → the DiffBind BED (from the computeMatrix step)
     - **Annotation source** → Use a GTF from history; **Select a history GTF** → the GENCODE GTF
+    - **Output Format** → Tabular
     - **Output PDF of plots?** → Yes (default)
     - **Advanced Options** → **TSS upstream region** / **TSS downstream region** → 3000 / 3000 (default)
 
