@@ -280,7 +280,7 @@ Input: the **clean BAMs** (all ChIPs + controls)
 :::
 
 ::: {.fragment}
-4. **[plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html)** on the same matrix: **Show advanced options** → Yes; **Transpose Matrix?** → Yes
+4. **[plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html)** on the same matrix with default settings
 
 ::: {.callout}
 Check: ChIP curves bow away from the control? ChIP-ChIP correlation ≫ ChIP-control? Replicates together on the PCA?
