@@ -1,9 +1,11 @@
 ---
-title: "Session 4: Differential Analysis & Biological Insight"
-subtitle: "ChIP-seq Training · Theory"
+title: "Session 4: Differential Binding & Peak Annotation"
+subtitle: "ChIP-seq Training"
 format:
   revealjs:
-    theme: [default, theme.scss]
+    theme: [dracula, theme.scss]
+    width: 1280
+    height: 800
     slide-number: c/t
     transition: fade
     footer: "ChIP-seq in Galaxy · Session 4"
@@ -18,12 +20,12 @@ format:
 
 ## Topics
 
-**This morning** you got a reproducible peak set for one condition.
+**Session 3**: peaks per replicate and a reproducible peak set per genotype.
 
-**Now**: if your design is comparative, does binding actually change between conditions? And what does the peak set mean biologically?
+**Now**: does HORMAD1 binding change between Hormad1WT and Iho1KO? And what do these regions tell us?
 
 1. Differential binding analysis (comparative design)
-2. From peaks to biological insight: visualization, annotation, motifs & functional enrichment
+2. Exploring the regions: signal, genes, motifs & functional enrichment
 
 # Comparative design: does the signal change?
 
@@ -42,37 +44,58 @@ Their role ended at defining the regions.
 The same matrix serves both purposes: PCA and clustering to check the replicates behave, then the per-region test.
 :::
 
-## Using DiffBind in Galaxy
+## ✋ Differential binding with DiffBind {background-color="#f8f8f2" .smaller}
 
-**Inputs**: one peak file + one BAM per sample (optional control BAM)
+**Hormad1WT vs. Iho1KO**, 2 replicates each. Run [**DiffBind**](https://bioconductor.org/packages/release/bioc/html/DiffBind.html), one **Group** per genotype:
 
-| Parameter | Default | Note |
-|---|---|---|
-| Min. overlap | 2 | how many samples a peak must appear in |
-| Summits | blank | blank → **401 bp** windows |
-| Method | DESeq2 | or edgeR |
-| FDR threshold | 0.05 | --- |
-| ENCODE blacklist | off | turn it on |
-
-**Output**: differential intervals with fold change, p-value and FDR;
-optionally the count matrix and QC figures (PCA, heatmap, etc.).
+- **Group: Name** → Hormad1WT
+  - **Peak files** → Hormad1WT rep1, rep2 narrowPeak (q 0.05, session 3)
+  - **Read BAM files** → Hormad1WT rep1, rep2 clean BAMs, **same order** as the peaks
+  - **Control BAM files** → leave empty
+- **Group: Name** → Iho1KO
+  - **Peak files** → Iho1KO rep1, rep2 narrowPeak (q 0.05, session 3)
+  - **Read BAM files** → Iho1KO rep1, rep2 clean BAMs, **same order** as the peaks
+  - **Control BAM files** → leave empty
+- **Only include peaks in at least this many peaksets in the main binding matrix** → 2 (default): a site must be a peak in ≥ 2 of the 4 samples
+- **Underlying method…** → DESeq2 (default); **FDR Threshold** → 0.05 (default)
+- **Output Options** → **Visualising the analysis results** → Yes (PCA, MA, heatmap)
 
 ::: {.callout}
-- **≥ 2 replicates per condition** is enforced; aim for 3
-- **Single factor only** (Condition), no batch or covariate in the Galaxy form
-- **Normalization is fixed** to full library size, not exposed
-- Control BAMs are **subtracted** per site; this changes the counts the model
-  sees. They are not used for normalization
+**Replicates per condition**: 2 is the minimum the tool accepts. It runs, but with low power: only large, consistent changes pass the FDR. Plan **≥ 3** for your own experiments.
 :::
 
 ::: {.notes}
-401 = 2 × summits + 1, with summits = 200 by default, blank still gives 200,
-despite what the tool's help text implies. Subtracting control reads alters the
-count distribution that DESeq2 assumes; the DiffBind author notes the effect
-isn't well studied. Controls are better used at peak calling.
+Galaxy tool: IUC DiffBind wrapper (the bgruening Tool Shed entry points to galaxyproject/tools-iuc), DiffBind 3.12. Exactly 2 groups, min. 4 samples. No normalization, factor or covariate field: the wrapper never calls dba.normalize, so DiffBind's default applies, library-size normalization (full library size). One comparison only: group 1 vs. group 2.
+
+Score Column (default 5, the narrowPeak score) and "Lower score is better?" (No): leave as is for MACS2 narrowPeak.
+
+Why no control BAMs: DiffBind subtracts them per site (control reads scaled to the ChIP's depth). The result is no longer a raw count: smaller, but noisier, which breaks the count model DESeq2 assumes; the DiffBind author notes the effect isn't well studied. Here it would remove about half the reads at peaks (Hormad1KO FRiP ≈ half the WT FRiP) and Hormad1KO rep1 (59 M reads) would be scaled up ×3. And it isn't needed: WT and Iho1KO share the same background, which largely cancels in the comparison. Controls did their job at peak calling. (Whether DiffBind subtracts by default depends on its version; leaving the field empty avoids the question.)
+
+Summits: blank = 200 → every consensus site is re-centered on its summit, 401 bp wide (2 × 200 + 1), despite what the tool's help text implies.
+
+Minimum overlap 2 (default): a site enters the consensus if it's a peak in at least 2 of the 4 samples, e.g. both WT replicates. Single-sample calls are dropped, but genotype-specific sites (in both WT replicates, lost in Iho1KO) are kept: exactly the sites the test is looking for. 3 would keep mostly sites shared by both genotypes and bias the test towards "no change"; stricter overlaps suit designs with more replicates.
+
+2 replicates and DESeq2: it works, because DESeq2 borrows information across all sites to estimate the variability (dispersion shrinkage), but power is low: expect only large, consistent changes to pass FDR 0.05. Aim for 3+ replicates in your own designs.
+
+Why library-size normalization suits this comparison: in Iho1KO, HORMAD1 drops at many sites in the same direction (functional elements, Biot et al., 2024), which breaks the "most sites unchanged" assumption behind normalizing on reads in peaks. Library size doesn't rely on it.
+
+Why not DiffBind Hormad1WT vs. Hormad1KO? Removing the target makes signal vanish at every true site at once: it confirms the antibody is specific (session 1), it doesn't discover a change in binding, and it breaks the "most sites unchanged" assumption behind the test.
+
+ENCODE blacklist option: not needed, blacklisted reads were already removed from the clean BAMs in session 2.
 
 Normalization: to make the counts comparable between samples, so that a difference in the model reflects biology rather than how much sequencing each sample got.
 Full library size: ignores the count matrix entirely. The factor comes from the total number of reads in the BAM, and DiffBind divides those totals by a common denominator (libFun, mean by default) to produce the factors.
+
+**Reading the results** (TODO: numbers from the run with per-replicate controls, full data; update after the pooled-control MACS2 rerun and on the chr9 course subset):
+
+- Result: 1461 sites at FDR ≤ 0.05, 1452 of them (99 %) higher in Hormad1WT, median log2 fold 1.67 (~3×), 1238 drop more than 2×. The 9 sites higher in Iho1KO have small folds (−0.3 to −1.5), likely noise. → HORMAD1 binding is lost or reduced in Iho1KO at many sites, not redistributed.
+- Intervals output: significant sites only. The Comment column holds width|Conc|Conc_Hormad1WT|Conc_Iho1KO|Fold|p-value|FDR. Conc = log2 mean normalized reads over the 4 samples, Fold = DESeq2 log2 fold Hormad1WT − Iho1KO (positive = more in WT). To get every tested site (the "1461 out of N"), rerun with FDR Threshold → 1.
+- MA plot: x = log concentration (overall site strength), y = log2 fold. Blue cloud = all sites (density), pink = FDR ≤ 0.05, blue line = no change, red line = loess fit (running average of the fold). The red line stays on 0: most sites don't change, so the normalization isn't biased. The pink points sit almost all above it: loss in Iho1KO.
+- Volcano: same story, lopsided to the right, strongest FDRs at log2 fold 3-4.
+- Boxplot (significant sites): median log2 normalized reads ~7.2 in WT vs. ~5.4 in Iho1KO (~150 vs. ~40 reads per 401 bp site). Reduced, not zero: residual binding or background? Check against Hormad1KO (IGV or computeMatrix heatmap) before saying "absent".
+- Heatmap and PCA: the wrapper draws both with contrast = 1, th = FDR threshold, i.e. on the significant sites only (DiffBind manual, dba.plotPCA: "PCA plot using significantly differentially bound sites"). The genotype separation (PC1 97 %) is therefore built in by the selection; read them only as "replicates agree". For an unbiased replicate check, use session 2's multiBamSummary + plotCorrelation/plotPCA.
+- Library-size normalization keeps the genome-wide drop visible (Iho1KO FRiP ≈ half of WT); normalizing on reads in peaks would partly absorb it as "technical".
+- Biology (Biot et al., 2024): robust HORMAD1 binding at hotspots requires IHO1 ("In Mei4KO and Iho1KO mice, we detected very few HORMAD1 or SYCP3 peaks overlapping with hotspots (4%–5% of all peaks)"), while ~37 % of WT HORMAD1 peaks sit at CTCF sites. Expectation to test next: lost sites ≈ hotspots, unchanged sites ≈ CTCF sites.
 :::
 
 ## An alternative: csaw's window-based idea
@@ -101,69 +124,25 @@ Low-abundance windows are filtered out before testing, otherwise most of a
 tiled genome is empty background.
 :::
 
-## A special case: knocking out the target itself
-
-::: {.callout}
-WT vs. its own KO isn't a differential-binding question. It's an
-antibody-specificity check: *does this antibody detect something real?*
-(A cofactor's KO is fine: the target itself stays present.)
-:::
-
-**But still good for**:
-
-- KO-ChIP as a background control for peak calling: sharper than input,
-  correcting for antibody cross-reactivity too
-- A reproducible WT peak set called against that KO
-  background → a binding map
-- A specificity heatmap (see below): WT vs. KO raw signal at WT's own
-  peaks, should disappear in the KO
-
-
-::: {.notes}
-Why this breaks a differential test: knocking out the ChIP target itself
-makes real signal disappear at every true binding site at once, not a
-random subset, breaking the "most regions stay the same" assumption that
-normalization and FDR control both depend on.
-
-Running it through a differential test anyway doesn't make it rigorous:
-it just gives a noisy version of what the heatmap shows directly, nearly
-the whole peak set looks "significant" at once, for the reason below.
-
-The composition-bias risk (normalization anchored on regions that are
-collapsing) is real but implementation-dependent: DiffBind-in-Galaxy
-normalizes on full library size, and csaw's standard practice normalizes
-from large genome-wide background bins, both separate from the small
-peak/window regions being tested, so both are comparatively protected
-against it. Neither is fully immune if the target's true sites cover a
-large share of the genome or the library. But even with clean normalization,
-the deeper issue stands: you're confirming the protein is gone, not
-discovering a biological redistribution of binding.
-:::
-
-# From peaks to biological insight
+# Exploring the regions: signal, genes, motifs
 
 ## What do we actually want to show?
 
 | Question | Tool |
 |---|---|
 | What does signal look like around TSS / peak centers, on average? | `computeMatrix` + `plotHeatmap` / `plotProfile` |
-| What does one specific locus look like? | IGV / UCSC |
 | Where do peaks fall relative to genes? | ChIPseeker |
 | Is there an enriched sequence motif? | MEME / HOMER |
 | Are target genes enriched for a function? | gProfiler |
 
 ::: {.callout}
-This section is light on theory: the point is knowing what each tool answers. Quick to introduce, quick to try in the hands-on.
+Don't let noise back into the figure you're about to interpret,
+visualize only the reproducible peak set (session 3) or differential regions (session 4).
 :::
 
 ## How does signal look around regions?
 
 ![Source from [deeptools computeMatrix](https://deeptools.readthedocs.io/en/latest/content/tools/computeMatrix.html) documentation.](images/computeMatrix_overview.png)
-
-::: {.callout}
-Don't let noise back into the figure you're about to interpret,
-visualize only the reproducible peak set or differential regions from this morning.
-:::
 
 ::: {.notes}
 - [`computeMatrix`](https://deeptools.readthedocs.io/en/latest/content/tools/computeMatrix.html) scans each region's window and calculates a score based on the bigWig signal per region (computeMatrix -R peaks -S bigWig)
@@ -187,6 +166,89 @@ The choice follows the question, not a rule: narrow peaks have a summit
 worth anchoring on, broad domains vary in width so the body is what matters,
 but anchoring on a TSS is common for either. This is the last, and softest,
 place the narrow/broad contrast shows up.
+
+On the command line, mode is a required subcommand (`computeMatrix reference-point …`); the Galaxy form preselects scale-regions, so it has to be changed for peaks.
+:::
+
+## ✋ Signal at the lost sites: computeMatrix {background-color="#f8f8f2" .smaller}
+
+Where HORMAD1 drops in Iho1KO (DiffBind): **gone, or only reduced?**
+
+1. make the DiffBind output a BED: **Remove beginning of a file** → 1 line, then **Cut** → `c1-c6`, then set the datatype → `bed`.
+
+2. Run [**computeMatrix**](https://deeptools.readthedocs.io/en/stable/content/tools/computeMatrix.html):
+
+    - **Regions to plot** → the DiffBind BED
+    - **Score file** → the 6 bigWigs (session 2): Hormad1WT, Hormad1KO, Iho1KO × 2 replicates
+      - **Sample order matters** → Yes, in that order
+    - **Would you like custom sample labels?** → Yes, short names (`WT_1 WT_2 Hormad1KO_1 Hormad1KO_2 Iho1KO_1 Iho1KO_2`)
+    - **computeMatrix has two main output options** → reference-point
+      - **The reference point for the plotting** → center of region
+      - **Distance upstream of the start site…** → 3000; **Distance downstream of the end site…** → 3000
+    - **Show advanced options** → yes: **Convert missing values to 0?** → Yes
+
+::: {.notes}
+Why clean the DiffBind file: "Regions to plot" only accepts bed or gtf. The DiffBind output is an interval file with a header line (Chrom Start End …) and a 7th Comment column that isn't standard BED. Remove the header, keep the first 6 columns, set the datatype. (Alternative to the first step: Select lines that match an expression → NOT Matching → `^Chrom`.)
+
+Why Hormad1KO: it's the no-target baseline. If Iho1KO sits at the Hormad1KO level, binding is gone; above it, reduced. Without it the plot can only say "lower". The DiffBind boxplot already hinted at "reduced": ~40 normalized reads per site in Iho1KO vs. ~150 in WT.
+
+Sample order: Hormad1WT first, then Hormad1KO, then Iho1KO. The reference (WT) and the baseline (Hormad1KO) come first, so Iho1KO is read against both. With "Sample order matters" left at No, the columns follow the history order (e.g. alphabetical: Hormad1KO, Hormad1WT, Iho1KO), harder to read. Select the bigWigs in that order in the multi-select.
+
+All 6 bigWigs are CPM (session 2), so they're comparable, Hormad1KO rep1's lower depth included.
+
+Reference-point, center: every DiffBind site is 401 bp, re-centered on its summit, so there's nothing to scale and the center is the summit. Defaults to change: scale-regions → reference-point, beginning of region (TSS) → center, 500/1500 → 3000/3000 (symmetric). ±3 kb because HORMAD1 enrichment is wide: Biot et al., 2024 report signal up to ~5 kb around hotspots, with side enrichment ~1.5 kb from the center. ±5 kb shows all of it.
+
+Convert missing values to 0: bins without coverage count as 0 instead of being dropped from the average. Harmless here.
+
+Bin size 10 (default) is fine for ~1,500 regions. Region sorting is left to plotHeatmap.
+
+Optional, a stronger figure: add a second **Select regions** with the unchanged sites (DiffBind rerun with FDR Threshold → 1, filtered on FDR > 0.05). The heatmap then shows two blocks, lost vs. unchanged, the same split used later for motifs.
+
+Command-line equivalent: `computeMatrix reference-point --referencePoint center -b 3000 -a 3000 -R diffbind.bed -S WT_1.bw … Iho1KO_2.bw --samplesLabel WT_1 … --missingDataAsZero -o matrix.gz`.
+:::
+
+## ✋ Plot it: plotHeatmap (+ plotProfile) {background-color="#f8f8f2" .smaller}
+
+Both read the same matrix, **Matrix file from the computeMatrix tool** → the computeMatrix output.
+
+- [**plotHeatmap**](https://deeptools.readthedocs.io/en/stable/content/tools/plotHeatmap.html): one heatmap per sample, one row per site
+
+    - **Show advanced options** → yes
+      - **Label shown in the plot for the reference-point** → summit
+      - **Labels for the regions plotted in the heatmap** → lost_in_Iho1KO (no spaces)
+      - **The x-axis label** → distance from summit (bp); **The y-axis label for the top panel** → CPM
+
+- [**plotProfile**](https://deeptools.readthedocs.io/en/stable/content/tools/plotProfile.html) *(optional)*: the average of all rows, one line per sample
+
+    - **Show advanced options** → yes
+      - **Plot height** → 10
+      - **Make one plot per group of regions** → Yes (all 6 samples on one panel)
+
+**Questions:**
+
+- In Iho1KO, is HORMAD1 **gone** (at the Hormad1KO level) or **reduced**?
+- Do the replicates agree? Is the effect the same at every site, or only some?
+- What does the WT signal look like around the summit: a sharp point, or wider?
+
+::: {.notes}
+Same scale for every sample by default: plotHeatmap takes the color range from the whole matrix (1st-98th percentile of all samples together) and gives the summary profiles a common y-axis (checked in the deepTools source). No zMin/zMax needed for a fair comparison.
+
+Rows are sorted by mean signal, highest on top (default), so the strongest sites come first.
+
+plotProfile is optional: the heatmap already has one profile per sample on top, on a shared y-axis. Its only extra is "Make one plot per group of regions": by default it draws one panel per sample; per group puts all 6 lines on one panel, which makes the comparison immediate.
+
+Axis labels: the defaults ("distance from TSS (bp)", "genes") assume TSS-centered gene regions. Here the center is a peak summit and the top panel is mean CPM, so relabel to avoid "why TSS?".
+
+Expected answers (heatmap on the full data, DiffBind sites from the first run; TODO: re-check on the chr9 course data):
+
+1. Gone, mostly: at the summit, Iho1KO (~0.13 CPM) sits at the Hormad1KO level (~0.12-0.13), against ~0.41 / 0.49 in WT. Only the very top rows keep a trace of signal in Iho1KO. So the DiffBind boxplot's ~40 reads per site in Iho1KO were mostly background, the same background Hormad1KO has: Hormad1KO also shows a small bump at the summit (sticky / open chromatin, or antibody cross-reactivity; see its FRiP in session 3). Lesson: "lower" from DiffBind becomes "gone" only once compared with the no-target control.
+2. Replicates agree (WT rep2 a bit stronger, as in FRiP). The effect is at every row: these sites were selected for it, so that's expected, not a discovery. The gradient is in the WT strength (strong on top, weak at the bottom); Iho1KO is flat everywhere.
+3. A sharp center (~±300 bp) on top of a wide shoulder (to ~±1.5 kb), plus signal across the whole ±3 kb window on the strongest rows: HORMAD1 isn't a point-like TF signal. Biot et al., 2024 describe wide HORMAD1 enrichment around hotspots with side enrichment ~1.5 kb from the center.
+4. Bonus, don't over-read: Iho1KO shows two faint bumps ~1.5 kb on each side of the summit that Hormad1KO doesn't have, at about the same place as WT's shoulders. Worth a look in IGV at a few top sites; not a hands-on question.
+
+Region labels: one label per region set, separated by spaces, so "lost in Iho1KO" counts as 3 labels for 1 set and the tool fails ("length new labels != length original labels"). Use underscores. Same rule for sample labels in computeMatrix. With two region sets (lost + unchanged): `lost_in_Iho1KO unchanged`.
+
+Command-line equivalents: `plotHeatmap -m matrix.gz --refPointLabel summit --regionsLabel lost_in_Iho1KO --xAxisLabel "distance from summit (bp)" --yAxisLabel CPM -o heatmap.png`, `plotProfile -m matrix.gz --perGroup -o profile.png`.
 :::
 
 ## Annotating peaks with ChIPseeker
@@ -199,14 +261,65 @@ ChIPseeker takes a peak set and a GTF<sup>*</sup> annotation file, and reports w
 GTF (General Transfer Format) is a standard annotation format with one line per feature and 9 columns of feature information, can be downloaded from databases such as Ensembl, UCSC, or GENCODE.
 :::
 
+## ✋ Where are the lost sites? ChIPseeker {background-color="#f8f8f2" .smaller}
+
+1. Get the gene annotation: **Upload** → **Paste/Fetch data** → paste the GTF link, then **Type** → gtf, **Genome** → mm10
+
+    `https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M10/gencode.vM10.annotation.gtf.gz`
+
+2. Run [**ChIPseeker**](https://bioconductor.org/packages/release/bioc/html/ChIPseeker.html):
+
+    - **Peaks file** → the DiffBind BED (from the computeMatrix step)
+    - **Annotation source** → Use a GTF from history; **Select a history GTF** → the GENCODE GTF
+    - **Output PDF of plots?** → Yes (default)
+    - **Advanced Options** → **TSS upstream region** / **TSS downstream region** → 3000 / 3000 (default)
+
+**Questions:**
+
+- What share of the lost sites is at promoters? In introns, intergenic?
+- How far are most of them from the nearest TSS (distance plot in the PDF)?
+
+::: {.notes}
+TODO before the course: Galaxy ChIPseeker fails on Mississippi before reading any input ("package or namespace load failed for 'ChIPseeker': object 'get_aes_var' is not exported by 'namespace:rvcheck'"), a dependency clash in the tool's environment. Try other installed versions (Versions button) / ask the admins to fix it. Fallback if not fixed: TSS BED from the GTF + bedtools ClosestBed (nearest gene + distance, no promoter/intron/intergenic categories).
+
+Outputs: "Annotated Peaks" table = the input regions plus one row-wise annotation each: annotation (Promoter (≤1kb), Intron, Distal Intergenic…), nearest gene (geneId, transcriptId, gene coordinates and strand) and distanceToTSS (bp, signed by the gene's strand). The PDF summarizes them: pie and bar of the categories, upset plot (overlapping categories), and the distance-to-TSS plot, sites binned by distance (0-1, 1-3, 3-5, 5-10, 10-100, > 100 kb) up- or downstream. The question reads the distance plot; the table gives the per-site value.
+
+Galaxy tool: ChIPseeker wrapper (bgruening/galaxytools, Tool Shed owner rnateam), ChIPseeker 1.32. It builds the gene model from the GTF (makeTxDbFromGFF), runs annotatePeak, and draws plotAnnoPie, plotAnnoBar, upsetplot and plotDistToTSS. The last plot's title is hard-coded ("Distribution of transcription factor-binding loci…"): HORMAD1 isn't a TF, ignore the title.
+
+Why GENCODE: its GTF uses UCSC-style chromosome names (chr1, chr2…), like our mm10 BAMs and peaks. An Ensembl GTF uses 1, 2… : nothing matches, and every peak comes out unannotated or the tool fails. The file chosen is the comprehensive annotation on the reference chromosomes (CHR), GENCODE's main file. Release M10 is GRCm38.p4 = mm10; any GRCm38 release fits (M25 is the last one), don't mix with GRCm39 (M26+).
+
+Upload by URL: Galaxy fetches the file itself, no FTP client needed; the .gz is decompressed on upload. FTP upload is only for large files on your own computer. (Check whether Mississippi lists a built-in mm10 GTF under "Use a built-in GTF": then step 1 can be skipped.)
+
+Peaks file: the cleaned BED from the computeMatrix hands-on. ChIPseeker also accepts the raw DiffBind interval file with "Peaks file has header?" → Yes.
+
+TSS region ±3 kb (default): a peak within 3 kb of a TSS is called "Promoter" (split into ≤1 kb, 1-2 kb, 2-3 kb in the plots).
+
+Expected answers: TODO after the run. What to expect: the lost sites should be mostly hotspots (Biot et al., 2024), and PRDM9 hotspots are directed away from promoters and other functional elements ([Brick et al., 2012](https://doi.org/10.1038/nature11089)). So: few promoters, mostly intronic / intergenic, often far from a TSS. For contrast, run it on the unchanged sites too (more CTCF / functional elements, so more promoters expected).
+
+Command-line equivalent (R): `annotatePeak(readPeakFile("lost.bed"), TxDb = makeTxDbFromGFF("gencode.vM10.annotation.gtf"), tssRegion = c(-3000, 3000))`.
+:::
+
 ## Motif discovery
 
 TFs recognize their target binding sites by DNA sequence pattern → motifs. Tools like [MEME](https://meme-suite.org/meme/tools/meme) and [HOMER](http://homer.ucsd.edu/homer/) are commonly used.
 
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="55%"}
 ![How to find motif from binding sequences?](images/motif_analysis.png)
+:::
+::: {.column style="width: 45%; font-size: 0.7em;"}
+**In practice**
+
+1. Regions: peaks or DiffBind sites, summit ± 50-100 bp
+2. Sequences from the **genome** (mm10), not the BAM: **Extract Genomic DNA** → FASTA
+3. Motif search: MEME-ChIP (FASTA) or HOMER (BED + genome)
+:::
+::::
 
 ::: {.notes}
 The DNA sequence itself is a clue. Many TFs bind a specific short motif, and the motif is often enriched in the peaks of a ChIP-seq experiment for that TF.
+
+HORMAD1 doesn't bind DNA directly (it's recruited to chromatin by other proteins), so there's no motif of its own to find.
 :::
 
 ## Reading a sequence logo
@@ -264,19 +377,18 @@ gProfiler performs ORA (over-representation analysis).
 In R, ChIPseeker hands enrichment to clusterProfiler (ORA with a hypergeometric test); the Galaxy ChIPseeker tool only annotates and plots, no enrichment.
 :::
 
-## Coming up next
 
-**Hands-on (~3h)**:
+## Session summary
 
-- Differential analysis with `DiffBind`: which regions change
-- Peak visualization with `computeMatrix` + `plotHeatmap`/`plotProfile`
-- ChIPseeker annotation
-- Motif analysis
+- Differential binding, Hormad1WT vs. Iho1KO (`DiffBind`, DESeq2, FDR 0.05) → sites where HORMAD1 binding changes
+- Signal at those sites in all 3 genotypes (`computeMatrix` + `plotHeatmap`, *(optional)* `plotProfile`) → gone or reduced in Iho1KO?
+- Where they fall relative to genes (`ChIPseeker`, GENCODE GTF)
+- Theory only: motif discovery (MEME / HOMER) and functional enrichment (gProfiler / GREAT)
 
-**Deliverable**: differential regions + annotated peaks + figures, ready for session 5.
+<br>
+
+**Deliverable**: differential sites + heatmap + annotated sites, ready for session 5.
 
 ::: {.notes}
-OPEN: run DiffBind hands-on or theory only?
-The course dataset already fits: HORMAD1 WT vs. Iho1KO, 2 biological replicates each (DiffBind's minimum).
-Otherwise, cut the deliverable back to the reproducible peak set alone.
+Story of the afternoon: DiffBind says where HORMAD1 changes (almost all lost in Iho1KO), the heatmap says how much (down to the Hormad1KO level), ChIPseeker says where (expected: away from promoters, i.e. hotspots, Biot et al., 2024). Motifs would say who brings HORMAD1 there (PRDM9 at lost sites, CTCF at unchanged, expectation not run here).
 :::

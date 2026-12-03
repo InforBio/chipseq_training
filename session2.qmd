@@ -1,9 +1,11 @@
 ---
-title: "Session 2: BAM Cleanup, ChIP-Specific QC & Coverage"
-subtitle: "ChIP-seq Training · Theory"
+title: "Session 2: Exploring ChIP-seq Data"
+subtitle: "ChIP-seq Training"
 format:
   revealjs:
-    theme: [default, theme.scss]
+    theme: [dracula, theme.scss]
+    width: 1280
+    height: 800
     slide-number: c/t
     transition: fade
     footer: "ChIP-seq in Galaxy · Session 2"
@@ -27,79 +29,136 @@ format:
 
 # Cleaning up the BAM
 
+## Explore BAM files @Naira
+
+- header
+- flags
+- mapping quality
+- insert size
+
+- samtools + samtools flagstat
+
 ## Mark duplicates
 
-Use [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) to **flag** duplicate reads in the BAM file:
+**Why**: PCR copies of **one fragment**
 
-1. Same alignment position (and strand, mate position, library) → they’re duplicates.
-2. Among those duplicates, close together on the flowcell → optical. Not close → PCR.
+- no new evidence, same fragment counted again
+- tall, narrow towers that mimic enrichment
+- biased counts: QC, coverage, normalization
 
-So we can:
+<br>
 
-- estimate **library complexity** first (PCR vs. optical duplicates): does more depth buy new fragments, or just more copies?
-- then **filter them out** for everything downstream: coverage tracks, ChIP-specific QC, peak calling, etc.
+**How**: [Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard) **flags** them
+
+1. Same position + strand (+ mate) → duplicate
+2. Close on the flowcell → optical, otherwise → PCR
+
+**Then**: duplication rate → **library complexity**; **filter out** before QC, coverage, peaks
 
 ::: {.callout}
-For peak calling alone, MACS2 handles duplicates itself (`--keep-dup 1` by default). But coverage tracks, counts and QC read the BAM directly, so mark & filter anyway.
+MACS2 skips duplicates itself (`--keep-dup 1`), but coverage and QC tools read the BAM → filter anyway.
 :::
 
 ::: {.notes}
+Library prep amplifies fragments by PCR, so several reads can come from one original fragment. They add no independent evidence, can stack into towers that look like enrichment, and bias every read count downstream.
+
+Library complexity: does more sequencing depth buy new fragments, or just more copies of the same ones?
+
+MACS2 handles duplicates itself for peak calling (`--keep-dup 1` by default), but coverage tracks, counts and QC read the BAM directly.
+
 1st by alignment position: determine duplicates by the 5′ start position and strand of each read (both mates for paired-end), then (physical position) distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates.
 PCR duplicates come from library preparation, they reflect library complexity. (They show how often you sequenced a molecule you’d already seen. A low PCR duplicate rate means most reads come from distinct original fragments, so the library still has plenty of unseen molecules left.)
 Optical duplicates come from the sequencing, a single cluster is read as if it were two.
+
+Why PE helps: two fragments rarely share both ends by chance, so PE duplicates are mostly true copies. With SE (one end only), strong narrow peaks at high depth can produce "natural" duplicates from distinct fragments.
 :::
 
-## Filter the BAM
+## Blacklisted regions
 
-Use [Samtools view](http://www.htslib.org/doc/samtools-view.html) to remove:
+**Why**: same regions light up in **every** sample, input included
 
-- **Low mapping quality reads** (e.g. MAPQ < 30): ambiguous or multi-mapping reads
-- **Improperly paired reads** (PE data): pairs where the mates did not align as expected
-- **Duplicate reads**: PCR/optical copies that inflate coverage without adding signal
+- **Low mappability**: collapsed repeats (satellites, centromeres, telomeres, rRNA) → reads from many copies land on one
+- **High signal**: extreme coverage, unrelated to the IP
 
-Use [BEDTools intersect](https://bedtools.readthedocs.io/en/latest/content/tools/intersect.html) to remove:
+→ false peaks, distorted fingerprint / correlation / normalization
 
-- **Blacklisted reads**: reads in regions with artifactual high signal ([ENCODE Blacklist v2](https://github.com/Boyle-Lab/Blacklist/tree/master/lists); `mm10-blacklist.v2.bed.gz`)
-
+<br>
 
 ::: {.callout}
-This is the finish line for the BAM-cleanup step: a clean, filtered BAM, ready for ChIP-specific QC below.
+[ENCODE Blacklist v2](https://github.com/Boyle-Lab/Blacklist/tree/master/lists) ([Amemiya et al., 2019](https://doi.org/10.1038/s41598-019-45839-z)): human, mouse, worm, fly.
 :::
-
-If you want to have an aggregated quality summary report across steps/samples, you can use the **[MultiQC](https://seqera.io/multiqc/)** tool.
 
 ::: {.notes}
-`-q 30` for MAPQ ≥ 30, or `-F 4` to remove unmapped reads; `-f 2` for properly paired reads; `-F 1024` to remove duplicates;
-keep only confidently placed ones
-PCR/optical duplicates inflate coverage at one position without adding real signal
-blacklist: repetitive regions that produce false signal in every sample, regardless of the ChIP; available for human/mouse/D. melanogaster/C. elegans, may not exist for other species
+Some regions collect reads in every experiment, whatever the antibody, input included. Low mappability: repeats collapsed into too few copies in the reference assembly, so reads from many genomic copies land on one. High signal: extreme, unstructured coverage unrelated to the IP. Each region in the file is labelled "High Signal Region" or "Low Mappability".
+
+
+Blacklist regions are a classic source of strong, reproducible "peaks": they show up in every replicate, so reproducibility alone won't catch them (same idea as "Reproducible ≠ real" in session 3).
+
+Counts from `mm10-blacklist.v2.bed.gz` (4th column): 2,555 High Signal Region, 880 Low Mappability.
+
+No list for your species? It may not exist outside human/mouse/worm/fly; the Blacklist repo provides the tool to build one from input samples.
 :::
 
-# Why sequencing-level QC isn't enough
+## ✋ Cleaning BAM files {background-color="#f8f8f2" .smaller}
 
-## Two waves of QC answer different questions
+1. **[Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard)** on each Bowtie2 BAM
 
-- Sequencing-level QC (Session 1)
+    - **If true do not write duplicates to the output file…** → No (flag only, step 2 removes them)
+    - Outputs: marked BAM + **metrics** file (duplication rate)
 
-> *Were the reads good quality, well-trimmed, well-aligned?*
+::: {.fragment}
+2. **[Samtools view](http://www.htslib.org/doc/samtools-view.html)** on the marked BAM
 
-- ChIP-specific QC
+    - **What would you like to look at?** → A filtered/subsampled selection of reads
+      - **Configure filters** → **Filter by quality** → `30` (drops ambiguous / multi-mapping reads)
+      - **Require that these flags are set** → Read is mapped in a proper pair
+      - **Exclude reads with any of the following flags set** → Read is a PCR or optical duplicate
+    - **What would you like to have reported?** → All reads retained after filtering and subsampling
+    - **Output format** → BAM (-b)
+:::
 
->*Did the ChIP actually enrich?*
+:::: {.fragment}
+3. **[Samtools view](http://www.htslib.org/doc/samtools-view.html) again**, on the filtered BAM, to drop blacklisted reads
+
+    - Upload the blacklist: **Upload** → **Paste/Fetch data** → [mm10-blacklist.v2.bed.gz](https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz), type `bed`, genome `mm10`
+    - **What would you like to look at?** → A filtered/subsampled selection of reads
+      - **Configure filters** → **Filter by regions** → Regions from BED file → blacklist
+    - **What would you like to have reported?** → **Reads dropped** during filtering and subsampling (= reads *outside* the blacklist)
 
 ::: {.callout}
-A perfectly sequenced library from a failed IP can pass every sequencing-level check.
+Finish line for the BAM cleanup: a clean, filtered BAM, ready for ChIP-specific QC. Run **[MultiQC](https://seqera.io/multiqc/)** on the MarkDuplicates metrics for one report across samples.
 :::
-
-This requires metrics that compare **ChIP against control**, and **replicate against replicate**.
+::::
 
 ::: {.notes}
-seq QC: the same regardless of the assay.
+Command-line equivalents: MarkDuplicates without `REMOVE_DUPLICATES`; `samtools view -b -q 30 -f 2 -F 1024`; `samtools view -b -L mm10-blacklist.v2.bed -U clean.bam -o /dev/null filtered.bam`.
+
+Why a separate run for the blacklist: samtools only has an *include* region filter (`-L`). Excluding means keeping the "dropped" reads (`-U`), and that inversion applies to every filter in the run, so MAPQ/flags and blacklist can't share one run.
+
+Why MAPQ ≥ 30 isn't enough: reads from a collapsed repeat align uniquely to its single reference copy, so they keep a high MAPQ; and "High Signal Region" entries aren't about mappability at all.
+
+Alternative tool: bedtools Intersect intervals with "Report only those alignments that do not overlap" (`bedtools intersect -v`), same result.
+
+Keep duplicates flagged (not removed) in step 1: the marked BAM keeps the full picture, and the metrics are the same either way.
+
+`-f 2` (proper pair) already implies both mates are mapped, so no separate "unmapped" filter is needed.
+
+Optical duplicate distance: default 100 pixels; 2500 is recommended for patterned flow cells (NovaSeq). Check the sequencer of the course data before changing it.
+
+Blacklist on a PE BAM: samtools `-L` filters reads one by one, so a pair with one mate inside a blacklist region loses that mate only. Rare, and harmless for this course's coverage and QC steps.
+
+Galaxy usually decompresses `.gz` on upload; if the type isn't detected as bed, set it by hand.
 :::
 
-# Common ChIP-specific QC metrics
+# Controlling ChIP quality
 
-## One question each
+## ChIP-specific QC
+
+**A failed IP can pass every sequencing-level check** → did the ChIP actually enrich?
+
+<br>
+
+:::: {.fragment}
 
 | Question | Metric / approach | Tool |
 |---|---|---|
@@ -110,34 +169,39 @@ seq QC: the same regardless of the assay.
 <br>
 
 ::: {.callout}
-- All tools are part of the [deepTools](https://deeptools.readthedocs.io/en/latest/index.html) suite.
-- We'll come back to FRiP once we have peaks, in session 3.
+Compare **ChIP vs. control** and **replicate vs. replicate** · all tools from [deepTools](https://deeptools.readthedocs.io/en/latest/index.html)
 :::
 
-## Is the ChIP enriched?
-
-Fingerprint plots show the **cumulative fraction of reads vs. fraction of genome**
-(like Lorenz curves in economics):
-
-1. Tile the genome into bins and count reads per bin
-2. Sort bins from low to high coverage and plot the cumulative read fraction
-
-Uniform coverage (no enrichment) would follow the diagonal.
-
-::: {.callout}
-- Plot ChIP and control together: a weak ChIP stays close to its control.
-- Even a control deviates from the diagonal: mappability, GC content and
-  accessibility create **shared background** in every sample.
-:::
+::::
 
 ::: {.notes}
-Bins aren't exhaustively tiled: plotFingerprint randomly samples a subset (`--numberOfSamples`, default 500,000) across the genome for speed. bin size is default 500 bp.
+Two waves of QC answer different questions. Session 1, sequencing-level: were the reads good quality, well-trimmed, well-aligned? The same regardless of the assay. Now, ChIP-specific: did the IP actually enrich? A perfectly sequenced library from a failed IP passes every sequencing-level check, so we need metrics comparing ChIP against control and replicate against replicate.
 
-A weak ChIP hugs its control's curve.
-Are reads concentrated in few bins or spread across many?
-Works best for well-defined, narrow enrichment (TFs, H3K4me3); broader marks give less distinct curves.
-For a number instead of a curve: `--outQualityMetrics`, and `--JSDsample <input.bam>`
-gives the Jensen–Shannon distance of each ChIP to the input.
+FRiP needs peaks: we come back to it in session 3.
+:::
+
+## Did the ChIP enrich?
+
+:::: {.two-col style="align-items: center;"}
+::: {}
+**Idea**: a working ChIP **concentrates** reads in a few regions
+
+**How**: fingerprint = cumulative fraction of reads vs. fraction of genome
+
+1. Bin the genome, count reads per bin
+2. Sort bins low → high, plot cumulative read fraction
+
+:::
+
+::: {}
+![A Lorenz curve, as in economics: bins = people, reads = money.](images/fingerprint_lorenz.svg)
+:::
+::::
+
+::: {.notes}
+Are reads concentrated in few bins or spread across many? Uniform coverage (no enrichment) would follow the diagonal.
+
+Lorenz curve: in economics, people sorted poorest → richest vs. cumulative share of wealth. A good ChIP is a very unequal society: a few rich bins own most of the reads.
 :::
 
 ## Reading fingerprint plots
@@ -145,36 +209,43 @@ gives the Jensen–Shannon distance of each ChIP to the input.
 ![Source from [deepTools plotFingerprint](https://deeptools.readthedocs.io/en/3.0.0/content/tools/plotFingerprint.html#what-the-plots-tell-you) documentation.](images/QC_fingerprint.png)
 
 ::: {.callout}
-- The further a curve bows away from the diagonal, the more reads sit in few bins → enrichment.
-- A flat start = empty bins: unmappable regions, low depth, or very concentrated enrichment.
-- Broad marks give less distinct curves: not necessarily a failed ChIP.
+- ChIP bows away from its **control** → enrichment (the control bends too: **shared background**)
+- Flat start = empty bins: unmappable regions, low depth, or very concentrated enrichment
+- Broad marks give less distinct curves: not necessarily a failed ChIP
 :::
 
 ::: {.notes}
+A weak ChIP hugs its control's curve. Even a control deviates from the diagonal: mappability, GC content and open chromatin create shared background in every sample.
+
+Works best for well-defined, narrow enrichment (TFs, H3K4me3); broader marks give less distinct curves.
+
 For factors that will enrich well-defined, rather narrow regions (e.g. transcription factors such as p300), the resulting plot can be used to assess the strength of a ChIP, but the broader the enrichments are to be expected, the less clear the plot will be. (deepTools documentation)
 :::
 
-## Do the samples agree?
+## Do replicates agree?
 
-**What fingerprint can't see:** two well-enriched replicates can still disagree on *where* the signal is,
-and it won't catch sample swaps, batch effects.
+**Idea**: replicates should enrich the **same regions**, which fingerprint can't check
 
-::: {.smaller}
-- [`multiBamSummary`](https://deeptools.readthedocs.io/en/develop/content/tools/multiBamSummary.html) bins the genome and counts reads per bin, per BAM.
-- [`plotCorrelation`](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html#plotcorrelation) / [`plotPCA`](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html#plotpca) then show whether replicates cluster together and separate from other marks.
-:::
+- two well-enriched replicates can still disagree
+- sample swaps, batch effects go unnoticed
 
-::: {.callout}
-- Default bins: 10 kb (smaller = more resolution, more noise).
-- Correlation: use Spearman; insensitive to depth.
-- PCA: plot sample projections (`--transpose`, up to v4.0); sensitive to depth.
-:::
+**How**: count reads per bin, per sample → compare samples
+
+- **Correlation**: rank-based (Spearman) → robust to depth and a few huge bins
+- **PCA**: do replicates group together, apart from the control?
 
 ::: {.notes}
-- Default bin size is 10 kb, but you can go finer for more discriminating power (at the cost of more noise).
-- Use Spearman correlation: Pearson is sensitive to outliers (e.g. a few very high coverage bins, the shared background again).
-- PCA: use `--transpose` for a standard PCA (otherwise PC1 mostly reflects shared background).
-- PCA on raw counts is sensitive to depth: normalize first (e.g. CPM bigWigs).
+Two well-enriched replicates can still disagree on where the signal is, and fingerprint won't catch sample swaps or batch effects.
+
+Spearman works on ranks: insensitive to sequencing depth and to a few very high coverage bins (the shared background again), which dominate a Pearson correlation.
+
+PCA on raw counts is sensitive to depth: read it alongside the correlation, or normalize first (e.g. CPM bigWigs + multiBigwigSummary).
+
+Correlation vs. PCA, complementary:
+
+- Correlation: how similar is each pair? One number per pair + clustering tree → replicate agreement, ChIP-ChIP ≫ ChIP-control, outlier or swapped sample. All bins, rank-based.
+- PCA: what drives the differences, and how much? Axes of variation + % explained → e.g. PC1 = HORMAD1 vs. Hormad1KO, PC2 = WT vs. Iho1KO; reps splitting along a PC = batch effect. Top 1000 most variable bins (`--ntop`).
+- Short on time: correlation is the must-have.
 :::
 
 ## Reading the correlation/PCA results
@@ -187,50 +258,156 @@ It's normal for ChIP to be correlated with control (shared background).
 The question is relative: is ChIP-ChIP ≫ ChIP-control?
 :::
 
-# From reads to coverage
+## ✋ Hands-on: ChIP QC {background-color="#f8f8f2"}
 
-## Building a coverage track
+Input: the **clean BAMs** (all ChIPs + controls)
 
-- Extend reads to **fragments** → pileup → binned coverage → **bigWig**
-- Raw counts aren't comparable between samples: different depths → normalize
+<br>
 
-![Source from [deepTools bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html#bamcoverage) documentation.](images/norm_IGVsnapshot_indFiles.png)
+1. **[plotFingerprint](https://deeptools.readthedocs.io/en/stable/content/tools/plotFingerprint.html)**: **BAM/CRAM file** → all clean BAMs
+
+::: {.fragment}
+2. **[multiBamSummary](https://deeptools.readthedocs.io/en/stable/content/tools/multiBamSummary.html)**: **BAM/CRAM file** → all clean BAMs, defaults (10 kb bins) → one read-count matrix
+:::
+
+::: {.fragment}
+3. **[plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html)** on the matrix: **Correlation method** → Spearman (default); **Skip zeros** → Yes
+
+    In **Plotting type** options, it is possible to:
+
+    - Plot the correlation values on top of the heatmap
+    - Tweak min/max value for the heatmap intensities to better see the difference
+:::
+
+::: {.fragment}
+4. **[plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html)** on the same matrix: **Show advanced options** → Yes; **Transpose Matrix?** → Yes
 
 ::: {.callout}
-- For PE data, use `--extendReads` with no value: the fragment is taken from the pair
-- Default = no normalization! Use CPM (counts per million) or RPGC ("1× coverage", needs the effective genome size). **Normalization fixes only depth but not the IP efficiency.**
-- A bigWig is what you'll actually look at in a genome browser, and what feeds heatmaps in session 4.
+Check: ChIP curves bow away from the control? ChIP-ChIP correlation ≫ ChIP-control? Replicates together on the PCA?
+:::
 :::
 
 ::: {.notes}
+plotFingerprint: bins of 500 bp (`--binSize`), randomly sampled rather than tiled (`--numberOfSamples`, default 500,000) for speed.
+
+Not in the hands-on, if someone asks: "Show advanced output settings" → "Save quality metrics" gives numbers instead of a curve (`--outQualityMetrics`, [deepTools docs](https://deeptools.readthedocs.io/en/stable/content/feature/plotFingerprint_QC_metrics.html)); the "Jensen-Shannon distance reference sample" (`--JSDsample`) is optional. Without it: AUC (lower = more focal), X-intercept (≈ % genome with no reads), elbow point, each with a "synthetic" benchmark (a perfect input at the same depth). With it: JS distance, 0 = looks like the control, higher = more enrichment; the plot's reading rule as one number per sample. No fixed cutoff: compare samples with each other. Here the reference is the Hormad1KO ChIP.
+
+Bin size: 10 kb is the default; smaller = more resolution, more noise.
+
+Skip zeros: ignores bins with zero reads in every sample (they would inflate the correlation).
+
+plotPCA: deepTools 4.0 plots samples directly (each dot = one sample). Older versions (3.x) needed `--transpose` for that: otherwise PC1 mostly reflects the shared background. Check the version on Mississippi. "Number of rows to use" (`--ntop`, default 1000): only the most variable bins.
+
+Spearman and Heatmap are Galaxy's defaults; on the command line `--corMethod` and `--whatToPlot` are required.
+
+Command-line equivalents: `plotFingerprint -b *.bam -plot fingerprint.png`; `multiBamSummary bins -b *.bam -o counts.npz`; `plotCorrelation -in counts.npz --corMethod spearman --whatToPlot heatmap --skipZeros -o cor.png`; `plotPCA -in counts.npz`.
+:::
+
+
+# From reads to coverage
+
+## Seeing the signal: coverage tracks
+
+QC says the ChIP worked: now, **where** is the signal?
+
+**Idea**: reads → **signal per bin**, one light track per sample (**bigWig**)
+
+:::: {.columns style="display: flex; align-items: center;"}
+::: {.column width="60%"}
+![Source: [deepTools bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html#bamcoverage) documentation.](images/norm_IGVsnapshot_indFiles.png)
+:::
+
+::: {.column width="40%" .fragment}
+**How**:
+
+1. Extend reads to **fragments**
+2. Count fragments per bin
+3. **Normalize** for depth (not by default!)
+:::
+::::
+
+::: {.notes}
+Why not just look at the BAM: it lists reads one by one (heavy, slow to browse genome-wide), and samples have different depths, so raw counts aren't comparable.
+
+Why extend: a read is only one end of the fragment (150 bp read vs. a longer fragment). The protein sits somewhere along the fragment, so piling up whole fragments puts the signal over the binding site, not shifted to either side. With PE data the fragment is known exactly from the pair; with SE it has to be estimated.
+
+Normalization options: CPM (counts per million mapped reads, simple) or RPGC ("1× coverage", needs the effective genome size). Default in deepTools = no normalization.
+
 Effective genome size = the mappable part of the genome, which grows with read length (longer reads place uniquely in more regions). deepTools gives one value per genome and read length (mm10, 150 bp: 2,497,610,741, see the [deepTools table](https://deeptools.readthedocs.io/en/latest/content/feature/effectiveGenomeSize.html)). MACS2's `-g mm` (≈ 1.87e9) is an older built-in estimate. Don't mix them up between tools.
+
+If someone asks about a ChIP ÷ control track: deepTools [bamCompare](https://deeptools.readthedocs.io/en/stable/content/tools/bamCompare.html) gives log2(ChIP/control) per bin. Tested on the course data, it is too noisy to read, even with 200 bp bins and smoothing, and agrees less with the called peaks than the separate tracks do: each bin divides two sparse counts (down-sampled data), and the KO-ChIP control shares background with the ChIP, so the contrast at peaks is small. That is why peak callers like MACS2 model the local background from the control over wider windows (1 kb, 10 kb) instead of dividing bin by bin (session 3).
 :::
 
-## ChIP vs. control by eye
 
-**Check coverage in IGV before you call peaks.** If there's nothing to see, a peak caller will still return a list of noise:
+## ✋ Get coverage tracks {background-color="#f8f8f2"}
 
-- Side-by-side tracks: ChIP and control, **same scale** → do you see enrichment?
-- `bamCompare`: log2(ChIP/control) in one track
-  → fold enrichment over control, position by position
+Input: the **clean BAMs** (all ChIPs + controls)
 
-::: {.callout}
-- "Flat" is scale-dependent: judge at **known positive loci**,
-on an **appropriate scale**, **against the control**.
-- You can also get an idea of the peak shape (narrow or broad).
+Run **[bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bamCoverage.html)** on each clean BAM → one bigWig per sample
+
+- **Scaling/Normalization method** → Normalize to counts per million (CPM)
+- **Coverage file format** → bigwig
+- **Show advanced options** → Yes
+  - **Extend reads to the given average fragment size** → paired-end extension
+  - **Center reads** → Yes (sharper signal for narrow peaks)
+
+:::{.callout}
+After the break: explore these tracks in IGV.
 :::
 
-::: {.callout}
+::: {.notes}
+Field names to check on Mississippi's bamCoverage form: whether the normalization menu wording and "Center reads" match. "Extend reads to the given average fragment size → paired-end extension" is confirmed (= `--extendReads` with no value: fragment taken from the two mates).
+
+Why CPM: CPM and RPGC both divide by the sample's mapped reads; RPGC only multiplies by a constant (effective genome size ÷ fragment length), so peaks and sample-to-sample differences look the same. RPGC reads as "× genome average" (10 = 10× the uniform 1× coverage) but needs the effective genome size (see previous slide's note). RPKM/BPM also correct for bin length, useless with equal-size bins.
+
+Extend reads with PE 2 × 150 bp: Galaxy's "paired-end extension" takes the real fragment from the two mates. Fragment > 300 bp: fills the gap between mates, often where the binding site is. Fragment < 300 bp: the mates overlap, and coverage follows the fragment rather than the two reads. With typical ChIP fragments (~150-300 bp) the mates already cover most of the fragment, so the effect is small here (unlike SE, where unextended reads split a narrow peak into two strand-shifted lumps), but it's the correct setting and costs nothing. Check the fragment sizes on the insert-size plot ("Explore BAM files").
+
+Center reads: keeps the fragment but centers its coverage on the fragment middle, giving a sharper signal around enriched regions (deepTools docs). Useful for narrow targets like HORMAD1; skip it for broad marks.
+
+Bin size: default 50 bp, fine for browsing and narrow peaks; smaller bins = more detail but bigger, noisier files; larger bins = smaller files, smoother tracks.
+
+Duplicates and blacklisted reads are already gone from the clean BAMs, so no need for bamCoverage's own duplicate or blacklist options.
+
+Command-line equivalent: `bamCoverage -b chip.bam -o chip.bw --normalizeUsing CPM --extendReads --centerReads`.
+:::
+
+# BREAK TIME
+
+## IGV @Naira
+
+
+## ✋ Check the signal by eye {background-color="#f8f8f2"}
+
+Load all bigWigs in IGV, **same scale**. Compare WT, Iho1KO, Hormad1KO at:
+
+- `chr9:43,959,115-44,018,213`
+- `chr9:41,778,660-41,945,527` (vs. the first locus?)
+- `chr9:21,326,548-21,409,981`
+
+For each locus: is the signal in the ChIP only, or in the control too? Same in WT and Iho1KO?
+
+::: {.notes}
+IGV loci, expected answers:
+
+1. `chr9:43,959,115-44,018,213`: signal in WT and Iho1KO, flat in Hormad1KO → real HORMAD1 enrichment, kept without IHO1.
+2. `chr9:41,778,660-41,945,527`: strong in WT, weaker in Iho1KO, flat in Hormad1KO → reduced without IHO1. Compare with locus 1: CPM doesn't correct IP efficiency, so "weaker in Iho1KO" only means something because Iho1KO keeps its signal at locus 1.
+3. `chr9:21,326,548-21,409,981`: high in Hormad1KO too → shared background, not binding: why the control matters.
+
+Take-home: real signal is in the ChIP, not in the control, in both replicates. Worth checking by eye before peak calling (session 3): a peak caller returns peaks even on noise.
+
+Also ask: narrow or broad peaks? "Flat" or "high" only means something side by side, on the same scale.
+
 **Next session:** call peaks with MACS2, and check whether they're reproducible across replicates.
 :::
 
-## Coming up next
+
+## Session summary @Naira
 
 **Hands-on (~3h)**:
 
-- Mark duplicates (`MarkDuplicates`) → filter the BAM (`samtools`/`bedtools`) → `MultiQC` → inspect the BAM in IGV
+- Mark duplicates (`MarkDuplicates`) → filter the BAM (`samtools`) → `MultiQC` → inspect the BAM in IGV
 - Fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) 
-- Coverage tracks (`bamCoverage`/`bamCompare`) → inspect the bigWig in IGV
+- Coverage tracks (`bamCoverage`) → inspect the bigWig in IGV
 
 <br>
 
