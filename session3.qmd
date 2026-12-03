@@ -146,7 +146,7 @@ Input: the **clean BAMs**. Run **[MACS2 callpeak](https://github.com/macs3-proje
 - **Are you pooling Treatment files?** → No; **ChIP-Seq Treatment File** → the ChIP BAM
 - **Do you have a Control file?** → Yes; **Are you pooling Control files?** → Yes; **ChIP-Seq Control File** → both Hormad1KO BAMs (rep1 + rep2)
 - **Format of Input Files** → Paired-end BAM
-- **Effective genome size** → M.musculus (1.87e9)
+- **Effective genome size** → M.musculus (1.87e9) (here we analyze only chr9, we'll use the user defined value *1.2e8* for the hands-on)
 - **Build Model** → Do not build the shifting model (PE: fragments are known)
 - **Peak detection based on** → q-value; **q-value cutoff** → 0.05 (default, normal threshold)
 - **Additional Output Files** → Peaks as tabular file (for MultiQC); Peak summits
@@ -220,7 +220,7 @@ Run [**plotEnrichment**](https://deeptools.readthedocs.io/en/stable/content/tool
 
 - **BAM/CRAM file** → all 6 clean BAMs (WT, Iho1KO, Hormad1KO × 2 replicates)
 - **Regions in BED/GTF format** → the 4 narrowPeak files from MACS2 (WT, Iho1KO × 2 replicates)
-- **Save percentages to a file** → Yes
+- **Save raw counts (coverage) to file** → Yes
 <br>
 
 **Questions:**
