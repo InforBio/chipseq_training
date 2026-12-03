@@ -388,7 +388,28 @@ Figure based on ENCODE ChIP-seq guidelines ([Landt et al., 2012](https://doi.org
 
 ## ✋ MACS2 + IDR, the ENCODE way {background-color="#f8f8f2"}
 
-@Joe
+![](images/idr_encode_hands_on.png)
+
+## ✋ MACS2 + IDR, the ENCODE way - output {background-color="#f8f8f2"}
+
+<div style="height: 30px;"></div>
+
+| Output | What it contains | Purpose |
+|---|---|---|
+| **Summary table** | Peak counts and reproducibility ratios | Assess reproducibility and differences between replicates |
+| **Reproducible peaks** | Genomic regions passing the selected IDR threshold | Select peaks for downstream analyses |
+| **IDR diagnostic plots** | Comparison of peak ranks and scores | Visualize agreement between replicates |
+
+<div style="height: 80px;"></div>
+
+###### Example of the IDR output summary table
+
+<div>
+  <img src="images/idr_encode_output_summary_table_box.png"
+       style="display: block; width: 60%; margin: 0 auto;">
+  <img src="images/idr_encode_output_summary_table.png"
+       style="display: block; width: 100%; margin: 0 auto;">
+</div>
 
 ## ChIP-R: rank product on fragments
 
@@ -405,9 +426,8 @@ How does it work?
 5. Retain fragments passing that test, tiered: `-a` alpha (default 0.05) → Tier 1; binomial threshold → Tier 2; union → ALL. `-m` sets the minimum replicates a region must appear in, can't exceed your number of input files. Reassemble the retained fragments into final peaks
 :::
 
-## ✋ ChIP-R in & out *(optional)* {background-color="#f8f8f2" .smaller}
+## ✋ ChIP-R in & out 1/3 *(optional)* {background-color="#f8f8f2" .smaller}
 
-@Joe: to add hands-on if tools available in Galaxy
 
 **Input**: the q 0.05 narrowPeak files from the MACS2 hands-on (normal threshold)
 
@@ -416,11 +436,62 @@ How does it work?
 - `minentries`: how many replicates must overlap → 2
 - `size`: minimum peak size when fragments are reconnected (default 20 bp; increase for broad marks)
 
+## ✋ ChIP-R in & out 2/3 *(optional)* {background-color="#f8f8f2" .smaller}
+
+![](images/chipr_hands_on.png)
+
+## ✋ ChIP-R in & out 3/3 *(optional)* {background-color="#f8f8f2" .smaller}
+
 **Output**:
 
-- `_optimal.bed`: reproducible peaks ("primary peaks")
-- `_all.bed`: all peaks found in at least `minentries` replicates, sorted by p-value
-- `_log.txt`: peak counts and size summary (mean/sd)
+<style>
+.chipr-outputs {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: 24px;
+  align-items: center;
+  font-size: 1.1em;
+}
+
+.chipr-outputs img {
+  display: block;
+  width: 80%;
+  max-width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+  object-position: left center;
+  margin: 0;
+}
+</style>
+
+<div class="chipr-outputs">
+
+<div>
+  <strong><code>_optimal.bed</code></strong><br>
+  Reproducible peaks<br>
+  ("Primary peaks")
+</div>
+
+<img src="images/chipr_output_optimal_peak.png">
+
+<div>
+  <strong><code>_all.bed</code></strong><br>
+  Peaks found in at least <code>minentries</code> replicates,
+  sorted by p-value
+</div>
+
+<img src="images/chipr_output_all_peaks.png">
+
+<div>
+  <strong><code>_log.txt</code></strong><br>
+  Peak counts and peak size summary (mean ± SD)
+</div>
+
+<img src="images/chipr_output_summary.png">
+
+</div>
+
+<div style="height: 80px;"></div>
 
 ::: {.callout}
 Based on the code in the [ChIP-R GitHub repository](https://github.com/rhysnewell/ChIP-R):
