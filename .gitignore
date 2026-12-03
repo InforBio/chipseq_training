@@ -7,7 +7,4 @@ _HANDOFF.md
 .DS_Store
 
 **/*.quarto_ipynb
-<<<<<<< HEAD
-=======
 reports/
->>>>>>> origin/main
