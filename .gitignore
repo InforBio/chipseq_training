@@ -5,3 +5,5 @@ _HANDOFF.md
 /_extensions
 /.quarto/
 .DS_Store
+
+**/*.quarto_ipynb
