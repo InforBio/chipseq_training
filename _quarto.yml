@@ -4,7 +4,7 @@ project:
 
 website:
   title: "ChIP-seq Training"
-  description: "Galaxy-based ChIP-seq training: transcription factors & histone marks"
+  description: "Galaxy-based ChIP-seq training: from raw reads to peaks and differential binding"
   # favicon: images/logoInforBio_fond_blanc.png
 
   page-footer: 
