@@ -349,7 +349,7 @@ Run **[bamCoverage](https://deeptools.readthedocs.io/en/stable/content/tools/bam
 - **Coverage file format** → bigwig
 - **Show advanced options** → Yes
   - **Extend reads to the given average fragment size** → paired-end extension
-  - **Center reads** → Yes (sharper signal for narrow peaks)
+  - **Center regions with respect to the fragment length** → Yes (sharper signal for narrow peaks)
 
 :::{.callout}
 After the break: explore these tracks in IGV.
