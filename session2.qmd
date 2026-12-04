@@ -124,6 +124,10 @@ No list for your species? It may not exist outside human/mouse/worm/fly; the Bla
     - **What would you like to look at?** → A filtered/subsampled selection of reads
       - **Configure filters** → **Filter by regions** → Regions from BED file → blacklist
     - **What would you like to have reported?** → **Reads dropped** during filtering and subsampling (= reads *outside* the blacklist)
+::::
+
+::::{.fragment}
+4. Rename the final BAMs: Click on Dataset details (![](images/galaxy_dataset_details.png){style="height:2em; margin:0; vertical-align:middle;"}) → "Edit" button → Attributes → change "Name" field → Save.
 
 ::: {.callout}
 Finish line for the BAM cleanup: a clean, filtered BAM, ready for ChIP-specific QC. Run **[MultiQC](https://seqera.io/multiqc/)** on the MarkDuplicates metrics for one report across samples.
@@ -264,10 +268,10 @@ Input: the **clean BAMs** (all ChIPs + controls)
 
 <br>
 
-1. **[plotFingerprint](https://deeptools.readthedocs.io/en/stable/content/tools/plotFingerprint.html)**: **BAM/CRAM file** → all clean BAMs
+1. **[plotFingerprint](https://deeptools.readthedocs.io/en/stable/content/tools/plotFingerprint.html)**: **BAM/CRAM file** → all clean BAMs; **Show advanced options** → yes: **Region of the genome to limit the operation to** → `chr9`
 
 ::: {.fragment}
-2. **[multiBamSummary](https://deeptools.readthedocs.io/en/stable/content/tools/multiBamSummary.html)**: **BAM/CRAM file** → all clean BAMs, defaults (10 kb bins) → one read-count matrix
+2. **[multiBamSummary](https://deeptools.readthedocs.io/en/stable/content/tools/multiBamSummary.html)**: **BAM/CRAM file** → all clean BAMs, 10 kb bins (default), **Region of the genome to limit the operation to** → `chr9` → one read-count matrix
 :::
 
 ::: {.fragment}
@@ -290,17 +294,21 @@ Check: ChIP curves bow away from the control? ChIP-ChIP correlation ≫ ChIP-con
 ::: {.notes}
 plotFingerprint: bins of 500 bp (`--binSize`), randomly sampled rather than tiled (`--numberOfSamples`, default 500,000) for speed.
 
+Why `chr9`: deepTools samples bins over every chromosome in the BAM header, and the header lists the whole mm10 genome (we aligned to it), but the course reads are on chr9 only (~5 % of the genome). Without the region, ~95 % of the bins are empty in every sample: all curves stay at 0 until rank ~0.95, then shoot up, looking like extreme enrichment, identical for ChIP and Hormad1KO. That is an artifact of the subset, not biology. For multiBamSummary it only wastes time on empty bins (Skip zeros and the PCA's most-variable bins ignore them), but limiting it keeps the two tools consistent.
+
+Fingerprint, expected answer (chr9 course data): all 6 curves are close, a gentle bow, no sharp elbow. Flat start up to rank ~0.1: ~10 % of chr9 bins are empty in every sample (centromere, gaps, unmappable repeats), the same for all, so not informative. Compared with Hormad1KO rep2 (blue, the least bowed, same depth as the ChIPs): both WT replicates bow further away, Iho1KO sits in between → some enrichment, WT > Iho1KO, but weak. This fits the low FRiP of HORMAD1 (session 3: a few % of reads in peaks): with so few reads in peaks, the fingerprint can't show a strong elbow. Trap: Hormad1KO rep1 (orange) bows as much as WT rep1, not because it's enriched but because it has only 3.2 M reads: a sparser sample piles its reads into fewer bins by chance, so the curve bends too. Compare samples of similar depth; the "synthetic" benchmark in the quality metrics corrects for this.
+
 Not in the hands-on, if someone asks: "Show advanced output settings" → "Save quality metrics" gives numbers instead of a curve (`--outQualityMetrics`, [deepTools docs](https://deeptools.readthedocs.io/en/stable/content/feature/plotFingerprint_QC_metrics.html)); the "Jensen-Shannon distance reference sample" (`--JSDsample`) is optional. Without it: AUC (lower = more focal), X-intercept (≈ % genome with no reads), elbow point, each with a "synthetic" benchmark (a perfect input at the same depth). With it: JS distance, 0 = looks like the control, higher = more enrichment; the plot's reading rule as one number per sample. No fixed cutoff: compare samples with each other. Here the reference is the Hormad1KO ChIP.
 
 Bin size: 10 kb is the default; smaller = more resolution, more noise.
 
 Skip zeros: ignores bins with zero reads in every sample (they would inflate the correlation).
 
-plotPCA: deepTools 4.0 plots samples directly (each dot = one sample). Older versions (3.x) needed `--transpose` for that: otherwise PC1 mostly reflects the shared background. Check the version on Mississippi. "Number of rows to use" (`--ntop`, default 1000): only the most variable bins.
+plotPCA: deepTools 4.0 plots samples directly (each dot = one sample). Older versions (3.x) needed `--transpose` for that: otherwise PC1 mostly reflects the shared background. "Number of rows to use" (`--ntop`, default 1000): only the most variable bins.
 
 Spearman and Heatmap are Galaxy's defaults; on the command line `--corMethod` and `--whatToPlot` are required.
 
-Command-line equivalents: `plotFingerprint -b *.bam -plot fingerprint.png`; `multiBamSummary bins -b *.bam -o counts.npz`; `plotCorrelation -in counts.npz --corMethod spearman --whatToPlot heatmap --skipZeros -o cor.png`; `plotPCA -in counts.npz`.
+Command-line equivalents: `plotFingerprint -b *.bam --region chr9 -plot fingerprint.png`; `multiBamSummary bins -b *.bam --region chr9 -o counts.npz`; `plotCorrelation -in counts.npz --corMethod spearman --whatToPlot heatmap --skipZeros -o cor.png`; `plotPCA -in counts.npz`.
 :::
 
 
@@ -356,7 +364,7 @@ After the break: explore these tracks in IGV.
 :::
 
 ::: {.notes}
-Field names to check on Mississippi's bamCoverage form: whether the normalization menu wording and "Center reads" match. "Extend reads to the given average fragment size → paired-end extension" is confirmed (= `--extendReads` with no value: fragment taken from the two mates).
+"Extend reads to the given average fragment size → paired-end extension" = `--extendReads` with no value: fragment taken from the two mates.
 
 Why CPM: CPM and RPGC both divide by the sample's mapped reads; RPGC only multiplies by a constant (effective genome size ÷ fragment length), so peaks and sample-to-sample differences look the same. RPGC reads as "× genome average" (10 = 10× the uniform 1× coverage) but needs the effective genome size (see previous slide's note). RPKM/BPM also correct for bin length, useless with equal-size bins.
 

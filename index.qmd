@@ -4,7 +4,7 @@ pagetitle: "ChIP-seq Bioinformatics Training"
 
 ::: {.hero}
 # ChIP-seq Data Analysis in Galaxy
-<p class="lead">A hands-on training for biologists in the analysis of transcription factors &amp; histone marks</p>
+<p class="lead">A hands-on training for biologists, from raw reads to peaks and differential binding</p>
 :::
 
 - **Audience**: biologists with little or no programming experience.
@@ -13,10 +13,10 @@ pagetitle: "ChIP-seq Bioinformatics Training"
 
 By the end of the training, participants will be able to:
 
-- Explain the biological principle of ChIP-seq and the requirements of a sound experimental design (role of the input, replicates, TF vs. histone marks).
+- Explain the biological principle of ChIP-seq and the requirements of a sound experimental design.
 - Run a complete ChIP-seq analysis in Galaxy, from raw FASTQ to annotated peaks.
-- Assess ChIP-seq quality (sequencing QC + ChIP-specific QC) and interpret metrics **relative to the expected mark type**.
-- Handle replicates and produce a reproducible peak set (IDR / ChIP-R).
+- Assess ChIP-seq quality and interpret metrics relative to the expected mark type.
+- Handle replicates and produce a reproducible peak set.
 - Test whether binding changes between two conditions (differential binding).
 - Visualize and annotate peaks, and know what motif and functional enrichment analyses can answer.
 - Save and reuse their analysis as a Galaxy workflow.
@@ -33,9 +33,9 @@ Lunch 12:30 – 13:30. One 15-minute break in each session (around 10:45 and 15:
 
 ### Before the course
 
-- Create an account on **[TODO: Galaxy server]** and log in before day 1.
+- Create an account on the [ARTbio Galaxy server](https://artbio.snv.jussieu.fr) and log in before day 1.
 - Install [IGV desktop](https://igv.org/doc/desktop/) (or plan to use [IGV-Web](https://igv.org/app/)).
-- Bring a laptop with a recent Chrome or Firefox; the training data will be shared as a Galaxy data library / history: **[TODO: link]**.
+- Bring a laptop with a recent Chrome or Firefox; the training data are in the Galaxy data library [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/F475d5fe0447e4322).
 
 This site collects the slides for each session: theory, plus the hands-on steps to run in Galaxy (light-background slides marked ✋).
 
