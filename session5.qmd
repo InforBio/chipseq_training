@@ -119,6 +119,27 @@ This is today's real deliverable alongside the figures.
 
 **Deliverable**: a saved, reusable Galaxy workflow covering the full FASTQ-to-annotated-peaks analysis.
 
+
+## ✋ Build your own workflow
+
+For each history: 
+
+1. extract the workflow
+2. give a name to the workflow and select the steps you want to keep
+3. clean up the workflow (reorganize, rename inputs/outputs)
+4. annotate the workflow (add descriptions, tags, etc.)
+5. save the workflow
+
+## ✋ Extract your workflow
+
+![](images/workflow_hands_on_1.png)
+
+
+## ✋ Edit your workflow
+
+![](images/workflow_hands_on_2.png)
+
+
 ## Where to get help afterwards
 
 Questions? Reach out anytime:
