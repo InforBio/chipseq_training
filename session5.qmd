@@ -140,6 +140,9 @@ For each history:
 ![](images/workflow_hands_on_2.png)
 
 
+## ✋ Combine your workflows
+![](images/combined_workflow.svg)
+
 ## Where to get help afterwards
 
 Questions? Reach out anytime:
