@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Your Name — InforBio (IBPS, Sorbonne Université)">
+<meta name="dcterms.date" content="2026-12-04">
+
+<title>IGV for ChIP-seq – ChIP-seq Training</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-d31a0c91b01e363be7b7a36e602e2c70.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+
+<link rel="stylesheet" href="../styles.css">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../images/logoInforBio_fond_blanc_small.png" alt="" class="navbar-logo light-content">
+    <img src="../images/logoInforBio_fond_blanc_small.png" alt="" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">ChIP-seq Training</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../session1.html"> 
+<span class="menu-text">Session 1</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../session2.html"> 
+<span class="menu-text">Session 2</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../session3.html"> 
+<span class="menu-text">Session 3</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../session4.html"> 
+<span class="menu-text">Session 4</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../session5.html"> 
+<span class="menu-text">Session 5</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://inforbio.github.io/" target="_blank"> <i class="bi bi-globe" role="img">
+</i> 
+<span class="menu-text">InforBio</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+    <div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="igv_presentation_quarto_v3.html"><i class="bi bi-file-slides"></i>RevealJS</a></li></ul></div></div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">IGV for ChIP-seq</h1>
+<p class="subtitle lead">Hands-on training: genome browsing and ChIP-seq data visualization</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Your Name — InforBio (IBPS, Sorbonne Université) </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 4, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!--
+Screenshots: each placeholder below is a `::: {.screenshot}` block.
+Replace it with an image, e.g. ![](images/igv_interface.png){width=85%}
+-->
+<section id="introduction" class="level1">
+<h1>Introduction</h1>
+<section id="learning-objectives" class="level2">
+<h2 class="anchored" data-anchor-id="learning-objectives">Learning objectives</h2>
+<p>By the end of this session, you should be able to:</p>
+<ul>
+<li>Navigate IGV and select the correct reference genome.</li>
+<li>Load and organize ChIP-seq files (BAM, BigWig, peaks, annotations).</li>
+<li>Set track scales so that samples can be compared honestly.</li>
+<li>Inspect called peaks in their genomic context and at read level.</li>
+<li>Save, share and reproduce an IGV view.</li>
+</ul>
+</section>
+<section id="agenda" class="level2">
+<h2 class="anchored" data-anchor-id="agenda">Agenda</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Content</th>
+<th>Duration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>What is IGV, installation, genome, navigation</td>
+<td>~25 min</td>
+</tr>
+<tr class="even">
+<td>🖐 Hands-on 1</td>
+<td>Genome and navigation</td>
+<td>~10 min</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>Formats, loading tracks, display settings, scales</td>
+<td>~35 min</td>
+</tr>
+<tr class="even">
+<td>🖐 Hands-on 2</td>
+<td>Load a ChIP-seq dataset and fix the scales</td>
+<td>~20 min</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Inspecting ChIP-seq peaks, replicates, QC</td>
+<td>~35 min</td>
+</tr>
+<tr class="even">
+<td>🖐 Hands-on 3</td>
+<td>Explore peaks</td>
+<td>~25 min</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td>Sessions, figures, batch scripts</td>
+<td>~15 min</td>
+</tr>
+<tr class="even">
+<td>🖐 Final challenge</td>
+<td>Full analysis of a locus + session export</td>
+<td>~20 min</td>
+</tr>
+</tbody>
+</table>
+<div class="notes">
+<p>Adjust timings to the actual session length.</p>
+</div>
+</section>
+<section id="what-is-igv" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-igv">What is IGV?</h2>
+<p><strong>Integrative Genomics Viewer (IGV)</strong> is an interactive genome browser developed at the Broad Institute and UC San Diego.</p>
+<ul>
+<li>Displays aligned reads, quantitative signal, genomic intervals and annotations.</li>
+<li>Works at every scale, from a whole chromosome down to individual bases.</li>
+<li>Available as a <strong>desktop application</strong> and as a <strong>web application</strong> (<a href="https://igv.org/app" class="uri">https://igv.org/app</a>).</li>
+</ul>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>IGV is a <strong>visualization and exploration tool</strong>. Alignment, normalization, peak calling and differential binding happen upstream.</p>
+</div>
+</div>
+</section>
+<section id="where-igv-fits-in-a-chip-seq-workflow" class="level2">
+<h2 class="anchored" data-anchor-id="where-igv-fits-in-a-chip-seq-workflow">Where IGV fits in a ChIP-seq workflow</h2>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">flowchart LR
+  A[FASTQ] --&gt; B[QC]
+  B --&gt; C[Alignment]
+  C --&gt; D[Filtering&lt;br/&gt;dedup, MAPQ, blacklist]
+  D --&gt; E[Signal tracks&lt;br/&gt;bamCoverage → BigWig]
+  E --&gt; E2[ChIP / Input ratio&lt;br/&gt;bigwigCompare → log2 BigWig]
+  D --&gt; F[Peak calling&lt;br/&gt;narrowPeak / broadPeak]
+  E --&gt; G[IGV]
+  E2 --&gt; G
+  F --&gt; G
+  D --&gt;|BAM + BAI| G
+  H[Gene annotation] --&gt; G
+  G --&gt; I[Visual inspection&lt;br/&gt;and interpretation]
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="getting-started" class="level1">
+<h1>Getting started</h1>
+<section id="installing-igv-or-not" class="level2">
+<h2 class="anchored" data-anchor-id="installing-igv-or-not">Installing IGV — or not</h2>
+<ul>
+<li><strong>IGV Desktop:</strong> download from <a href="https://igv.org/doc/desktop/" class="uri">https://igv.org/doc/desktop/</a>. Recent releases bundle their own Java: use the package for your OS and follow the official instructions.</li>
+<li><strong>IGV-Web</strong> (<a href="https://igv.org/app" class="uri">https://igv.org/app</a>): no installation, runs in the browser. Handy in a training room or on a locked-down machine.</li>
+<li><strong>Programmatic use:</strong> igv.js (web pages), igv-notebook (Jupyter), igvR (R/Bioconductor).</li>
+</ul>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Tip
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>For genome-wide signal, BigWig files are far lighter to browse than BAM files. Keep the BAM for read-level inspection.</p>
+</div>
+</div>
+</section>
+<section id="igv-from-galaxy" class="level2">
+<h2 class="anchored" data-anchor-id="igv-from-galaxy">IGV from Galaxy</h2>
+<ol type="1">
+<li>In your Galaxy history, click the visualization icon of a BAM, BigWig or BED dataset.</li>
+<li>Choose <strong>display with IGV</strong> (local or web, depending on the instance).</li>
+<li>For <strong>IGV local</strong>, IGV must be running and the batch port enabled: <em>View &gt; Preferences &gt; Advanced &gt; Enable port</em> (default <strong>60151</strong>).</li>
+</ol>
+<div class="screenshot">
+<p>📷 Screenshot: dataset visualization menu in the InforBio Galaxy instance</p>
+</div>
+<div class="notes">
+<p>Replace the generic steps with the exact path in the InforBio Galaxy instance.</p>
+</div>
+</section>
+<section id="select-the-correct-reference-genome" class="level2">
+<h2 class="anchored" data-anchor-id="select-the-correct-reference-genome">Select the correct reference genome</h2>
+<ul>
+<li><strong>Hosted genome:</strong> pick it from the genome drop-down menu.</li>
+<li><strong>Local genome:</strong> load a FASTA with its <code>.fai</code> index (or a genome JSON / GenArk hub for non-standard assemblies).</li>
+</ul>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>Two consistency checks
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><strong>Same assembly</strong> for every track (hg19 ≠ hg38, mm10 ≠ mm39). Tracks from different builds look plausible but are misplaced.</li>
+<li><strong>Same chromosome naming:</strong> <code>chr1</code> (UCSC style) versus <code>1</code> (Ensembl style). IGV resolves common aliases, but a mismatch can silently produce empty tracks.</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="navigating-the-interface" class="level2">
+<h2 class="anchored" data-anchor-id="navigating-the-interface">Navigating the interface</h2>
+<div class="screenshot">
+<p>📷 Annotated screenshot of the IGV window: genome menu, locus box, ideogram, ruler, data panel, feature panel, track names</p>
+</div>
+<ul>
+<li>Type a gene symbol (<code>GAPDH</code>) or coordinates (<code>chr12:6,534,000-6,539,000</code>) in the locus box.</li>
+<li><strong>Multi-locus view:</strong> type several loci separated by spaces (<code>GAPDH ACTB MYC</code>) to see them side by side.</li>
+<li>Zoom with <code>+</code>/<code>−</code>, double-click, or drag on the ruler; pan by dragging the data panel.</li>
+<li>Click any feature, read or signal value to see its details.</li>
+</ul>
+</section>
+<section id="hands-on-1-genome-and-navigation" class="level2" data-background-color="#305ea0">
+<h2 data-background-color="#305ea0" class="anchored" data-anchor-id="hands-on-1-genome-and-navigation">🖐 Hands-on 1 — Genome and navigation</h2>
+<ol type="1">
+<li>Select the reference genome given by the trainer (e.g.&nbsp;<strong>hg38</strong>).</li>
+<li>Go to <code>GAPDH</code>, then zoom out until you see its neighbouring genes.</li>
+<li>Open <code>GAPDH ACTB MYC</code> in multi-locus view.</li>
+<li>Jump to <code>chr12:6,534,000-6,539,000</code>. Which gene is there?</li>
+</ol>
+<p><strong>~10 min</strong></p>
+</section>
+</section>
+<section id="data-formats-and-tracks" class="level1">
+<h1>Data formats and tracks</h1>
+<section id="core-formats-for-chip-seq" class="level2">
+<h2 class="anchored" data-anchor-id="core-formats-for-chip-seq">Core formats for ChIP-seq</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Contains</th>
+<th>Use in IGV</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>BAM / CRAM</strong> + <code>.bai</code> / <code>.crai</code></td>
+<td>Aligned reads (coordinate-sorted)</td>
+<td>Read-level evidence, coverage</td>
+</tr>
+<tr class="even">
+<td><strong>BigWig</strong></td>
+<td>Indexed quantitative signal</td>
+<td>Normalized ChIP / Input / ratio signal</td>
+</tr>
+<tr class="odd">
+<td><strong>narrowPeak / broadPeak</strong></td>
+<td>Peak-caller intervals (BED-like)</td>
+<td>Called enriched regions</td>
+</tr>
+<tr class="even">
+<td><strong>BED</strong> (+ <code>.tbi</code> if bgzipped)</td>
+<td>Genomic intervals</td>
+<td>Blacklist, regions of interest</td>
+</tr>
+<tr class="odd">
+<td><strong>GTF / GFF</strong></td>
+<td>Gene and transcript models</td>
+<td>Genomic context</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Important
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A BAM must be <strong>sorted by coordinate</strong> before indexing (<code>samtools sort</code> then <code>samtools index</code>). Always regenerate the index if the BAM changes.</p>
+</div>
+</div>
+</section>
+<section id="a-typical-chip-seq-track-set" class="level2">
+<h2 class="anchored" data-anchor-id="a-typical-chip-seq-track-set">A typical ChIP-seq track set</h2>
+<p>Suggested order, from top to bottom:</p>
+<ol type="1">
+<li><strong>ChIP BigWig</strong> and <strong>Input BigWig</strong> — normalized signal.</li>
+<li><strong>log2(ChIP/Input) BigWig</strong> — optional, from <code>bigwigCompare</code>.</li>
+<li><strong>Peaks</strong> — narrowPeak or broadPeak.</li>
+<li><strong>ChIP BAM</strong> and <strong>Input BAM</strong> — read-level inspection when zoomed in.</li>
+<li><strong>Genes</strong> — RefSeq / GENCODE annotation.</li>
+</ol>
+<p>An IgG control is not interchangeable with an Input control: interpret each according to the experimental design.</p>
+</section>
+</section>
+<section id="display-settings-and-scales" class="level1">
+<h1>Display settings and scales</h1>
+<section id="bam-tracks-what-you-see-is-filtered" class="level2">
+<h2 class="anchored" data-anchor-id="bam-tracks-what-you-see-is-filtered">BAM tracks: what you see is filtered</h2>
+<div class="columns">
+<div class="column" style="width:55%;">
+<ul>
+<li><strong>Visibility window:</strong> reads are only drawn below ~<strong>30 kb</strong> (default). Zoomed out, a BAM track looks empty — zoom in.</li>
+<li><strong>Downsampling:</strong> in dense regions IGV draws only a subset of reads (default: max 100 reads per 50 bp window). The <strong>coverage track counts all reads</strong> passing filters.</li>
+<li><strong>Default filters:</strong> PCR/optical <strong>duplicates are hidden</strong>; reads with <strong>MAPQ 0</strong> are drawn transparent (multi-mapping reads, repeats).</li>
+</ul>
+<p>These settings are in <em>View &gt; Preferences &gt; Alignments</em>.</p>
+</div><div class="column" style="width:45%;">
+<div class="screenshot">
+<p>📷 Same region: zoomed out (empty BAM) vs zoomed in (reads + coverage), with downsampling marks</p>
+</div>
+</div>
+</div>
+</section>
+<section id="bam-tracks-useful-display-options" class="level2">
+<h2 class="anchored" data-anchor-id="bam-tracks-useful-display-options">BAM tracks: useful display options</h2>
+<ul>
+<li><strong>Color alignments by &gt; read strand:</strong> for a transcription factor, + strand reads pile up upstream and − strand reads downstream of the binding site — the classic ChIP-seq signature.</li>
+<li><strong>Group / sort</strong> by strand, base at position, mapping quality…</li>
+<li><strong>View as pairs</strong> for paired-end data.</li>
+<li><strong>Expanded / squished / collapsed</strong> to control vertical space.</li>
+</ul>
+<div class="screenshot">
+<p>📷 CTCF peak with reads colored by strand: + reads on the left, − reads on the right</p>
+</div>
+</section>
+<section id="the-autoscale-trap" class="level2">
+<h2 class="anchored" data-anchor-id="the-autoscale-trap">The autoscale trap</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="screenshot">
+<p>📷 ChIP vs Input, <strong>autoscale</strong>: both look enriched</p>
+</div>
+</div><div class="column" style="width:50%;">
+<div class="screenshot">
+<p>📷 Same region, <strong>common data range</strong>: Input is flat</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>By default each track is autoscaled to its own visible maximum. <strong>Never compare peak heights without checking the Y-axis range.</strong></p>
+</div>
+</div>
+<p>To compare tracks: select them, right-click, then <strong>Group Autoscale</strong> or <strong>Set Data Range…</strong> with the same values. <em>This rule applies to every comparison in the rest of this course.</em></p>
+</section>
+<section id="bigwig-display-options" class="level2">
+<h2 class="anchored" data-anchor-id="bigwig-display-options">BigWig display options</h2>
+<ul>
+<li><strong>Set Data Range</strong> (fixed min/max) and <strong>Log scale</strong>.</li>
+<li><strong>Display mode:</strong> bar chart, points, line plot or <strong>heatmap</strong> — compact for many samples.</li>
+<li><strong>Windowing function</strong> (mean, max…) used when zoomed out.</li>
+<li><strong>Overlay tracks:</strong> select tracks &gt; right-click &gt; <em>Overlay Tracks</em>, with distinct colours.</li>
+<li>Track height and colour for readability.</li>
+</ul>
+<div class="screenshot">
+<p>📷 Several ChIP samples displayed as heatmap vs bar chart</p>
+</div>
+</section>
+<section id="peak-and-annotation-tracks" class="level2">
+<h2 class="anchored" data-anchor-id="peak-and-annotation-tracks">Peak and annotation tracks</h2>
+<p><strong>Peak tracks</strong></p>
+<ul>
+<li><strong>Expanded / squished / collapsed</strong> only change the display; overlapping peaks are not merged.</li>
+<li>Click a peak to read its fields. For <strong>narrowPeak</strong>: <code>signalValue</code> (fold enrichment), <code>pValue</code> and <code>qValue</code> (−log10), <code>peak</code> (summit offset from start). <strong>broadPeak</strong> has no summit column.</li>
+<li><strong>Jump from peak to peak:</strong> click the peak track name, then <strong>Ctrl+F</strong> (next) / <strong>Ctrl+B</strong> (previous).</li>
+</ul>
+<p><strong>Gene tracks</strong></p>
+<ul>
+<li>Exons as blocks, introns as lines, UTRs thinner than CDS.</li>
+<li>Expand the track to see all isoforms; the collapsed view is not “the” canonical transcript.</li>
+<li>Use an annotation (GENCODE, Ensembl, RefSeq) matching your assembly.</li>
+</ul>
+</section>
+<section id="hands-on-2-load-a-dataset-and-fix-the-scales" class="level2" data-background-color="#1f3a5f">
+<h2 data-background-color="#1f3a5f" class="anchored" data-anchor-id="hands-on-2-load-a-dataset-and-fix-the-scales">🖐 Hands-on 2 — Load a dataset and fix the scales</h2>
+<ol type="1">
+<li>Load the ChIP and Input <strong>BigWig</strong> files, the peak file and the gene annotation.</li>
+<li>Load the ChIP and Input <strong>BAM</strong> files. Zoom out to 100 kb: what happens to the reads?</li>
+<li>Reorder tracks as on the “typical track set” slide; give ChIP and Input distinct colours.</li>
+<li>Go to the locus given by the trainer. Note the Y-axis maximum of each BigWig.</li>
+<li>Apply <strong>Group Autoscale</strong> to ChIP and Input. What changed?</li>
+<li>Switch the BigWigs to <strong>heatmap</strong> mode, then back.</li>
+</ol>
+<p><strong>~20 min</strong></p>
+</section>
+</section>
+<section id="inspecting-chip-seq-signal" class="level1">
+<h1>Inspecting ChIP-seq signal</h1>
+<section id="narrowpeak-vs-broadpeak" class="level2">
+<h2 class="anchored" data-anchor-id="narrowpeak-vs-broadpeak">narrowPeak vs broadPeak</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Output</th>
+<th>Typical targets</th>
+<th>Appearance</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>narrowPeak</strong></td>
+<td>Transcription factors (e.g.&nbsp;CTCF), also sharp marks such as H3K4me3, H3K27ac</td>
+<td>Localized peaks with a summit</td>
+</tr>
+<tr class="even">
+<td><strong>broadPeak</strong></td>
+<td>Broad marks (e.g.&nbsp;H3K27me3, H3K36me3, H3K9me3)</td>
+<td>Wide enriched domains</td>
+</tr>
+</tbody>
+</table>
+<p>These are common cases, not strict rules: the strategy depends on the target and the expected signal.</p>
+<div class="screenshot">
+<p>📷 Side by side: CTCF narrow peaks vs H3K27me3 broad domain over a HOX cluster</p>
+</div>
+</section>
+<section id="reading-a-peak-a-checklist" class="level2">
+<h2 class="anchored" data-anchor-id="reading-a-peak-a-checklist">Reading a peak: a checklist</h2>
+<p>Move between <strong>chromosome</strong>, <strong>locus</strong> and <strong>peak</strong> scales — never conclude from one zoom level.</p>
+<ol type="1">
+<li><strong>Enrichment vs control</strong> — on a common scale, or on the log2(ChIP/Input) track.</li>
+<li><strong>Shape</strong> — sharp or broad, as expected for the target?</li>
+<li><strong>Peak-caller support</strong> — is there a called peak? What are its score, q-value, summit?</li>
+<li><strong>Read-level evidence</strong> — strand asymmetry for TFs, no pile-up of duplicates or MAPQ 0 reads.</li>
+<li><strong>Genomic context</strong> — promoter, gene body, distal region?</li>
+<li><strong>Reproducibility</strong> — present in the biological replicates?</li>
+</ol>
+<p>A peak near a gene does not show that the gene is regulated by the target.</p>
+</section>
+<section id="normalization-decided-upstream" class="level2">
+<h2 class="anchored" data-anchor-id="normalization-decided-upstream">Normalization: decided upstream</h2>
+<p>BigWig signal is normalized when it is generated (e.g.&nbsp;<code>deepTools bamCoverage</code>):</p>
+<ul>
+<li><strong>CPM / BPM:</strong> scaling by library size.</li>
+<li><strong>RPGC:</strong> 1× genome coverage, using an effective genome size.</li>
+<li><strong>Spike-in</strong> or other strategies when global occupancy changes between conditions (e.g.&nbsp;inhibitor treatment of a histone mark).</li>
+</ul>
+<p><strong>Ratio track</strong> — directly shows enrichment over control:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">bigwigCompare</span> <span class="at">-b1</span> ChIP.bw <span class="at">-b2</span> Input.bw <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--operation</span> log2 <span class="at">--pseudocount</span> 1 <span class="dt">\</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-o</span> ChIP_over_Input.log2.bw</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>IGV only displays these values: overlaying tracks does not normalize or subtract them.</p>
+</section>
+<section id="comparing-biological-replicates" class="level2">
+<h2 class="anchored" data-anchor-id="comparing-biological-replicates">Comparing biological replicates</h2>
+<ul>
+<li>Load replicates side by side, with compatible normalization and the <strong>same data range</strong>.</li>
+<li>Compare positions, shapes and overall patterns of the peaks.</li>
+<li>Investigate replicate-specific peaks before calling them biological differences.</li>
+<li>Formal reproducibility (IDR, correlation) and differential binding (DiffBind, csaw…) are done outside IGV.</li>
+</ul>
+</section>
+<section id="qc-and-artefacts" class="level2">
+<h2 class="anchored" data-anchor-id="qc-and-artefacts">QC and artefacts</h2>
+<ul>
+<li>Load a <strong>blacklist BED</strong> for the same assembly (ENCODE blacklist): it flags regions with anomalous signal in most experiments.</li>
+<li>Watch for towers of signal in repeats, satellites, rDNA, mitochondrial-like regions — often with duplicates or MAPQ 0 reads in the BAM.</li>
+<li>Inspect several regions with no expected binding: is the ChIP background uniformly raised relative to Input?</li>
+<li>Combine with dedicated metrics: FRiP, NSC/RSC, fingerprint plots, library complexity.</li>
+</ul>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>There is no universal background threshold. Visual inspection is a diagnostic step, not a pass/fail criterion; one “gene desert” is not a universal reference.</p>
+</div>
+</div>
+</section>
+<section id="hands-on-3-explore-peaks" class="level2" data-background-color="#1f3a5f">
+<h2 data-background-color="#1f3a5f" class="anchored" data-anchor-id="hands-on-3-explore-peaks">🖐 Hands-on 3 — Explore peaks</h2>
+<ol type="1">
+<li>Click the peak track name and use <strong>Ctrl+F</strong> to visit 5 peaks. For each: shape, q-value, context.</li>
+<li>On one TF peak, zoom to read level and <strong>color reads by strand</strong>. Do you see the strand shift?</li>
+<li>Load the blacklist BED. Find a blacklisted region with signal: what do the reads look like?</li>
+<li>Load the replicate BigWig. Find a peak present in only one replicate.</li>
+<li><em>(Optional)</em> Load the log2(ChIP/Input) track and compare it with the Group-autoscaled view.</li>
+</ol>
+<p><strong>~25 min</strong></p>
+<div class="notes">
+<p>Suggested dataset: ENCODE, same cell line and assembly — CTCF (narrow peaks), H3K4me3 (e.g.&nbsp;GAPDH promoter), H3K27me3 (broad domain, e.g.&nbsp;a HOX cluster depending on the cell type). Prepare the expected answers per locus.</p>
+</div>
+</section>
+</section>
+<section id="save-share-reproduce" class="level1">
+<h1>Save, share, reproduce</h1>
+<section id="igv-sessions" class="level2">
+<h2 class="anchored" data-anchor-id="igv-sessions">IGV sessions</h2>
+<p><strong>File &gt; Save Session</strong> writes an XML file recording loaded tracks, order, display settings, scales and current locus.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>A session <strong>does not contain the data</strong>, only references to it. To share one:</p>
+<ul>
+<li>Keep the session file next to the data (IGV stores relative paths when possible), or</li>
+<li>Point to files by <strong>URL</strong> on a server accessible to collaborators.</li>
+</ul>
+</div>
+</div>
+</section>
+<section id="figures-and-batch-scripts" class="level2">
+<h2 class="anchored" data-anchor-id="figures-and-batch-scripts">Figures and batch scripts</h2>
+<p><strong>For a figure:</strong> consistent scales, control and annotation tracks visible, then <em>File &gt; Save PNG/SVG Image</em>. Record assembly, samples, normalization and tool versions in the legend, and save the session alongside.</p>
+<p><strong>Batch script</strong> — reproducible snapshots for a list of regions (<em>Tools &gt; Run Batch Script</em>, or <code>igv.sh -b script.txt</code>):</p>
+<pre class="text"><code>new
+genome hg38
+load /data/ChIP.bw
+load /data/Input.bw
+load /data/ChIP_peaks.narrowPeak
+snapshotDirectory /data/snapshots
+goto GAPDH
+snapshot GAPDH.png
+goto MYC
+snapshot MYC.png
+exit</code></pre>
+</section>
+<section id="final-challenge" class="level2" data-background-color="#1f3a5f">
+<h2 data-background-color="#1f3a5f" class="anchored" data-anchor-id="final-challenge">🖐 Final challenge</h2>
+<p>On the locus given by the trainer:</p>
+<ol type="1">
+<li>Build a clean view: ChIP, Input, ratio, peaks, BAMs, genes, common scales.</li>
+<li>Answer: Is there enrichment over the control? Narrow or broad — consistent with the target? Supported by reads? Promoter, gene body or distal? Reproducible? Possible artefact?</li>
+<li>Save the session and export an SVG figure with a short legend.</li>
+</ol>
+<p><strong>~20 min</strong></p>
+</section>
+</section>
+<section id="summary" class="level1">
+<h1>Summary</h1>
+<section id="what-igv-does-and-does-not" class="level2">
+<h2 class="anchored" data-anchor-id="what-igv-does-and-does-not">What IGV does — and does not</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>IGV does</th>
+<th>IGV does not</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Display reads, coverage and signal</td>
+<td>Align, normalize or call peaks</td>
+</tr>
+<tr class="even">
+<td>Show called peaks in gene context</td>
+<td>Prove binding specificity or regulation</td>
+</tr>
+<tr class="odd">
+<td>Compare regions visually</td>
+<td>Replace statistics (IDR, differential binding)</td>
+</tr>
+<tr class="even">
+<td>Save sessions and snapshots</td>
+<td>Embed the data in the session</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="key-take-home-messages" class="level2">
+<h2 class="anchored" data-anchor-id="key-take-home-messages">Key take-home messages</h2>
+<ul>
+<li><strong>Same assembly and chromosome naming</strong> for every track.</li>
+<li>BigWig to browse, BAM to check reads — and remember the <strong>visibility window, downsampling and default filters</strong>.</li>
+<li><strong>Check the Y-axis</strong> before comparing anything: group autoscale or a fixed data range.</li>
+<li>Judge a peak with the control, peak-caller output, read-level evidence, context and replicates.</li>
+<li>Use blacklists and dedicated QC metrics to spot artefacts.</li>
+<li>Sessions reference data; batch scripts make figures reproducible.</li>
+</ul>
+</section>
+<section id="useful-resources" class="level2">
+<h2 class="anchored" data-anchor-id="useful-resources">Useful resources</h2>
+<ul>
+<li><a href="https://igv.org/doc/desktop/">IGV Desktop documentation</a> — user guide, formats, preferences, batch commands.</li>
+<li><a href="https://igv.org/app">IGV-Web app</a> — browser-based IGV.</li>
+<li><a href="https://www.encodeproject.org/data-standards/chip-seq/">ENCODE ChIP-seq standards</a> — quality metrics and recommendations.</li>
+<li><a href="https://github.com/Boyle-Lab/Blacklist">ENCODE blacklists</a> — problematic regions per assembly.</li>
+<li><a href="https://deeptools.readthedocs.io/">deepTools documentation</a> — bamCoverage, bigwigCompare.</li>
+<li><a href="https://training.galaxyproject.org/">Galaxy Training Network</a> — ChIP-seq and visualization tutorials.</li>
+</ul>
+</section>
+<section id="questions-discussion" class="level2">
+<h2 class="anchored" data-anchor-id="questions-discussion">Questions &amp; discussion</h2>
+<p><strong>Thank you!</strong></p>
+<p>Questions, or examples from your own ChIP-seq datasets?</p>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© Code: MIT License | Content: CC BY-NC 4.0 [InforBio]</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>This page is built with <a href="https://quarto.org/" target="_blank">Quarto</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

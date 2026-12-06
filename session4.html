@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-html/tabby.min.js"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/light-border.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
+  <meta name="generator" content="quarto-1.11.9">
+
+  <title>ChIP-seq Training – Session 4: Differential Binding &amp; Peak Annotation</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="site_libs/revealjs/dist/reset.css">
+  <link rel="stylesheet" href="site_libs/revealjs/dist/reveal.css">
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="site_libs/revealjs/dist/theme/quarto-13a805c416f7c48a4eaf91931975a670.css">
+  <link href="site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.css" rel="stylesheet">
+  <link href="site_libs/revealjs/plugin/reveal-menu/menu.css" rel="stylesheet">
+  <link href="site_libs/revealjs/plugin/reveal-menu/quarto-menu.css" rel="stylesheet">
+  <link href="site_libs/revealjs/plugin/quarto-support/footer.css" rel="stylesheet">
+  <style type="text/css">
+    .reveal div.sourceCode {
+      margin: 0;
+      overflow: auto;
+    }
+    .reveal div.hanging-indent {
+      margin-left: 1em;
+      text-indent: -1em;
+    }
+    .reveal .slide:not(.center) {
+      height: 100%;
+    }
+    .reveal .slide.scrollable {
+      overflow-y: auto;
+    }
+    .reveal .footnotes {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .reveal .slide .absolute {
+      position: absolute;
+      display: block;
+    }
+    .reveal .footnotes ol {
+      counter-reset: ol;
+      list-style-type: none; 
+      margin-left: 0;
+    }
+    .reveal .footnotes ol li:before {
+      counter-increment: ol;
+      content: counter(ol) ". "; 
+    }
+    .reveal .footnotes ol li > p:first-child {
+      display: inline-block;
+    }
+    .reveal .slide ul,
+    .reveal .slide ol {
+      margin-bottom: 0.5em;
+    }
+    .reveal .slide ul li,
+    .reveal .slide ol li {
+      margin-top: 0.4em;
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide ul[role="tablist"] li {
+      margin-bottom: 0;
+    }
+    .reveal .slide ul li > *:first-child,
+    .reveal .slide ol li > *:first-child {
+      margin-block-start: 0;
+    }
+    .reveal .slide ul li > *:last-child,
+    .reveal .slide ol li > *:last-child {
+      margin-block-end: 0;
+    }
+    .reveal .slide .columns:nth-child(3) {
+      margin-block-start: 0.8em;
+    }
+    .reveal blockquote {
+      box-shadow: none;
+    }
+    .reveal .tippy-content>* {
+      margin-top: 0.2em;
+      margin-bottom: 0.7em;
+    }
+    .reveal .tippy-content>*:last-child {
+      margin-bottom: 0.2em;
+    }
+    .reveal .slide > img.stretch.quarto-figure-center,
+    .reveal .slide > img.r-stretch.quarto-figure-center {
+      display: block;
+      margin-left: auto;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-left,
+    .reveal .slide > img.r-stretch.quarto-figure-left  {
+      display: block;
+      margin-left: 0;
+      margin-right: auto; 
+    }
+    .reveal .slide > img.stretch.quarto-figure-right,
+    .reveal .slide > img.r-stretch.quarto-figure-right  {
+      display: block;
+      margin-left: auto;
+      margin-right: 0; 
+    }
+  </style>
+</head>
+<body class="quarto-dark">
+  <div class="reveal">
+    <div class="slides">
+
+<section id="title-slide" class="quarto-title-block center">
+  <h1 class="title">Session 4: Differential Binding &amp; Peak Annotation</h1>
+  <p class="subtitle">ChIP-seq Training</p>
+
+<div class="quarto-title-authors">
+</div>
+
+</section>
+<section id="topics" class="slide level2">
+<h2>Topics</h2>
+<p><strong>Session 3</strong>: peaks per replicate and a reproducible peak set per genotype.</p>
+<p><strong>Now</strong>: does HORMAD1 binding change between Hormad1WT and Iho1KO? And what do these regions tell us?</p>
+<ol type="1">
+<li>Differential binding analysis (comparative design)</li>
+<li>Exploring the regions: signal, genes, motifs &amp; functional enrichment</li>
+</ol>
+</section>
+<section>
+<section id="comparative-design-does-the-signal-change" class="title-slide slide level1 center">
+<h1>Comparative design: does the signal change?</h1>
+
+</section>
+<section id="peak-guided-count-in-consensus-regions" class="slide level2">
+<h2>Peak-guided: count in consensus regions</h2>
+
+<img data-src="images/differential_binding_count_matrix_horizontal.png" class="r-stretch"><div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<p>E.g.: <a href="https://bioconductor.org/packages/release/bioc/html/DiffBind.html"><strong>DiffBind</strong></a> packs the whole chain into one tool.</p>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Peaks only say <em>where</em> to count, the numbers come from the BAMs. Nothing from IDR or ChIP-R enters the count table: no p-values, no scores. Their role ended at defining the regions. The same matrix serves both purposes: PCA and clustering to check the replicates behave, then the per-region test.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="differential-binding-with-diffbind-12" class="slide level2" data-background-color="#f8f8f2">
+<h2>✋ Differential binding with DiffBind (1/2)</h2>
+<p><strong>Hormad1WT vs.&nbsp;Iho1KO</strong>, 2 replicates each. Run <a href="https://bioconductor.org/packages/release/bioc/html/DiffBind.html"><strong>DiffBind</strong></a>, one <strong>Group</strong> per genotype:</p>
+<ul>
+<li><strong>Group: Name</strong> → Hormad1WT
+<ul>
+<li><strong>Peak files</strong> → Hormad1WT rep1, rep2 narrowPeak (q 0.05, session 3)</li>
+<li><strong>Read BAM files</strong> → Hormad1WT rep1, rep2 clean BAMs, <strong>same order</strong> as the peaks</li>
+<li><strong>Control BAM files</strong> → leave empty</li>
+</ul></li>
+<li><strong>Group: Name</strong> → Iho1KO
+<ul>
+<li><strong>Peak files</strong> → Iho1KO rep1, rep2 narrowPeak (q 0.05, session 3)</li>
+<li><strong>Read BAM files</strong> → Iho1KO rep1, rep2 clean BAMs, <strong>same order</strong> as the peaks</li>
+<li><strong>Control BAM files</strong> → leave empty</li>
+</ul></li>
+</ul>
+</section>
+<section id="differential-binding-with-diffbind-22" class="slide level2" data-background-color="#f8f8f2">
+<h2>✋ Differential binding with DiffBind (2/2)</h2>
+<ul>
+<li><strong>Only include peaks in at least this many peaksets in the main binding matrix</strong> → 2 (default): a site must be a peak in ≥ 2 of the 4 samples</li>
+<li><strong>Underlying method…</strong> → DESeq2 (default); <strong>FDR Threshold</strong> → 0.05 (default)</li>
+<li><strong>Output Options</strong> → <strong>Output Format</strong>: Tabular; <strong>Visualising the analysis results</strong> → Yes (PCA, MA, heatmap)</li>
+</ul>
+<div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<p><strong>Replicates per condition</strong>: 2 is the minimum the tool accepts. It runs, but with low power: only large, consistent changes pass the FDR. Plan <strong>≥ 3</strong> for your own experiments.</p>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Galaxy tool: IUC DiffBind wrapper (the bgruening Tool Shed entry points to galaxyproject/tools-iuc), DiffBind 3.12. Exactly 2 groups, min. 4 samples. No normalization, factor or covariate field: the wrapper never calls dba.normalize, so DiffBind’s default applies, library-size normalization (full library size). One comparison only: group 1 vs.&nbsp;group 2.</p>
+<p>Score Column (default 5, the narrowPeak score) and “Lower score is better?” (No): leave as is for MACS2 narrowPeak.</p>
+<p>Why no control BAMs: DiffBind subtracts them per site (control reads scaled to the ChIP’s depth). The result is no longer a raw count: smaller, but noisier, which breaks the count model DESeq2 assumes; the DiffBind author notes the effect isn’t well studied. Here it would remove about half the reads at peaks (Hormad1KO FRiP ≈ half the WT FRiP) and Hormad1KO rep1 (3.2 M reads on chr9 vs.&nbsp;~10 M for the ChIPs) would be scaled up ×3. And it isn’t needed: WT and Iho1KO share the same background, which largely cancels in the comparison. Controls did their job at peak calling. (Whether DiffBind subtracts by default depends on its version; leaving the field empty avoids the question.)</p>
+<p>Summits: blank = 200 → every consensus site is re-centered on its summit, 401 bp wide (2 × 200 + 1), despite what the tool’s help text implies.</p>
+<p>Minimum overlap 2 (default): a site enters the consensus if it’s a peak in at least 2 of the 4 samples, e.g.&nbsp;both WT replicates. Single-sample calls are dropped, but genotype-specific sites (in both WT replicates, lost in Iho1KO) are kept: exactly the sites the test is looking for. 3 would keep mostly sites shared by both genotypes and bias the test towards “no change”; stricter overlaps suit designs with more replicates.</p>
+<p>2 replicates and DESeq2: it works, because DESeq2 borrows information across all sites to estimate the variability (dispersion shrinkage), but power is low: expect only large, consistent changes to pass FDR 0.05. Aim for 3+ replicates in your own designs.</p>
+<p>Why library-size normalization suits this comparison: in Iho1KO, HORMAD1 drops at many sites in the same direction (functional elements, Biot et al., 2024), which breaks the “most sites unchanged” assumption behind normalizing on reads in peaks. Library size doesn’t rely on it.</p>
+<p>Why not DiffBind Hormad1WT vs.&nbsp;Hormad1KO? Removing the target makes signal vanish at every true site at once: it confirms the antibody is specific (session 1), it doesn’t discover a change in binding, and it breaks the “most sites unchanged” assumption behind the test.</p>
+<p>ENCODE blacklist option: not needed, blacklisted reads were already removed from the clean BAMs in session 2.</p>
+<p>Normalization: to make the counts comparable between samples, so that a difference in the model reflects biology rather than how much sequencing each sample got. Full library size: ignores the count matrix entirely. The factor comes from the total number of reads in the BAM, and DiffBind divides those totals by a common denominator (libFun, mean by default) to produce the factors.</p>
+<p><strong>Reading the results</strong> (chr9 course data, per-replicate q 0.05 peaks called against the pooled Hormad1KO control):</p>
+<ul>
+<li>Result: 101 sites at FDR ≤ 0.05, 100 of them higher in Hormad1WT, median log2 fold 1.45 (~2.7×), 86 drop more than 2×. The one site higher in Iho1KO (chr9:101,068,647-101,069,048) has a small fold (−0.90) and a weak FDR (0.009), likely noise. → HORMAD1 binding is lost or reduced in Iho1KO at many sites, not redistributed.</li>
+<li>Tabular output: significant sites only, one row per site, with a header line. Columns: Chrom, Start, End, Name, Score, Strand, then Conc = log2 mean normalized reads over the 4 samples, Conc_Hormad1WT, Conc_Iho1KO, Fold = DESeq2 log2 fold Hormad1WT − Iho1KO (positive = more in WT), p.value, FDR. To get every tested site (the “101 out of N”), rerun with FDR Threshold → 1.</li>
+<li>MA plot: x = log concentration (overall site strength), y = log2 fold. Blue cloud = all sites (density), pink = FDR ≤ 0.05, blue line = no change, red line = loess fit (running average of the fold). The red line stays on 0: most sites don’t change, so the normalization isn’t biased. The pink points sit almost all above it: loss in Iho1KO. The strongest sites (log concentration &gt; 7.5) have the largest folds (2.5-3.4).</li>
+<li>Volcano: same story, lopsided to the right, strongest FDRs (10⁻²⁰ to 10⁻³²) at log2 fold 2.5-3.5. Sites with log2 fold &lt; ~0.7 don’t pass: with 2 replicates, only large changes reach FDR 0.05.</li>
+<li>Boxplot (significant sites): median log2 normalized reads 6.8 in WT vs.&nbsp;5.3 in Iho1KO (~110 vs.&nbsp;~40 reads per 401 bp site). Reduced, not zero: residual binding or background? Check against Hormad1KO (IGV or computeMatrix heatmap) before saying “absent”.</li>
+<li>Heatmap and PCA: the wrapper draws both with contrast = 1, th = FDR threshold, i.e.&nbsp;on the significant sites only (DiffBind manual, dba.plotPCA: “PCA plot using significantly differentially bound sites”). The genotype separation (PC1 97 %) is therefore built in by the selection; read them only as “replicates agree”. For an unbiased replicate check, use session 2’s multiBamSummary + plotCorrelation/plotPCA.</li>
+<li>Library-size normalization keeps the overall drop visible (Iho1KO FRiP below WT on the same peaks, session 3); normalizing on reads in peaks would partly absorb it as “technical”.</li>
+<li>Biology (Biot et al., 2024): robust HORMAD1 binding at hotspots requires IHO1 (“In Mei4KO and Iho1KO mice, we detected very few HORMAD1 or SYCP3 peaks overlapping with hotspots (4%–5% of all peaks)”), while ~37 % of WT HORMAD1 peaks sit at CTCF sites. Expectation to test next: lost sites ≈ hotspots, unchanged sites ≈ CTCF sites.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="an-alternative-csaws-window-based-idea" class="slide level2">
+<h2>An alternative: csaw’s window-based idea</h2>
+
+<img data-src="images/csaw_window_based_method_with_replicates.png" class="r-stretch"><div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<ul>
+<li>Test first, define regions after (the reverse of the previous slide).</li>
+<li>Useful when peak boundaries are hard to pin down (e.g.&nbsp;broad marks), or when you don’t trust the consensus peak set.</li>
+</ul>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>No peak calling, no consensus set: the genome is tiled into small fixed windows and every replicate is counted in every window. Each window is tested, then adjacent windows are merged into clusters and their p-values combined, so the FDR is controlled per region, not per window. The isolated orange window fails once it stands alone as its own cluster.</p>
+<p>Merging is grouping only, no statistics. combineTests then reduces each cluster’s window p-values to one cluster p-value (Simes), and BH runs across clusters. The isolated window has one p-value where the domain has six, so it gains nothing from combining and doesn’t survive the correction.</p>
+<p>Low-abundance windows are filtered out before testing, otherwise most of a tiled genome is empty background.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section></section>
+<section>
+<section id="exploring-the-regions-signal-genes-motifs" class="title-slide slide level1 center">
+<h1>Exploring the regions: signal, genes, motifs</h1>
+
+</section>
+<section id="what-do-we-actually-want-to-show" class="slide level2">
+<h2>What do we actually want to show?</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Question</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>What does signal look like around TSS / peak centers, on average?</td>
+<td><code>computeMatrix</code> + <code>plotHeatmap</code> / <code>plotProfile</code></td>
+</tr>
+<tr class="even">
+<td>Where do peaks fall relative to genes?</td>
+<td>ChIPseeker</td>
+</tr>
+<tr class="odd">
+<td>Is there an enriched sequence motif?</td>
+<td>MEME / HOMER</td>
+</tr>
+<tr class="even">
+<td>Are target genes enriched for a function?</td>
+<td>gProfiler</td>
+</tr>
+</tbody>
+</table>
+<div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<p>Don’t let noise back into the figure you’re about to interpret, visualize only the reproducible peak set (session 3) or differential regions (session 4).</p>
+</div>
+</div>
+</div>
+</section>
+<section id="how-does-signal-look-around-regions" class="slide level2">
+<h2>How does signal look around regions?</h2>
+
+<img data-src="images/computeMatrix_overview.png" class="r-stretch quarto-figure-center"><p class="caption">Source from <a href="https://deeptools.readthedocs.io/en/latest/content/tools/computeMatrix.html">deeptools computeMatrix</a> documentation.</p><aside class="notes">
+<ul>
+<li><a href="https://deeptools.readthedocs.io/en/latest/content/tools/computeMatrix.html"><code>computeMatrix</code></a> scans each region’s window and calculates a score based on the bigWig signal per region (computeMatrix -R peaks -S bigWig)</li>
+<li><a href="https://deeptools.readthedocs.io/en/stable/content/tools/plotHeatmap.html"><code>plotHeatmap</code></a> draws that matrix directly, each row a region, colored by signal</li>
+<li><a href="https://deeptools.readthedocs.io/en/stable/content/tools/plotProfile.html"><code>plotProfile</code></a> averages all rows into one line, which shows the signal shape across regions</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="two-ways-to-anchor-the-window" class="slide level2">
+<h2>Two ways to anchor the window</h2>
+
+<img data-src="images/computeMatrix_modes.png" class="r-stretch quarto-figure-center"><p class="caption">Source from <a href="https://deeptools.readthedocs.io/en/stable/content/tools/computeMatrix.html">deeptools computeMatrix</a> documentation.</p><aside class="notes">
+<p>computeMatrix makes you pick one, there’s no default:</p>
+<ul>
+<li><strong>Reference-point</strong>: a fixed anchor (a peak summit, or a TSS from a GTF), plot a fixed window around it</li>
+<li><strong>Scale-regions</strong>: stretch every region to a common length, see signal across the whole body, useful when regions vary a lot in size</li>
+</ul>
+<p>The choice follows the question, not a rule: narrow peaks have a summit worth anchoring on, broad domains vary in width so the body is what matters, but anchoring on a TSS is common for either. This is the last, and softest, place the narrow/broad contrast shows up.</p>
+<p>On the command line, mode is a required subcommand (<code>computeMatrix reference-point …</code>); the Galaxy form preselects scale-regions, so it has to be changed for peaks.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="signal-at-the-lost-sites-computematrix-12" class="slide level2" data-background-color="#f8f8f2">
+<h2>✋ Signal at the lost sites: computeMatrix (1/2)</h2>
+<p>Where HORMAD1 drops in Iho1KO (DiffBind): <strong>gone, or only reduced?</strong></p>
+<ol type="1">
+<li>make the DiffBind output a BED:
+<ul>
+<li><code>Remove beginning of a file</code>: <strong>Remove first</strong> → 1 line</li>
+<li><code>Cut</code>: <strong>Cut columns</strong> → <code>c1-c6</code>; when the output is ready, clic the pencil icon (“Edit attributes”) of the dataset, select “Datatypes”, set “New Type” to <em>bed</em>. Rename the dataset to <em>DiffBind.bed</em> (or similar) for clarity.</li>
+</ul></li>
+</ol>
+</section>
+<section id="signal-at-the-lost-sites-computematrix-22" class="slide level2" data-background-color="#f8f8f2">
+<h2>✋ Signal at the lost sites: computeMatrix (2/2)</h2>
+<ol start="2" type="1">
+<li><p>Run <a href="https://deeptools.readthedocs.io/en/stable/content/tools/computeMatrix.html"><strong>computeMatrix</strong></a>:</p>
+<ul>
+<li><strong>Regions to plot</strong> → the DiffBind BED</li>
+<li><strong>Score file</strong> → provide the 6 bigWigs (session 2): Hormad1WT, Hormad1KO, Iho1KO × 2 replicates
+<ul>
+<li><strong>Sample order matters</strong> → Yes, in that order</li>
+</ul></li>
+<li><strong>Would you like custom sample labels?</strong> → Select “Yes” if you haven’t rename indivually the bigwig files, provide customized labels (ex: <code>Hormad1WT_rep1 Hormad1WT_rep2 Hormad1KO_rep1 Hormad1KO_rep2 Iho1KO_rep1 Iho1KO_rep2</code>)</li>
+<li><strong>computeMatrix has two main output options</strong> → reference-point
+<ul>
+<li><strong>The reference point for the plotting</strong> → center of region</li>
+<li><strong>Distance upstream of the start site…</strong> → 3000; <strong>Distance downstream of the end site…</strong> → 3000</li>
+</ul></li>
+<li><strong>Show advanced options</strong> → yes: <strong>Convert missing values to 0?</strong> → Yes</li>
+</ul></li>
+</ol>
+<aside class="notes">
+<p>Why clean the DiffBind file: “Regions to plot” only accepts bed or gtf. The DiffBind tabular output has a header line (Chrom Start End …) and 6 extra columns after Strand (Conc … FDR) that aren’t standard BED. Remove the header, keep the first 6 columns, set the datatype. (Alternative to the first step: Select lines that match an expression → NOT Matching → <code>^Chrom</code>.)</p>
+<p>Why Hormad1KO: it’s the no-target baseline. If Iho1KO sits at the Hormad1KO level, binding is gone; above it, reduced. Without it the plot can only say “lower”. The DiffBind boxplot already hinted at “reduced”: ~40 normalized reads per site in Iho1KO vs.&nbsp;~110 in WT.</p>
+<p>Sample order: Hormad1WT first, then Hormad1KO, then Iho1KO. The reference (WT) and the baseline (Hormad1KO) come first, so Iho1KO is read against both. With “Sample order matters” left at No, the columns follow the history order (e.g.&nbsp;alphabetical: Hormad1KO, Hormad1WT, Iho1KO), harder to read. Select the bigWigs in that order in the multi-select.</p>
+<p>All 6 bigWigs are CPM (session 2), so they’re comparable, Hormad1KO rep1’s lower depth included.</p>
+<p>Reference-point, center: every DiffBind site is 401 bp, re-centered on its summit, so there’s nothing to scale and the center is the summit. Defaults to change: scale-regions → reference-point, beginning of region (TSS) → center, 500/1500 → 3000/3000 (symmetric). ±3 kb because HORMAD1 enrichment is wide: Biot et al., 2024 report signal up to ~5 kb around hotspots, with side enrichment ~1.5 kb from the center. ±5 kb shows all of it.</p>
+<p>Convert missing values to 0: bins without coverage count as 0 instead of being dropped from the average. Harmless here.</p>
+<p>Bin size 10 (default) is fine for ~100 regions. Region sorting is left to plotHeatmap.</p>
+<p>Optional, a stronger figure: add a second <strong>Select regions</strong> with the unchanged sites (DiffBind rerun with FDR Threshold → 1, filtered on FDR &gt; 0.05). The heatmap then shows two blocks, lost vs.&nbsp;unchanged, the same split used later for motifs.</p>
+<p>Command-line equivalent: <code>computeMatrix reference-point --referencePoint center -b 3000 -a 3000 -R diffbind.bed -S WT_1.bw … Iho1KO_2.bw --samplesLabel WT_1 … --missingDataAsZero -o matrix.gz</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="plot-it-plotheatmap-plotprofile-12" class="slide level2" data-background-color="#f8f8f2">
+<h2>✋ Plot it: plotHeatmap (+ plotProfile) (1/2)</h2>
+<p>Both read the same matrix, <strong>Matrix file from the computeMatrix tool</strong> → the computeMatrix output.</p>
+<ul>
+<li><p><a href="https://deeptools.readthedocs.io/en/stable/content/tools/plotHeatmap.html"><strong>plotHeatmap</strong></a>: one heatmap per sample, one row per site</p>
+<ul>
+<li><strong>Show advanced options</strong> → yes
+<ul>
+<li><strong>The x-axis label</strong> → distance from summit (bp);</li>
+<li><strong>The y-axis label for the top panel</strong> → CPM</li>
+<li><strong>Label shown in the plot for the reference-point</strong> → summit</li>
+<li><strong>Labels for the regions plotted in the heatmap</strong> → lost_in_Iho1KO (no spaces)</li>
+</ul></li>
+</ul></li>
+<li><p><a href="https://deeptools.readthedocs.io/en/stable/content/tools/plotProfile.html"><strong>plotProfile</strong></a> <em>(optional)</em>: the average of all rows, one line per sample</p>
+<ul>
+<li><strong>Show advanced options</strong> → yes
+<ul>
+<li><strong>Make one plot per group of regions</strong> → Yes (all 6 samples on one panel)</li>
+<li><strong>Label shown in the plot for the reference-point</strong> → summit</li>
+</ul></li>
+</ul></li>
+</ul>
+</section>
+<section id="plot-it-plotheatmap-plotprofile-22" class="slide level2" data-background-color="#f8f8f2">
+<h2>✋ Plot it: plotHeatmap (+ plotProfile) (2/2)</h2>
+<p><strong>Questions:</strong></p>
+<ul>
+<li>In Iho1KO, is HORMAD1 <strong>gone</strong> (at the Hormad1KO level) or <strong>reduced</strong>?</li>
+<li>Do the replicates agree? Is the effect the same at every site, or only some?</li>
+<li>What does the WT signal look like around the summit: a sharp point, or wider?</li>
+</ul>
+<aside class="notes">
+<p>Same scale for every sample by default: plotHeatmap takes the color range from the whole matrix (1st-98th percentile of all samples together) and gives the summary profiles a common y-axis (checked in the deepTools source). No zMin/zMax needed for a fair comparison.</p>
+<p>Rows are sorted by mean signal, highest on top (default), so the strongest sites come first.</p>
+<p>plotProfile is optional: the heatmap already has one profile per sample on top, on a shared y-axis. Its only extra is “Make one plot per group of regions”: by default it draws one panel per sample; per group puts all 6 lines on one panel, which makes the comparison immediate.</p>
+<p>Axis labels: the defaults (“distance from TSS (bp)”, “genes”) assume TSS-centered gene regions. Here the center is a peak summit and the top panel is mean CPM, so relabel to avoid “why TSS?”.</p>
+<p>Expected answers (chr9 course data, the 101 DiffBind sites):</p>
+<ol type="1">
+<li>Gone, mostly: at the summit, Iho1KO (~2.2-2.4 CPM) sits at the Hormad1KO level (~2.3-2.4), against ~8 / 9.5 in WT. Only a few top rows keep a faint trace of signal in Iho1KO. So the DiffBind boxplot’s ~40 reads per site in Iho1KO were mostly background, the same background Hormad1KO has (sticky / open chromatin, or antibody cross-reactivity; see its FRiP in session 3). Lesson: “lower” from DiffBind becomes “gone” only once compared with the no-target control.</li>
+<li>Replicates agree (WT rep2 a bit stronger at the summit, 9.5 vs.&nbsp;8 CPM; the two Hormad1KO and the two Iho1KO lines overlap). The effect is at every row: these sites were selected for it, so that’s expected, not a discovery. The gradient is in the WT strength (strong on top, weak at the bottom); Hormad1KO and Iho1KO look alike everywhere.</li>
+<li>A sharp center (~±500 bp) on a raised background: WT stays at ~4-4.5 CPM across the whole ±3 kb window, about twice the Hormad1KO / Iho1KO level (~2), with a shoulder at ~1-1.5 kb upstream; the strongest rows are blue across the whole window. HORMAD1 isn’t a point-like TF signal. Biot et al., 2024 describe wide HORMAD1 enrichment around hotspots with side enrichment ~1.5 kb from the center.</li>
+<li>Bonus, don’t over-read: Iho1KO shows two faint bumps ~1.3 kb on each side of the summit (~2.7 vs.&nbsp;~2.2 CPM), a little above Hormad1KO, near WT’s shoulder. Worth a look in IGV at a few top sites; not a hands-on question.</li>
+</ol>
+<p>Why the CPM values look large: each chr9 BAM has ~10 M reads instead of ~200 M, so the same pileup becomes a ~20× higher CPM. Compare samples within the plot, not with genome-wide values.</p>
+<p>Across all 6 samples, one row has a dark red (zero) stretch on the right side: a region without reads in every sample (blacklisted or unmappable), not biology.</p>
+<p>Region labels: one label per region set, separated by spaces, so “lost in Iho1KO” counts as 3 labels for 1 set and the tool fails (“length new labels != length original labels”). Use underscores. Same rule for sample labels in computeMatrix. With two region sets (lost + unchanged): <code>lost_in_Iho1KO unchanged</code>.</p>
+<p>Command-line equivalents: <code>plotHeatmap -m matrix.gz --refPointLabel summit --regionsLabel lost_in_Iho1KO --xAxisLabel "distance from summit (bp)" --yAxisLabel CPM -o heatmap.png</code>, <code>plotProfile -m matrix.gz --perGroup -o profile.png</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="annotating-peaks-with-chipseeker" class="slide level2">
+<h2>Annotating peaks with ChIPseeker</h2>
+<p>ChIPseeker takes a peak set and a GTF<sup>*</sup> annotation file, and reports where the peaks fall relative to genes.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/chipseeker_vis.jpg" class="" style="width:55.0%"></p>
+<figcaption>Example figure of annotated CTCF peaks from <a href="https://doi.org/10.1002/cpz1.585">Exploring Epigenomic Datasets by ChIPseeker</a>.</figcaption>
+</figure>
+</div>
+<div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<p>GTF (General Transfer Format) is a standard annotation format with one line per feature and 9 columns of feature information, can be downloaded from databases such as Ensembl, UCSC, or GENCODE.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="where-are-the-lost-sites-chipseeker" class="slide level2" data-background-color="#f8f8f2">
+<h2>✋ Where are the lost sites? ChIPseeker</h2>
+<ol type="1">
+<li><p>Get the gene annotation: <strong>Upload</strong> → <strong>Paste/Fetch data</strong> → paste the GTF link, then <strong>Type</strong> → gtf, <strong>Genome</strong> → mm10</p>
+<p><code>https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M10/gencode.vM10.annotation.gtf.gz</code></p></li>
+<li><p>Run <a href="https://bioconductor.org/packages/release/bioc/html/ChIPseeker.html"><strong>ChIPseeker</strong></a>:</p>
+<ul>
+<li><strong>Peaks file</strong> → the DiffBind BED (from the computeMatrix step)</li>
+<li><strong>Annotation source</strong> → Use a GTF from history; <strong>Select a history GTF</strong> → the GENCODE GTF</li>
+<li><strong>Output Format</strong> → Tabular</li>
+<li><strong>Output PDF of plots?</strong> → Yes (default)</li>
+<li><strong>Advanced Options</strong> → <strong>TSS upstream region</strong> / <strong>TSS downstream region</strong> → 3000 / 3000 (default)</li>
+</ul></li>
+</ol>
+<p><strong>Questions:</strong></p>
+<ul>
+<li>In the table: which columns give each site’s category, its nearest gene, and its distance to the TSS?</li>
+<li>In the PDF: which category holds most lost sites? Are most of them within 3 kb of a TSS, or farther?</li>
+</ul>
+<aside class="notes">
+<p>Outputs: “Annotated Peaks” table = the input regions plus one row-wise annotation each: annotation (Promoter (≤1kb), Intron, Distal Intergenic…), nearest gene (geneId, transcriptId, gene coordinates and strand) and distanceToTSS (bp, signed by the gene’s strand). The PDF summarizes them: pie and bar of the categories, upset plot (overlapping categories), and the distance-to-TSS plot, sites binned by distance (0-1, 1-3, 3-5, 5-10, 10-100, &gt; 100 kb) up- or downstream. The question reads the distance plot; the table gives the per-site value.</p>
+<p>Galaxy tool: ChIPseeker wrapper (bgruening/galaxytools, Tool Shed owner rnateam), ChIPseeker 1.32. It builds the gene model from the GTF (makeTxDbFromGFF), runs annotatePeak, and draws plotAnnoPie, plotAnnoBar, upsetplot and plotDistToTSS. The last plot’s title is hard-coded (“Distribution of transcription factor-binding loci…”): HORMAD1 isn’t a TF, ignore the title.</p>
+<p>Why GENCODE: its GTF uses UCSC-style chromosome names (chr1, chr2…), like our mm10 BAMs and peaks. An Ensembl GTF uses 1, 2… : nothing matches, and every peak comes out unannotated or the tool fails. The file chosen is the comprehensive annotation on the reference chromosomes (CHR), GENCODE’s main file. Release M10 is GRCm38.p4 = mm10; any GRCm38 release fits (M25 is the last one), don’t mix with GRCm39 (M26+).</p>
+<p>Upload by URL: Galaxy fetches the file itself, no FTP client needed; the .gz is decompressed on upload. FTP upload is only for large files on your own computer. ARTbio has no built-in mm10 GTF for ChIPseeker, so the upload is needed.</p>
+<p>Peaks file: the cleaned BED from the computeMatrix hands-on. ChIPseeker also accepts the raw DiffBind tabular file with “Peaks file has header?” → Yes.</p>
+<p>TSS region ±3 kb (default): a peak within 3 kb of a TSS is called “Promoter” (split into ≤1 kb, 1-2 kb, 2-3 kb in the plots).</p>
+<p>Answers: the goal is to read the outputs, not to reach a biological conclusion. Table: <code>annotation</code> (category), <code>geneId</code> / <code>transcriptId</code> (nearest gene), <code>distanceToTSS</code> (bp). PDF: the largest slice of the pie / bar gives the main category; the distance plot shows how many sites fall within 0-3 kb of a TSS vs.&nbsp;farther. Let trainees read their own numbers.</p>
+<p>Command-line equivalent (R): <code>annotatePeak(readPeakFile("lost.bed"), TxDb = makeTxDbFromGFF("gencode.vM10.annotation.gtf"), tssRegion = c(-3000, 3000))</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="motif-discovery" class="slide level2">
+<h2>Motif discovery</h2>
+<p>TFs recognize their target binding sites by DNA sequence pattern → motifs. Tools like <a href="https://meme-suite.org/meme/tools/meme">MEME</a> and <a href="http://homer.ucsd.edu/homer/">HOMER</a> are commonly used.</p>
+<div class="columns" style="display: flex; align-items: center;">
+<div class="column" style="width:55%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/motif_analysis.png"></p>
+<figcaption>How to find motif from binding sequences?</figcaption>
+</figure>
+</div>
+</div><div class="column" style="width: 45%; font-size: 0.7em;">
+<p><strong>In practice</strong></p>
+<ol type="1">
+<li>Regions: peaks or DiffBind sites, summit ± 50-100 bp</li>
+<li>Sequences from the <strong>genome</strong> (mm10), not the BAM: <strong>Extract Genomic DNA</strong> → FASTA</li>
+<li>Motif search: MEME-ChIP (FASTA) or HOMER (BED + genome)</li>
+</ol>
+</div></div>
+<aside class="notes">
+<p>The DNA sequence itself is a clue. Many TFs bind a specific short motif, and the motif is often enriched in the peaks of a ChIP-seq experiment for that TF.</p>
+<p>HORMAD1 doesn’t bind DNA directly (it’s recruited to chromatin by other proteins), so there’s no motif of its own to find.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="reading-a-sequence-logo" class="slide level2">
+<h2>Reading a sequence logo</h2>
+<p><img data-src="images/seq_logo.png" class="" style="width:80.0%"></p>
+<div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<ul>
+<li><strong>A full-height stack with one big letter</strong>: that position is almost always that exact base</li>
+<li><strong>A short stack with several letters</strong>: several bases are seen there, it’s a loose position</li>
+</ul>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>Formally: each column’s height (0-2 bits for DNA) is information content, how far the real base distribution there is from an equal 25/25/25/25 split (maximum uncertainty, log₂(4) = 2 bits, since telling apart 1 of 4 equally likely bases takes 2 yes/no questions). One base present in every sequence reaches the full 2 bits; a 50/50 split of two bases is 1 bit; equal use of all four bases is 0 bits, an empty-looking column. (Logos on a relative-entropy scale can exceed 2, check the axis.)</p>
+<p>Each letter’s own height = its frequency at that position × the column’s total bits, so the letters in a stack always sum to the stack’s height: frequency sets the proportion inside the stack, information content sets how tall the whole stack is.</p>
+<p>General formula: H = −Σ pᵢ·log₂(pᵢ). For a uniform distribution over k options this reduces to H = log₂(k), the maximum-entropy case, hence log₂(4) = 2 for unconstrained DNA.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="functional-enrichment" class="slide level2">
+<h2>Functional enrichment</h2>
+<p><a href="https://biit.cs.ut.ee/gprofiler/">gProfiler</a> takes a list of genes and reports which Gene Ontology (GO) terms, pathways, or other functional categories are overrepresented.</p>
+
+<img data-src="images/gprofiler_web.png" class="r-stretch quarto-figure-center"><p class="caption">Example of gProfiler output from web interface.</p><div class="callout callout-none no-icon callout-style-simple">
+<div class="callout-body">
+<div class="callout-content">
+<p>Before trusting GO terms from peaks: each peak is assigned to one gene (usually the nearest TSS), so a peak far from any gene may be linked to the wrong one. <a href="https://great.stanford.edu">GREAT</a> was designed to handle this (<a href="https://doi.org/10.1038/nbt.1630">McLean et al., 2010</a>).</p>
+</div>
+</div>
+</div>
+<aside class="notes">
+<p>How GREAT works (McLean et al., 2010):</p>
+<ul>
+<li>Each gene gets a “regulatory domain” instead of only its nearest peaks: by default a basal region around the TSS (5 kb upstream, 1 kb downstream), extended on both sides until it reaches the neighbouring genes’ basal regions, up to 1 Mb. A peak in a large intergenic region can be linked to the genes on either side instead of being forced onto one.</li>
+<li>It tests against genome coverage, not gene counts: for each GO term, it computes the fraction of the genome covered by the regulatory domains of that term’s genes, then asks whether more peaks fall there than that fraction predicts (binomial test over regions). Genes in large gene deserts are <em>expected</em> to catch more peaks by chance, so they no longer create false enrichment.</li>
+<li>It also runs the classic gene-based test (hypergeometric) and recommends trusting terms significant in both.</li>
+<li>Practical: web tool (great.stanford.edu), supports mm10; export the peak BED file from Galaxy and upload it there.</li>
+</ul>
+<p>Not every protein regulates genes: for chromosome-axis proteins like HORMAD1, overlap with hotspots / CTCF sites / promoters says more than GO terms (that’s what Biot et al., 2024 did).</p>
+<p>gProfiler performs ORA (over-representation analysis). In R, ChIPseeker hands enrichment to clusterProfiler (ORA with a hypergeometric test); the Galaxy ChIPseeker tool only annotates and plots, no enrichment.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="session-summary" class="slide level2">
+<h2>Session summary</h2>
+<ul>
+<li>Differential binding, Hormad1WT vs.&nbsp;Iho1KO (<code>DiffBind</code>, DESeq2, FDR 0.05) → sites where HORMAD1 binding changes</li>
+<li>Signal at those sites in all 3 genotypes (<code>computeMatrix</code> + <code>plotHeatmap</code>, <em>(optional)</em> <code>plotProfile</code>) → gone or reduced in Iho1KO?</li>
+<li>Where they fall relative to genes (<code>ChIPseeker</code>, GENCODE GTF)</li>
+<li>Theory only: motif discovery (MEME / HOMER) and functional enrichment (gProfiler / GREAT)</li>
+</ul>
+<p><br></p>
+<p><strong>Deliverable</strong>: differential sites + heatmap + annotated sites, ready for session 5.</p>
+<aside class="notes">
+<p>Story of the afternoon: DiffBind says where HORMAD1 changes (almost all lost in Iho1KO), the heatmap says how much (down to the Hormad1KO level), ChIPseeker says where (expected: away from promoters, i.e.&nbsp;hotspots, Biot et al., 2024). Motifs would say who brings HORMAD1 there (PRDM9 at lost sites, CTCF at unchanged, expectation not run here).</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+
+
+</section></section>
+    </div>
+  <div class="quarto-auto-generated-content" style="display: none;">
+<div class="footer footer-default">
+<p>ChIP-seq in Galaxy · Session 4</p>
+</div>
+</div></div>
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script>
+  <script src="site_libs/revealjs/dist/reveal.js"></script>
+  <!-- reveal.js plugins -->
+  <script src="site_libs/revealjs/plugin/quarto-line-highlight/line-highlight.js"></script>
+  <script src="site_libs/revealjs/plugin/pdf-export/pdfexport.js"></script>
+  <script src="site_libs/revealjs/plugin/reveal-menu/menu.js"></script>
+  <script src="site_libs/revealjs/plugin/reveal-menu/quarto-menu.js"></script>
+  <script src="site_libs/revealjs/plugin/quarto-support/support.js"></script>
+  
+
+  <script src="site_libs/revealjs/plugin/notes/notes.js"></script>
+  <script src="site_libs/revealjs/plugin/search/search.js"></script>
+  <script src="site_libs/revealjs/plugin/zoom/zoom.js"></script>
+  <script src="site_libs/revealjs/plugin/math/math.js"></script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script>
+
+  <script>
+
+      // Full list of configuration options available at:
+      // https://revealjs.com/config/
+      Reveal.initialize({
+'controlsAuto': true,
+'previewLinksAuto': false,
+'pdfSeparateFragments': false,
+'autoAnimateEasing': "ease",
+'autoAnimateDuration': 1,
+'autoAnimateUnmatched': true,
+'jumpToSlide': true,
+'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
+'smaller': false,
+ 
+        // Display controls in the bottom right corner
+        controls: false,
+
+        // Help the user learn the controls by providing hints, for example by
+        // bouncing the down arrow when they first encounter a vertical slide
+        controlsTutorial: false,
+
+        // Determines where controls appear, "edges" or "bottom-right"
+        controlsLayout: 'edges',
+
+        // Visibility rule for backwards navigation arrows; "faded", "hidden"
+        // or "visible"
+        controlsBackArrows: 'faded',
+
+        // Display a presentation progress bar
+        progress: true,
+
+        // Display the page number of the current slide
+        slideNumber: 'c/t',
+
+        // 'all', 'print', or 'speaker'
+        showSlideNumber: 'all',
+
+        // Add the current slide number to the URL hash so that reloading the
+        // page/copying the URL will return you to the same slide
+        hash: true,
+
+        // Start with 1 for the hash rather than 0
+        hashOneBasedIndex: false,
+
+        // Flags if we should monitor the hash and change slides accordingly
+        respondToHashChanges: true,
+
+        // Push each slide change to the browser history
+        history: true,
+
+        // Enable keyboard shortcuts for navigation
+        keyboard: true,
+
+        // Enable the slide overview mode
+        overview: true,
+
+        // Disables the default reveal.js slide layout (scaling and centering)
+        // so that you can use custom CSS layout
+        disableLayout: false,
+
+        // Vertical centering of slides
+        center: false,
+
+        // Enables touch navigation on devices with touch input
+        touch: true,
+
+        // Loop the presentation
+        loop: false,
+
+        // Change the presentation direction to be RTL
+        rtl: false,
+
+        // see https://revealjs.com/vertical-slides/#navigation-mode
+        navigationMode: 'linear',
+
+        // Randomizes the order of slides each time the presentation loads
+        shuffle: false,
+
+        // Turns fragments on and off globally
+        fragments: true,
+
+        // Flags whether to include the current fragment in the URL,
+        // so that reloading brings you to the same fragment position
+        fragmentInURL: false,
+
+        // Flags if the presentation is running in an embedded mode,
+        // i.e. contained within a limited portion of the screen
+        embedded: false,
+
+        // Flags if we should show a help overlay when the questionmark
+        // key is pressed
+        help: true,
+
+        // Flags if it should be possible to pause the presentation (blackout)
+        pause: true,
+
+        // Flags if speaker notes should be visible to all viewers
+        showNotes: false,
+
+        // Global override for autoplaying embedded media (null/true/false)
+        autoPlayMedia: null,
+
+        // Global override for preloading lazy-loaded iframes (null/true/false)
+        preloadIframes: null,
+
+        // Number of milliseconds between automatically proceeding to the
+        // next slide, disabled when set to 0, this value can be overwritten
+        // by using a data-autoslide attribute on your slides
+        autoSlide: 0,
+
+        // Stop auto-sliding after user input
+        autoSlideStoppable: true,
+
+        // Use this method for navigation when auto-sliding
+        autoSlideMethod: null,
+
+        // Specify the average time in seconds that you think you will spend
+        // presenting each slide. This is used to show a pacing timer in the
+        // speaker view
+        defaultTiming: null,
+
+        // Enable slide navigation via mouse wheel
+        mouseWheel: false,
+
+        // The display mode that will be used to show slides
+        display: 'block',
+
+        // Hide cursor if inactive
+        hideInactiveCursor: true,
+
+        // Time before the cursor is hidden (in ms)
+        hideCursorTime: 5000,
+
+        // Opens links in an iframe preview overlay
+        previewLinks: false,
+
+        // Transition style (none/fade/slide/convex/concave/zoom)
+        transition: 'fade',
+
+        // Transition speed (default/fast/slow)
+        transitionSpeed: 'default',
+
+        // Transition style for full page slide backgrounds
+        // (none/fade/slide/convex/concave/zoom)
+        backgroundTransition: 'none',
+
+        // Number of slides away from the current that are visible
+        viewDistance: 3,
+
+        // Number of slides away from the current that are visible on mobile
+        // devices. It is advisable to set this to a lower number than
+        // viewDistance in order to save resources.
+        mobileViewDistance: 2,
+
+        // The "normal" size of the presentation, aspect ratio will be preserved
+        // when the presentation is scaled to fit different resolutions. Can be
+        // specified using percentage units.
+        width: 1280,
+
+        height: 800,
+
+        // Factor of the display size that should remain empty around the content
+        margin: 0.1,
+
+        math: {
+          mathjax: 'https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js',
+          config: 'TeX-AMS_HTML-full',
+          tex2jax: {
+            inlineMath: [['\\(','\\)']],
+            displayMath: [['\\[','\\]']],
+            balanceBraces: true,
+            processEscapes: false,
+            processRefs: true,
+            processEnvironments: true,
+            preview: 'TeX',
+            skipTags: ['script','noscript','style','textarea','pre','code'],
+            ignoreClass: 'tex2jax_ignore',
+            processClass: 'tex2jax_process'
+          },
+        },
+
+        // reveal.js plugins
+        plugins: [QuartoLineHighlight, PdfExport, RevealMenu, QuartoSupport,
+
+          RevealMath,
+          RevealNotes,
+          RevealSearch,
+          RevealZoom
+        ]
+      });
+    </script>
+    <img src="images/logoInforBio_fond_noir_small.png" alt="InforBio logo" class="corner-logo logo-dark">
+    <img src="images/logoInforBio_fond_blanc_small.png" alt="" class="corner-logo logo-light">
+    <a href="index.html" class="home-button" title="Back to course home" aria-label="Back to course home">← Home</a>
+    <script id="quarto-html-after-body" type="application/javascript">
+      window.document.addEventListener("DOMContentLoaded", function (event) {
+        const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+        tabsets.forEach(function(tabset) {
+          const tabby = new Tabby('#' + tabset.id);
+        });
+        const isCodeAnnotation = (el) => {
+          for (const clz of el.classList) {
+            if (clz.startsWith('code-annotation-')) {                     
+              return true;
+            }
+          }
+          return false;
+        }
+        const onCopySuccess = function(e) {
+          // button target
+          const button = e.trigger;
+          // don't keep focus
+          button.blur();
+          // flash "checked"
+          button.classList.add('code-copy-button-checked');
+          var currentTitle = button.getAttribute("title");
+          button.setAttribute("title", "Copied!");
+          let tooltip;
+          if (window.bootstrap) {
+            button.setAttribute("data-bs-toggle", "tooltip");
+            button.setAttribute("data-bs-placement", "left");
+            button.setAttribute("data-bs-title", "Copied!");
+            tooltip = new bootstrap.Tooltip(button, 
+              { trigger: "manual", 
+                customClass: "code-copy-button-tooltip",
+                offset: [0, -8]});
+            tooltip.show();    
+          }
+          setTimeout(function() {
+            if (tooltip) {
+              tooltip.hide();
+              button.removeAttribute("data-bs-title");
+              button.removeAttribute("data-bs-toggle");
+              button.removeAttribute("data-bs-placement");
+            }
+            button.setAttribute("title", currentTitle);
+            button.classList.remove('code-copy-button-checked');
+          }, 1000);
+          // clear code selection
+          e.clearSelection();
+        }
+        const getTextToCopy = function(trigger) {
+          const outerScaffold = trigger.parentElement.cloneNode(true);
+          const codeEl = outerScaffold.querySelector('code');
+          for (const childEl of codeEl.children) {
+            if (isCodeAnnotation(childEl)) {
+              childEl.remove();
+            }
+          }
+          return codeEl.innerText;
+        }
+        const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+          text: getTextToCopy
+        });
+        clipboard.on('success', onCopySuccess);
+        if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+          const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+            text: getTextToCopy,
+            container: window.document.getElementById('quarto-embedded-source-code-modal')
+          });
+          clipboardModal.on('success', onCopySuccess);
+        }
+          var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+          var mailtoRegex = new RegExp(/^mailto:/);
+            var filterRegex = new RegExp('/' + window.location.host + '/');
+          const newWindowLabel = "(opens in a new tab)";
+          const newWindowNoteId = "quarto-ext-newwindow-label";
+          // Links reference one hidden label through aria-describedby, so the
+          // announcement never changes their accessible name.
+          var describeNewWindow = (link) => {
+            if (!window.document.getElementById(newWindowNoteId)) {
+              var newWindowNote = window.document.createElement("span");
+              newWindowNote.id = newWindowNoteId;
+              newWindowNote.hidden = true;
+              newWindowNote.textContent = newWindowLabel;
+              window.document.body.appendChild(newWindowNote);
+            }
+            var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+            if (!describedBy.includes(newWindowNoteId)) {
+              describedBy.push(newWindowNoteId);
+              link.setAttribute("aria-describedby", describedBy.join(" "));
+            }
+          }
+          var isInternal = (href) => {
+              return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+          }
+          // Inspect non-navigation links and adorn them if external
+          window.quartoDecorateExternalLinks = function (root) {
+         var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+          for (var i=0; i<links.length; i++) {
+            const link = links[i];
+            if (!isInternal(link.href)) {
+              // undo the damage that might have been done by quarto-nav.js in the case of
+              // links that we want to consider external
+              if (link.dataset.originalHref !== undefined) {
+                link.href = link.dataset.originalHref;
+              }
+                // target, if specified
+                link.setAttribute("target", "_blank");
+                if (link.getAttribute("rel") === null) {
+                  link.setAttribute("rel", "noopener");
+                }
+                describeNewWindow(link);
+              if (!link.classList.contains('no-external-icon')) {
+              }
+            }
+          }
+          };
+          window.quartoDecorateExternalLinks(window.document);
+        // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+        // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+        const hideOnEscAndFocusOut = {
+          name: 'hideOnEscAndFocusOut',
+          defaultValue: true,
+          fn(instance) {
+            const dismiss = () => {
+              // A show scheduled by the trigger delay would otherwise reopen it
+              instance.clearDelayTimeouts();
+              instance.hide();
+            };
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') {
+                return;
+              }
+              // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+              // except an open reveal.js slide menu, which Esc should close too.
+              // The menu handles keys only when its keyboard option is on.
+              const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+                window.Reveal.getConfig().menu?.keyboard !== false;
+              if (!menuHandlesEsc) {
+                event.stopPropagation();
+              }
+              if (instance.popper.contains(window.document.activeElement)) {
+                // Disabled while refocusing so the focus trigger does not reopen it
+                instance.disable();
+                instance.reference.focus();
+                instance.enable();
+              }
+              dismiss();
+            };
+            const onFocusOut = (event) => {
+              const target = event.relatedTarget;
+              if (target && !instance.reference.contains(target) &&
+                  !instance.popper.contains(target)) {
+                dismiss();
+              }
+            };
+            // On the trigger too: a click trigger (code-annotations: select) has no
+            // blur handling. Attached for the instance's lifetime so leaving the
+            // trigger also cancels a show still pending on the trigger delay.
+            instance.reference.addEventListener('focusout', onFocusOut);
+            return {
+              onShow() {
+                window.document.addEventListener('keydown', onKeyDown, true);
+                instance.popper.addEventListener('focusout', onFocusOut);
+              },
+              onHide() {
+                window.document.removeEventListener('keydown', onKeyDown, true);
+                instance.popper.removeEventListener('focusout', onFocusOut);
+              },
+              onDestroy() {
+                instance.reference.removeEventListener('focusout', onFocusOut);
+              },
+            };
+          },
+        };
+        function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+          const config = {
+            allowHTML: true,
+            maxWidth: 500,
+            delay: 100,
+            arrow: false,
+            appendTo: function(el) {
+                return el.closest('section.slide') || el.parentElement;
+            },
+            interactive: true,
+            interactiveBorder: 10,
+            theme: 'light-border',
+            placement: 'bottom-start',
+            plugins: [hideOnEscAndFocusOut],
+          };
+          if (contentFn) {
+            config.content = contentFn;
+          }
+          if (onTriggerFn) {
+            config.onTrigger = onTriggerFn;
+          }
+          if (onUntriggerFn) {
+            config.onUntrigger = onUntriggerFn;
+          }
+            config['offset'] = [0,0];
+            config['maxWidth'] = 700;
+          window.tippy(el, config); 
+        }
+        const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+        for (var i=0; i<noterefs.length; i++) {
+          const ref = noterefs[i];
+          tippyHover(ref, function() {
+            // use id or data attribute instead here
+            let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+            try { href = new URL(href).hash; } catch {}
+            const id = href.replace(/^#\/?/, "");
+            const note = window.document.getElementById(id);
+            if (note) {
+              return note.innerHTML;
+            } else {
+              return "";
+            }
+          });
+        }
+        const findCites = (el) => {
+          const parentEl = el.parentElement;
+          if (parentEl) {
+            const cites = parentEl.dataset.cites;
+            if (cites) {
+              return {
+                el,
+                cites: cites.split(' ')
+              };
+            } else {
+              return findCites(el.parentElement)
+            }
+          } else {
+            return undefined;
+          }
+        };
+        var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+        for (var i=0; i<bibliorefs.length; i++) {
+          const ref = bibliorefs[i];
+          const citeInfo = findCites(ref);
+          if (citeInfo) {
+            tippyHover(citeInfo.el, function() {
+              var popup = window.document.createElement('div');
+              citeInfo.cites.forEach(function(cite) {
+                var citeDiv = window.document.createElement('div');
+                citeDiv.classList.add('hanging-indent');
+                citeDiv.classList.add('csl-entry');
+                var biblioDiv = window.document.getElementById('ref-' + cite);
+                if (biblioDiv) {
+                  citeDiv.innerHTML = biblioDiv.innerHTML;
+                }
+                popup.appendChild(citeDiv);
+              });
+              return popup.innerHTML;
+            });
+          }
+        }
+      });
+      </script>
+    
+
+</body></html>

@@ -1,0 +1,863 @@
+[
+  {
+    "objectID": "session1.html#topics",
+    "href": "session1.html#topics",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Topics",
+    "text": "Topics\n\nWhat is ChIP-seq measuring?\nDesigning an analyzable experiment\nThe bioinformatics pipeline\nFinding your way around Galaxy\nAfter sequencing: from reads to an aligned BAM"
+  },
+  {
+    "objectID": "session1.html#from-a-biological-question-to-a-sequencing-file",
+    "href": "session1.html#from-a-biological-question-to-a-sequencing-file",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "From a biological question to a sequencing file",
+    "text": "From a biological question to a sequencing file\nChIP-seq answers one question: where, genome-wide, is a protein of interest located on chromatin?\n\nA transcription factor (TF) (e.g. CTCF) binds short, specific DNA sequences\nA histone modification (e.g. H3K4me3, H3K27me3) is a chemical mark on nucleosomes, the proteins DNA is wrapped around\n\nBoth leave the same kind of experimental trace: DNA fragments that were physically close to the protein/mark get enriched, sequenced, and mapped back to the genome. Where reads pile up → a peak.\n\nThe shape of that peak depends on the target, not on the TF / histone category: see next slide."
+  },
+  {
+    "objectID": "session1.html#two-shapes-of-enrichment",
+    "href": "session1.html#two-shapes-of-enrichment",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Two shapes of enrichment",
+    "text": "Two shapes of enrichment\n\nNarrow (e.g. CTCF, H3K4me3): bound at discrete, well-defined sites (a TF footprint, a promoter mark). Signal is sharp and tall.\n\nBroad (e.g. H3K27me3): spread across large repressive domains (up to megabases). Signal is diffuse and shallow.\n\n\n\n\nThe shape of enrichment drives a different analysis choice at every stage of the pipeline."
+  },
+  {
+    "objectID": "session1.html#the-chip-seq-outline",
+    "href": "session1.html#the-chip-seq-outline",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "The ChIP-seq outline",
+    "text": "The ChIP-seq outline\n\nFigure adapted from Jkwchui, CC BY-SA 3.0.\n\n\nEverything we do computationally starts after step “sequencing”: the sequencer hands us reads, and our job is to work out where they came from and whether the enrichment is real.\n\n\n\n\n\n\n\n\n\n\n\n\n\nCategory\nTypical size range\nExamples\nNotes\n\n\n\n\nNarrow peaks (TF-like)\n~200 bp – 1 kb\nTranscription factors (CTCF, p53, GATA1), Pol II at TSS\nSharp, point-source; MACS2 default mode\n\n\nNarrow peaks (promoter marks)\n~1 – 3 kb\nH3K4me3, H3K9ac, H3K27ac at promoters\nStill called in narrow mode; can be “broad H3K4me3” (5–20 kb) at identity genes\n\n\nIntermediate / enhancer marks\n~1 – 5 kb\nH3K27ac, H3K4me1 at enhancers\nAmbiguous regime; either mode works depending on question\n\n\nBroad peaks / domains\n~5 kb – hundreds of kb (up to Mb)\nH3K36me3, H3K79me2 (gene bodies); H3K27me3, H3K9me3 (repressive/heterochromatin)\nDiffuse; use MACS2 --broad, SICER/epic2, or homer histone mode\n\n\nSuper-enhancers\n~10 – 50 kb (sometimes larger)\nH3K27ac, Mediator, BRD4 clusters\nNot a peak type per se; enhancers stitched within ~12.5 kb (ROSE), ranked by signal"
+  },
+  {
+    "objectID": "session1.html#biological-replicates",
+    "href": "session1.html#biological-replicates",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Biological replicates",
+    "text": "Biological replicates\nBiological replicates are not optional.\n\n2 replicates: for peak calling and descriptive binding maps (ENCODE minimum, Landt et al., 2012)\n3+ replicates: recommended for differential binding analysis between conditions. More when feasible (Yang et al., 2014)\n\n\n\n\nWhen do you need more biological replicates?\n\nHeterogeneous samples (tissue, patients, primary cells) → add replicates to capture biological variance\nSmall expected differences in occupancy → add replicates rather than read depth\n\n\n\n\nTechnical replicates add little, invest in biological ones.\n\nDepth (ENCODE TF / histone standards): ≥ 20 M usable fragments per replicate for TFs and narrow marks, ≥ 45 M for broad marks\n\n\nDepth: our training data are limited to chromosome 9 to keep Galaxy jobs short (~10 M reads per sample), so they fall well below these numbers on purpose; don’t judge depth from them.\nMore biological replicates when:\n\nsamples are variable: replicates estimate biological noise; noisier source = more replicates needed (clonal cell line: 2–3; primary tissue/patients: often more)\nthe effect is subtle: sequencing deeper reduces counting noise, not biological noise; past ~20–30 M reads, adding replicates beats adding depth for detecting small changes\n\nA technical replicate, in the strict sense, means taking the same library and sequencing it again. The only source of variation between the two runs is the random sampling of molecules from the library plus sequencer error. Both are well characterized: sampling follows Poisson statistics and Illumina error rates are low and stable. So a technical replicate essentially confirms something you already know (that the sequencer works), and its only real benefit is the same as sequencing the original library deeper. It cannot reveal whether the IP worked, whether the chromatin prep was representative, or whether the biology is reproducible, because all of those were fixed before the library was split."
+  },
+  {
+    "objectID": "session1.html#controls",
+    "href": "session1.html#controls",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Controls",
+    "text": "Controls\nChIP is enriched but not pure: controls model the background.\n\n\n\n\nProcedure\nWhat it captures\nTrade-off\n\n\n\n\nInput\nno IP\nChromatin biases (accessibility, GC content, copy number)\nMisses non-specific pulldown → spurious peaks in complex samples (Xu et al., 2020)\n\n\nMock IP\nIP with IgG\nChromatin biases + Non-specific pulldown\nLow DNA yield → low complexity, unreliable background (Marinov et al., 2014)\n\n\n\n\n\n\n\nWhich control?\n\nCell lines, standard TF/histone ChIP → input is sufficient\nComplex/heterogeneous samples (tissue, whole organism) → add a well-optimized mock IP; the two are complementary, not interchangeable\nComparative design (e.g. WT vs. a cofactor’s KO) → ChIP in the target’s own KO as a shared background for both conditions: sharper than input since it matches the antibody’s own behavior (Biot et al., 2024)\n\nSequence controls at least as deep as the ChIP; one control per chromatin preparation\n\n\n\n\nThe ChIP enriches target-bound fragments but is far from pure, controls model that background. No reliable peaks without controls.\ninput = what the chromatin looks like; mock IP = what the IP procedure pulls down without a target\nAn input library is not uniform across the genome even though nothing was enriched. Some regions systematically give more reads than others for reasons that have nothing to do with your protein: Accessibility: open chromatin (promoters, enhancers) is sonicated more easily and released more efficiently than compact heterochromatin, so open regions are over-represented in the fragmented chromatin, before any IP. GC content: PCR during library prep and sequencing itself favour certain GC ranges, so read density varies with sequence composition. Copy number: if a region is amplified or deleted (very common in cancer cell lines), it yields proportionally more or fewer reads. (Also mappability: repetitive regions lose reads at the alignment step.)\nnon-specific pulldown: fragments that stick to the antibody or to the beads without a true epitope, plus fragments trapped in the pellet\nOne input per chromatin preparation: it can be shared by several ChIPs (e.g. TF + histone mark) done on the same chromatin, but ideally not across biological replicates\ninput corrects for chromatin-level bias and is easy to do well; mock IP additionally corrects for antibody/bead bias but is hard to do well. Which matters more depends on the sample. For clonal cell lines and standard TF/histone ChIP, input is sufficient and safer. For complex or heterogeneous tissue, whole organisms, or repressive TFs, a well-executed mock IP (or both controls, as Xu et al. end up recommending) reduces false positives."
+  },
+  {
+    "objectID": "session1.html#different-questions-different-designs",
+    "href": "session1.html#different-questions-different-designs",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Different questions, different designs",
+    "text": "Different questions, different designs\n\n\n\n\n\n\n\n\n\nDescriptive\nComparative\n\n\n\n\nQuestion\nWhere does the protein bind?\nWhere does binding change?\n\n\nComparison\nChIP vs. control, per condition\nBetween conditions (control still defines background)\n\n\nMethod\nPeak calling per replicate → compare ranks across replicates (IDR, ChIP-R)\nPeak calling per replicate → count reads per region, test across samples (DiffBind, DESeq2)\n\n\nOutput\nReproducible peak set\nDifferential regions: fold-change, FDR\n\n\nReplicates\n≥ 2\n≥ 3 per condition"
+  },
+  {
+    "objectID": "session1.html#the-analysis-steps",
+    "href": "session1.html#the-analysis-steps",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "The analysis steps",
+    "text": "The analysis steps\n\nRead QC & trimming: are the reads usable?\nAlignment: where does each read come from?\nChIP-specific QC: did the IP enrich anything?\nPeak calling: where is the signal above the control?\nDepending on the question, using replicates:\n\nReplicate reproducibility: which peaks do replicates agree on?\nComparative analysis: where does binding change between conditions?\n\nDownstream analysis: what do the peaks mean? (annotation, motifs, enrichment, visualization)\n\n\nSame step names and order as the rows of the next slide’s table: learners meet the vocabulary here, then the table only says who does which step."
+  },
+  {
+    "objectID": "session1.html#existing-pipelines",
+    "href": "session1.html#existing-pipelines",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Existing pipelines",
+    "text": "Existing pipelines\n\n\n\n\nGalaxy ChIPseq workflow\nENCODE chip-seq-pipeline2(gold standard)\nnf-core/chipseq pipeline\nInstitut Curie ChIP-seq pipeline\n\n\n\n\nTrimming\ncutadapt\nnone (optional cropping)\nTrim Galore\nTrim Galore\n\n\nAlignment\nBowtie2\nBowtie2/BWA\nBWA/Chromap/Bowtie2/STAR\nBWA/Bowtie2/STAR\n\n\nChIP-specific QC\n✗\n✓\n✓\n✓\n\n\nPeak calling\nMACS2\nSPP (TF) / MACS2 (histone)\nMACS3\nMACS2\n\n\nReplicate reproducibility\n✗\nIDR\nconsensus peak set\nIDR\n\n\nComparative analysis\n✗\n✗\ncount table only(featureCounts + DESeq2 QC)\n✗\n\n\nAnnotation\n✗\n✗\nHOMER\nHOMER\n\n\n\n\nPresent lightly: point at the ✗ in the Galaxy column (what this week adds). Galaxy is the only GUI here, the other three are command-line pipelines (see next slide). The step names were introduced on the previous slide.\nSeveral ChIP-seq pipelines already exist, each with different trade-offs. No need to follow every row yet: you’ll recognize them all by session 5.\nnf-core: builds a consensus peak set and a real count matrix, but DESeq2 is called with design = ~ 1 and there’s no DESeq() or results() anywhere. We get size factors, vst, PCA, sample clustering -&gt; the inputs to a differential analysis, not the analysis.\nCurie: its featureCounts runs on genes and TSS loci as annotation QC, and DESeq2 appears only in getDESeqSF.r to compute spike-in scaling factors for bigWigs. Reproducibility is IDR, not consensus."
+  },
+  {
+    "objectID": "session1.html#why-galaxy-and-what-we-add",
+    "href": "session1.html#why-galaxy-and-what-we-add",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Why Galaxy, and what we add",
+    "text": "Why Galaxy, and what we add\n\nWhy Galaxy: a graphical interface, no command line, reproducible histories, and workflows you can save and re-run: the right fit for biologists with little programming experience.\n\nWhat the Galaxy workflow lacks: ChIP-specific QC, replicate reproducibility, comparative analysis and annotation, plus visualization. This week, we fill those gaps with Galaxy tools.\n\nVisualization is not a row of the previous table, but it is part of what we add this week."
+  },
+  {
+    "objectID": "session1.html#galaxy-in-a-nutshell",
+    "href": "session1.html#galaxy-in-a-nutshell",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Galaxy in a nutshell",
+    "text": "Galaxy in a nutshell\n\n\n\nA web platform: tools run on remote servers, all you need is a browser\nOpen source, developed since 2005 by an international community\nThousands of tools, each behind a form: no installation, no command line\nMany servers, one software: public ones (usegalaxy.org, .eu, .fr) and institutional ones, like InforBio’s ARTbio Galaxy that we use this week\nKeep learning: free tutorials on the Galaxy Training Network\n\n\n\n\n\nGeneral picture only, no clicking yet: the interface and its vocabulary (dataset, collection, history, workflow) are taught live in the hands-on that follows."
+  },
+  {
+    "objectID": "session1.html#galaxy-vocabulary",
+    "href": "session1.html#galaxy-vocabulary",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Galaxy vocabulary",
+    "text": "Galaxy vocabulary\n\nThree panels: tools (left), work area (centre: tool forms, results), history (right).\n\n\n\n\n\n\n\nWord\nWhat it is\n\n\n\n\nTool\nOne program behind a form (FastQC, Bowtie2…)\n\n\nDataset\nOne file in your history, with a datatype (fastqsanger.gz, bam…) and a database build (mm10)\n\n\nCollection\nSeveral datasets handled as one: a tool run on a collection runs on every element\n\n\nHistory\nYour analysis notebook: every dataset, and the exact tool + parameters that made it\n\n\nWorkflow\nA chain of tools saved to be re-run on new data (session 5)\n\n\n\n\nDatatype: Galaxy uses it to decide which tools can read the dataset (Bowtie2 only accepts fastqsanger*). A wrong datatype is the most common reason why a dataset does not show up in a tool form.\nDatabase build (dbkey): the genome assembly the coordinates refer to. Needed for the genome browsers (session 2 and 3: the “Visualize” choices IGV and UCSC use it). Bowtie2 sets it from the reference genome chosen; downstream tools inherit it.\nCollections: our 6 samples are paired-end, so a “list of pairs” (list:paired) = 6 elements, each with a forward and a reverse FASTQ. One click runs FastQC, Cutadapt, Bowtie2 on all 6 samples, and keeps R1 and R2 together."
+  },
+  {
+    "objectID": "session1.html#getting-started-with-galaxy-12",
+    "href": "session1.html#getting-started-with-galaxy-12",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "✋ Getting started with Galaxy (1/2)",
+    "text": "✋ Getting started with Galaxy (1/2)\n\nLog in to ARTbio Galaxy with the account you received\nHistory: create a new history (+ at the top of the history panel), rename it ChIP-seq training (click its name)\nImport the data from the shared library: Libraries → ChipSeq_Training → Raw Data → select all FASTQ → Add to History → as a Collection → List of Paired Datasets → name it FASTQ raw"
+  },
+  {
+    "objectID": "session1.html#getting-started-with-galaxy-22",
+    "href": "session1.html#getting-started-with-galaxy-22",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "✋ Getting started with Galaxy (2/2)",
+    "text": "✋ Getting started with Galaxy (2/2)\n\nCollections: click FASTQ raw to open it: 6 samples, each with a forward and a reverse file; &lt; to go back\nDatasets: open one FASTQ and click its title to expand it: size, datatype, database build, a preview\n\n Dataset details: how it was made, and the Edit button (name, datatype, build)\n\nTools: search Select first in the tool panel → Select first lines from a dataset → 8 lines of one FASTQ → Run\n\nWatch the new dataset: grey (queued) → orange (running) → green (done) or red (error, click it to read why)\nOpen it with the 👁 icon: these are 2 reads (4 lines each), the FASTQ format comes next\n\n\n\n\n\nEverything you run stays in the history, with its parameters: in session 5 we turn it into a workflow.\n\n\n\n\n\nStep 3 is the one that matters for the week: if the pairing goes wrong (R1 paired with the wrong R2), Bowtie2 will report very low concordant alignment rates. Galaxy pairs files on their names (_R1/_R2 or _1/_2): check the proposed pairs before clicking Build.\nStep 6 is only a pretext to run a first tool and see the job states. FastQC on the whole collection comes after the FASTQ format slides.\nIf someone loses their history: top of the history panel → “Switch to history” lists all of them; deleted datasets can be recovered (History options → “Show deleted”) until they are purged."
+  },
+  {
+    "objectID": "session1.html#what-youll-analyze-in-galaxy",
+    "href": "session1.html#what-youll-analyze-in-galaxy",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "What you’ll analyze in Galaxy",
+    "text": "What you’ll analyze in Galaxy\nThis is the design from earlier in practice: KO-ChIP as background, biological replicates, one comparative pair.\n\n\n\n\n\n\n\n\n\nChIP target\nGenotype\nRole in this course\nPeak-calling background\n\n\n\n\nHORMAD1\nWT\nBinding map\nHormad1KO ChIP\n\n\nHORMAD1\nHormad1KO\nSpecificity check: signal should vanish\nnone\n\n\nHORMAD1\nIho1KO\nComparative condition (cofactor KO, target still present)\nHormad1KO ChIP\n\n\n\n2 biological replicates per condition · PE 150bp · mm10 · data from Biot et al., 2024\n\n\n\nOnly WT vs. Iho1KO is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO) tests the antibody, not the biology.\n\n\n\nFor this course, the reads are limited to chromosome 9. The FASTQ files are in the Galaxy library ChipSeq_Training, folder Raw Data.\n\nHORMAD1 = meiotic chromosome-axis protein, neither a TF nor a histone mark. In Biot 2024 it is enriched at DSB hotspots, CTCF sites and functional elements (promoters/enhancers), i.e. localized sites → narrow mode.\nIho1KO: HORMAD1 drops at functional elements but is unchanged at CTCF sites (their Fig. 5B/C), a built-in “not everything changes the same way” result.\nBackground for every HORMAD1 ChIP, Iho1KO included: Hormad1KO. Biot et al., 2024 Methods: “a negative control was included (the corresponding knockout, except for CTCF, where input was used) to reduce background noise”, i.e. the knockout of the ChIP target."
+  },
+  {
+    "objectID": "session1.html#the-journey",
+    "href": "session1.html#the-journey",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "The journey",
+    "text": "The journey\n\n[S1]                  FASTQ\n                        │  sequencing QC + trim, then align\n                        ▼\n[S2]                   BAM\n                        │  mark duplicates + filter\n                        ▼\n                      clean BAM\n        ┌───────────────┼─────────────────┐\n        ▼               ▼                 │\n      ChIP QC       coverage              ▼\n[S3]                                 peak calling\n                                (per-replicate peaks)\n                               ┌──────────┴────────────┐\n                               ▼                       │\n                       reproducibility                 │\n                       (final peak set)                │\n                               │                       ▼\n[S4]                           │              differential analysis\n                               │                (final region set)\n                               └───────────┬───────────┘\n                                           ▼\n                 visualization / annotation / motif / enrichment\n                                           │\n                                           ▼\n[S5]                          build a reusable Galaxy workflow\n\n\nraw BAM is tagged [S2], not [S1]: it’s what S1 hands off, but the arrow right below it (mark duplicates + filter) is S2’s own work turning it into a clean BAM. Peak calling branches straight off the clean BAM from S2 (same as ChIP QC and coverage), it doesn’t wait on coverage. S3’s reproducibility check and S4’s differential analysis are parallel siblings, both working from the same per-replicate peaks, not a sequential chain: each produces its own final set, and both feed the same downstream visualization/annotation/motif step."
+  },
+  {
+    "objectID": "session1.html#data-at-each-stage",
+    "href": "session1.html#data-at-each-stage",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Data at each stage",
+    "text": "Data at each stage\nEach sample produces data in a different format as it progresses through the analysis:\n\n\n\n\n\n\n\n\nStage\nFormat\nWhat it represents\n\n\n\n\nAfter sequencingraw data\nFASTQ\nMillions of short reads, each a fragment of enriched or background chromatin\n\n\nAfter alignment\nBAM\nReads placed on the reference genome\n\n\nAfter coverage\nbigWig\nRead density along the genome\n\n\nAfter peak calling\nBED (narrowPeak / broadPeak)\nRegions where IP signal exceeds background\n\n\n\n\n\n\nThis session, we go as far as an aligned BAM, with the following steps:\nQC raw reads (FASTQ) → Trim adapters → QC Trimmed reads → Align the reads\n\n\n\n\nhere’s the full data journey across all five sessions"
+  },
+  {
+    "objectID": "session1.html#from-library-to-reads",
+    "href": "session1.html#from-library-to-reads",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "From library to reads",
+    "text": "From library to reads\nAfter library preparation, each ChIP DNA fragment (the insert) sits between two known adapters, which attach it to the flow cell and give the sequencing primer a place to bind.\n\n\n\n\nRead length is fixed by the run (our data: 2 × 150 bp)\nInsert size varies from fragment to fragment\nSingle-end: one end of each insert is read; paired-end: both ends, toward each other\nAdapters are synthetic sequences, and the same across the whole library (set by the kit).\n\n\n\n\nAdapters, ligated in library prep, carry: P5/P7 (pairs with the oligos fixed on the flow cell surface: anchoring + cluster amplification), an index (sample barcode), and the sequencing primer site next to the insert. The sequencing primer itself is not on the fragment nor fixed on the flow cell: it comes with the sequencing reagents and binds to that site. The first base read is the first base of the insert, so the adapter on the starting side never appears in the read. Insert = the ChIP DNA we care about; fragment = insert + adapters. Read-through is common in ChIP-seq because sonicated fragments can be shorter than the read length, especially with 2 × 150 bp reads. Left in, adapter sequence at the 3’ end makes reads fail to map or misalign, and distorts insert-size estimates\nP5/P7 (pairs with flow-cell oligos) – index (sample barcode) – sequencing primer site │ insert\n      primer binds here\n      ┌────────┐\nAdapter ──┴────────┴│ Insert ……………│── Adapter ▲ read starts here (base 1)"
+  },
+  {
+    "objectID": "session1.html#fastq-raw-reads",
+    "href": "session1.html#fastq-raw-reads",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "FASTQ: raw reads",
+    "text": "FASTQ: raw reads\nEach read has 4 lines:\n\n\nSingle-end (SE): one file, one read per insert\nPaired-end (PE): two files (R1, R2), one per end of the same insert"
+  },
+  {
+    "objectID": "session1.html#control-fastq-quality",
+    "href": "session1.html#control-fastq-quality",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "✋ Control FASTQ quality",
+    "text": "✋ Control FASTQ quality\n\n\n\nFind FastQC in Galaxy Tools panel, select fastq files and run it.\n\n\n\nFastQC checks sequencing quality across several modules, each flagged green (normal), orange (slightly abnormal), or red (unusual).\n\nExample report of bad data. (Source from Babraham Bioinformatics)\nAdapter content is flat at the start of the reads and rises toward the end: the read starts at the first base of the insert, so adapter can only appear once the read has passed the end of a short insert (see “From library to reads”).\nOn 2-colour instruments (NextSeq, NovaSeq), reads that run past the adapter too give poly-G tails: they show up in “Overrepresented sequences”."
+  },
+  {
+    "objectID": "session1.html#trim-adapters-qc-again",
+    "href": "session1.html#trim-adapters-qc-again",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "✋ Trim adapters, QC again",
+    "text": "✋ Trim adapters, QC again\n\n\n\nRemove the adapter sequence from the reads with Cutadapt: left in, it makes reads fail to map or misalign.\n\n\n\nParameters to set in Galaxy’s Cutadapt tool:\n\nSingle-end or Paired-end reads? → Paired-end\nRead 1 adapters → 5’ or 3’ (Anywhere) Adapters → Source → Enter custom sequence: name “Illumina Universal Adapter”, sequence AGATCGGAAGAG\nRead 2 adapters → 5’ or 3’ (Anywhere) Adapters → Source → Enter custom sequence: same name and sequence\nAdditional outputs to generate → Report (per-adapter statistics, readable by MultiQC)\n\n\n\n\nRe-run FastQC on the trimmed reads: adapter content should now be near zero, and read lengths now vary (reads from short inserts were shortened).\n\n\n\n\nWhy adapters end up in the reads is on the “From library to reads” slide.\n3’ (End), not “Anywhere”: in a standard Illumina library the adapter can only be at the 3’ end of a read (the read starts at the first base of the insert). “Anywhere” also searches the 5’ end and can occasionally trim real sequence.\nAGATCGGAAGAG is the start of the TruSeq adapter, shared by the Read 1 and Read 2 adapters, hence the same sequence for both."
+  },
+  {
+    "objectID": "session1.html#how-aligners-work",
+    "href": "session1.html#how-aligners-work",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "How aligners work",
+    "text": "How aligners work\n\n\n\nIndex the genome, once per build: a compressed, searchable copy of the sequence (Galaxy: “built-in index”)\nSeed: look up short exact pieces of the read in the index → candidate positions\nExtend: align the whole read at each candidate, with mismatches and gaps → best hit + score (MAPQ)\n\n\n\n\n\n\n\n\n\n\nData\nAligners\nWhy\n\n\n\n\nDNA, short reads (ChIP-seq, ATAC, WGS)\nBowtie2, BWA-MEM\nthe read is one continuous piece of the genome\n\n\nRNA-seq\nSTAR, HISAT2\nspliced: a read can span an intron\n\n\nLong reads (Nanopore, PacBio)\nminimap2\nlong, error-prone reads\n\n\n\n\n\n\n\nUse the aligner made for your data: a spliced aligner on ChIP-seq invents introns; a DNA aligner on RNA-seq loses every read that crosses an exon junction.\n\n\n\n\nWhy an index: searching 3 billion bases (2.7 Gb for mouse) for each of millions of reads one by one would take forever. The index is built once and reused for every sample aligned to that build: the same idea as the index of a book.\nIndex types: Bowtie2, BWA and HISAT2 use an FM-index (Burrows-Wheeler transform): small in memory (~3.5 GB for mouse) but slower to build. STAR uses an uncompressed suffix array: very fast, but needs ~30 GB of RAM for a mammalian genome.\nAn index is specific to a genome build (and to an aligner): an mm10 Bowtie2 index can’t be used with STAR, nor to align to mm39. On Galaxy, built-in indexes are prepared by the server admins; with “Use a genome from the history” Galaxy builds one on the fly (slow for a whole genome).\nSeed and extend: most reads have an exact-match seed somewhere; the extension step (dynamic programming, like Smith-Waterman) scores mismatches and gaps. End-to-end mode (Bowtie2 default) aligns the whole read; local mode may clip the ends (soft-clipping, S in the CIGAR).\nPseudo-aligners (Salmon, kallisto) only assign RNA-seq reads to transcripts for quantification: no genomic positions, so no BAM to browse. Not for ChIP-seq.\nBLAST (see the Bowtie2 slide notes) is not an NGS aligner: built for a few sequences against a database, too slow for millions of reads."
+  },
+  {
+    "objectID": "session1.html#index-seed-extend",
+    "href": "session1.html#index-seed-extend",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Index, seed, extend",
+    "text": "Index, seed, extend\n\n\nWalk through the three panels with one read:\n\nIndex: built once for mm10, reused for every read of every sample. Real indexes (FM-index) are smarter than a word table, but the idea is the same: jump straight to where a short sequence occurs.\nSeed: Bowtie2 takes several short substrings of the read (default ~20–22 bp in end-to-end mode, -L), allowing -N mismatches in the seed (we set -N 1), and looks them up. The read’s seeds point to candidate A and B.\nExtend: the full read is aligned at each candidate. Bowtie2 end-to-end score: 0 for a perfect match, −6 at most per mismatch (less on low-quality bases). A wins.\n\nThe MAPQ comes from the gap between the best and second-best scores: here A is clearly better, so a high MAPQ. If A and B had the same score (a repeat), Bowtie2 would pick one at random and give MAPQ 0 or 1: these are the reads filtered in session 2 (MAPQ ≥ 30).\nPositions and sequences are illustrative."
+  },
+  {
+    "objectID": "session1.html#align-the-reads",
+    "href": "session1.html#align-the-reads",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Align the reads",
+    "text": "Align the reads\nBowtie2 aligns each read to a known reference genome, fast enough for millions of short reads.\n\nReference genome build (e.g. mm10 vs. mm9): match it to your species and to any published data you’ll compare against\nOutput: SAM (human-readable) / BAM (compressed)\n\nkeeps the FASTQ read ID\nadds alignment coordinates, mapping quality (MAPQ), flags, etc.\n\nPaired-end: both mates are aligned together; a concordant (proper) pair faces each other, within a fragment length range you set (-I / -X)\nMulti-mapping reads (repeats): Bowtie2 reports one location at random, with a low MAPQ: filtered in session 2\nAlignment rate (in the log file): healthy is ≥ 70–80%; lower suggests missed adapter contamination, wrong genome/species, or degraded library\n\n\n\n\nThis is the finish line for today: an aligned, sorted BAM, ready for cleanup and QC in session 2.\n\n\n\n\nBLAST is used for a small number of short sequences to find where they come from, not built for NGS-scale data.\nTransition: “That’s the theory of FASTQ → BAM. Now let’s see how to do it in Galaxy, the tool we chose earlier (in the bioinformatics pipeline section) for exactly this.”"
+  },
+  {
+    "objectID": "session1.html#alignment-12",
+    "href": "session1.html#alignment-12",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "✋ Alignment (1/2)",
+    "text": "✋ Alignment (1/2)\nInput: the trimmed FASTQ collection (Cutadapt output). Run Bowtie2 → one BAM per sample\n\nIs this single or paired library → Paired-end; FASTQ Paired Dataset → the Cutadapt collection\n\nDo you want to set paired-end options? → Yes\n\nSet the minimum fragment length for valid paired-end alignments → 100\nSet the maximum fragment length for valid paired-end alignments → 1000\n\n\nWill you select a reference genome from your history or use a built-in index? → Use a built-in genome index; Select reference genome → mm10"
+  },
+  {
+    "objectID": "session1.html#alignment-22",
+    "href": "session1.html#alignment-22",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "✋ Alignment (2/2)",
+    "text": "✋ Alignment (2/2)\n\nSelect analysis mode → 2: Full parameter list\n\nDo you want to tweak alignment options? → Yes\n\nSet the number of mismatches to be allowed in a seed alignment during multiseed alignment → 1\n\n\nSave the bowtie2 mapping statistics to the history → Yes (alignment rate, read by MultiQC)\n\n\n\n\nRead the mapping statistics: what fraction of pairs aligned concordantly exactly 1 time? &gt;1 times? Overall alignment rate?\n\n\n\n\nWhy these settings:\n\n-I 100 -X 1000 (--minins/--maxins): a pair counts as concordant only if its fragment is 100 to 1000 bp. Default -X is 500: sonicated ChIP fragments can be longer, and with 2 × 150 bp reads a 500 bp cut-off would make long fragments discordant. Fragments &lt; 100 bp are mostly adapter dimers / very short inserts after trimming. Pairs outside the range are still reported but not as “proper pairs”, and the session 2 filter (samtools view, “Read is mapped in a proper pair”) removes them.\n-N 1: one mismatch allowed in the seed (default 0): slightly more sensitive, slightly slower. Useful with mouse strain polymorphisms vs. the C57BL/6 reference.\nBuilt-in mm10: same build as the GENCODE annotation (session 4), the ENCODE blacklist (session 2) and Biot et al. 2024. Bowtie2 also sets the dataset’s database build to mm10, which IGV/UCSC need later.\nGalaxy’s Bowtie2 returns a coordinate-sorted BAM, ready to index: nothing more to do before session 2.\n\nReading the statistics: “aligned concordantly &gt;1 times” = multi-mappers, removed by the MAPQ filter in session 2. On the chr9 subset, the overall alignment rate should be high (reads were pre-selected on chr9).\nCommand-line equivalent: bowtie2 -x mm10 -1 R1.fastq.gz -2 R2.fastq.gz -I 100 -X 1000 -N 1 2&gt; stats.txt | samtools sort -o sample.bam."
+  },
+  {
+    "objectID": "session1.html#session-summary",
+    "href": "session1.html#session-summary",
+    "title": "Session 1: Introduction ChIP-seq & Sequencing Quality Control",
+    "section": "Session summary",
+    "text": "Session summary\n\n\nKey ideas\n\nChIP-seq maps where a protein or mark sits on chromatin; narrow vs. broad enrichment drives later analysis choices\nAn analyzable experiment needs ≥ 2 biological replicates and a matched control\nReads start at the insert; short inserts make reads run into the adapter, so we trim\n\n\n\nWhat you did in Galaxy\nFASTQ → FastQC → Cutadapt → FastQC → Bowtie2 → aligned BAM\nCheckpoints:\n\nAdapter content ≈ 0 after trimming\nAlignment rate ≥ 70–80%\n\n\n\n\n\n\nNext session: clean the BAM (duplicates, filtering) and check whether the ChIP actually enriched."
+  },
+  {
+    "objectID": "session2.html#topics",
+    "href": "session2.html#topics",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Topics",
+    "text": "Topics\nLast session you produced aligned BAMs. Now: clean them up, and check whether the ChIP actually worked.\n\nInside a BAM: header, flags, mapping quality, fragment size\nCleaning up the BAM: mark duplicates & filter\nWhy sequencing-level QC isn’t enough\nCommon ChIP-specific QC metrics\nFrom reads to coverage: normalization and bigWig\nLooking at the data: the IGV genome browser"
+  },
+  {
+    "objectID": "session2.html#explore-bam-files-anatomy",
+    "href": "session2.html#explore-bam-files-anatomy",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Explore BAM files: anatomy",
+    "text": "Explore BAM files: anatomy\nA BAM = a header + one line per read (the compressed, binary version of SAM)\n\n\nHeader (@ lines)\n\n@HD: version, sort order (coordinate)\n@SQ: one line per chromosome (name, length) → the genome build\n@PG: programs that made the file (Bowtie2 + its command line)\n\n\nAlignment line: 11 mandatory columns + optional tags\n\n\n\n#\nField\nExample\n\n\n\n\n1\nRead name (from the FASTQ)\nSRR…1234\n\n\n2\nFLAG\n99\n\n\n3–4\nChromosome, position (1-based)\nchr9 43990012\n\n\n5\nMAPQ\n42\n\n\n6\nCIGAR (matches, indels, clipping)\n150M\n\n\n7–8\nMate chromosome, position\n= 43990180\n\n\n9\nTLEN (fragment length)\n318\n\n\n10–11\nSequence, base qualities\n\n\n\n\n\n\nWhy the header matters: @SQ lines tell which genome the reads were aligned to (chr9 length in mm10 = 124,595,110). Tools comparing BAMs, and genome browsers, need the same chromosome names and lengths: chr9 (UCSC style, mm10) vs. 9 (Ensembl style, GRCm38) is the classic mismatch.\n@HD SO:coordinate: sorted by position, which is required to build the index (.bai) that IGV and most tools need to jump to a region.\nOptional tags (columns 12+): AS (alignment score), XS (score of the second-best hit: present = the read has another candidate location), NM (edit distance), MD, YT:Z:CP (concordant pair, Bowtie2).\n= in column 7: the mate is on the same chromosome."
+  },
+  {
+    "objectID": "session2.html#what-a-bam-looks-like",
+    "href": "session2.html#what-a-bam-looks-like",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "What a BAM looks like",
+    "text": "What a BAM looks like\n\nA real excerpt (samtools view -h, sequences and qualities shortened) of a paired-end test BAM: nf-core test data, human chr22, aligned with BWA. Our Bowtie2 / mm10 BAMs have the same structure.\nThe two mates point to each other: mate position of one = position of the other\nTLEN has the same value, + for the leftmost mate, − for the other\nFLAG 99 / 147: first mate on +, second mate on −, a proper pair\n\n\nA BAM is binary: what you see here is its text version (SAM), as printed by samtools view -h or Galaxy’s “BAM-to-SAM” / “Samtools view” with SAM output.\nHeader: one @SQ per chromosome (here a 40 kb test piece of chr22). In our Bowtie2 BAMs: @SQ SN:chr9 LN:124595110 (and the other mm10 chromosomes), and @PG ID:bowtie2 with the full command line: the BAM records how it was made.\nTags: NM edit distance (0 = perfect match), AS alignment score, XS score of the best other location. BWA writes XS:i:0 when there is no real alternative; Bowtie2 omits XS in that case. A high XS close to AS → multi-mapper → low MAPQ.\n@RG (read group) is added by some pipelines to name the sample; Galaxy’s Bowtie2 only adds it if asked."
+  },
+  {
+    "objectID": "session2.html#explore-bam-files-flags-mapq-fragment-size",
+    "href": "session2.html#explore-bam-files-flags-mapq-fragment-size",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Explore BAM files: flags, MAPQ, fragment size",
+    "text": "Explore BAM files: flags, MAPQ, fragment size\n\n\nFLAG = a sum of yes/no properties\n\n\n\nBit\nMeaning\n\n\n\n\n1\npaired\n\n\n2\nproper pair\n\n\n4\nunmapped\n\n\n16\nreverse strand\n\n\n64 / 128\nfirst / second mate\n\n\n256\nsecondary\n\n\n1024\nduplicate\n\n\n\n99 = 1 + 2 + 32 + 64; 147 = 1 + 2 + 16 + 128\nDecode any flag: Explain SAM flags\n\nMAPQ: how sure is the aligner that this is the location?\n\nBowtie2: 0 – 42\n0 – 1: the read fits equally well elsewhere (repeat, multi-mapper)\n≥ 30: confidently unique → our filter later today\n\n\nTLEN / fragment size: distance between the outer ends of the two mates\n\n= the size of the sonicated fragment\nChIP-seq: expect a peak around 150 – 300 bp\n\n\n\nFLAG examples: 99 and 147 are the two mates of one proper pair (99: first mate, forward strand, its mate on the reverse strand; 147: second mate, reverse strand). 83/163 is the same pair the other way round. 1024 is set by MarkDuplicates (next slides): flagged, not removed.\nMAPQ is aligner-specific: Bowtie2 MAPQ is derived from the gap between the best and the second-best alignment score (AS vs. XS). 42 = unique perfect, 0/1 = equally good elsewhere. BWA goes up to 60. So the MAPQ 30 threshold is a convention, not a universal unit.\nFragment size: reads are only the two ends of the fragment; with PE data the aligner knows the full fragment. It is what bamCoverage uses for “paired-end extension” (coverage tracks) and MACS2 for BAMPE (session 3). Too short (&lt; 100 bp) or bimodal distributions point to over-sonication or adapter dimers."
+  },
+  {
+    "objectID": "session2.html#explore-your-bam-files",
+    "href": "session2.html#explore-your-bam-files",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "✋ Explore your BAM files",
+    "text": "✋ Explore your BAM files\nInput: the Bowtie2 BAMs (session 1)\n\nSamtools flagstat on the BAM collection\n\nWhat fraction of reads is mapped? Properly paired? Any duplicates flagged yet?\n\nSamtools view on one BAM (WT rep1), to read the header and a few reads\n\nWhat would you like to look at? → A filtered/subsampled selection of reads\nConfigure filters → Filter by regions → chr9:43984300-43985700\nOutput format → SAM, with the header\nOpen it (👁): find the @SQ line of chr9, the @PG line of Bowtie2, then the FLAG, MAPQ and TLEN of a pair\n\nbamPEFragmentSize (deepTools) on the BAM collection\n\nGet the distribution of fragment lengths → Yes (histogram)\nWhere is the mode of the fragment size? Same in all samples?\n\n\n\n\nExpected answers (chr9 course data): mapped and properly paired should be high (the reads were pre-selected on chr9); 0 duplicates in flagstat, since MarkDuplicates has not run yet: it comes next.\nStep 2: pick a pair with flags 99/147 and check that their TLEN are equal with opposite signs (+ for the leftmost mate, − for the other).\nStep 3: the mode should be around 150–300 bp (typical sonicated ChIP fragments). This is the “insert-size plot” referred to in the bamCoverage notes.\nCommand-line equivalents: samtools flagstat sample.bam; samtools view -h sample.bam chr9:43984300-43985700 | less; bamPEFragmentSize -b *.bam --histogram fragsize.png."
+  },
+  {
+    "objectID": "session2.html#mark-duplicates",
+    "href": "session2.html#mark-duplicates",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Mark duplicates",
+    "text": "Mark duplicates\nWhy: PCR copies of one fragment\n\nno new evidence, same fragment counted again\ntall, narrow towers that mimic enrichment\nbiased counts: QC, coverage, normalization\n\n\nHow: Picard MarkDuplicates flags them\n\nSame position + strand (+ mate) → duplicate\nClose on the flowcell → optical, otherwise → PCR\n\nThen: duplication rate → library complexity; filter out before QC, coverage, peaks\n\n\n\nMACS2 skips duplicates itself (--keep-dup 1), but coverage and QC tools read the BAM → filter anyway.\n\n\n\n\nLibrary prep amplifies fragments by PCR, so several reads can come from one original fragment. They add no independent evidence, can stack into towers that look like enrichment, and bias every read count downstream.\nLibrary complexity: does more sequencing depth buy new fragments, or just more copies of the same ones?\nMACS2 handles duplicates itself for peak calling (--keep-dup 1 by default), but coverage tracks, counts and QC read the BAM directly.\n1st by alignment position: determine duplicates by the 5′ start position and strand of each read (both mates for paired-end), then (physical position) distinguish the origin of duplicates by parsing the read name (inherited from FASTQ), if same lane, same tile and pixel distance smaller than a cutoff (default 100, 2500 recommended for novaseq), then classed as optical duplicates, otherwise PCR duplicates. PCR duplicates come from library preparation, they reflect library complexity. (They show how often you sequenced a molecule you’d already seen. A low PCR duplicate rate means most reads come from distinct original fragments, so the library still has plenty of unseen molecules left.) Optical duplicates come from the sequencing, a single cluster is read as if it were two.\nWhy PE helps: two fragments rarely share both ends by chance, so PE duplicates are mostly true copies. With SE (one end only), strong narrow peaks at high depth can produce “natural” duplicates from distinct fragments."
+  },
+  {
+    "objectID": "session2.html#blacklisted-regions",
+    "href": "session2.html#blacklisted-regions",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Blacklisted regions",
+    "text": "Blacklisted regions\nWhy: same regions light up in every sample, input included\n\nLow mappability: collapsed repeats (satellites, centromeres, telomeres, rRNA) → reads from many copies land on one\nHigh signal: extreme coverage, unrelated to the IP\n\n→ false peaks, distorted fingerprint / correlation / normalization\n\n\n\n\nENCODE Blacklist v2 (Amemiya et al., 2019): human, mouse, worm, fly.\n\n\n\n\nSome regions collect reads in every experiment, whatever the antibody, input included. Low mappability: repeats collapsed into too few copies in the reference assembly, so reads from many genomic copies land on one. High signal: extreme, unstructured coverage unrelated to the IP. Each region in the file is labelled “High Signal Region” or “Low Mappability”.\nBlacklist regions are a classic source of strong, reproducible “peaks”: they show up in every replicate, so reproducibility alone won’t catch them (same idea as “Reproducible ≠ real” in session 3).\nCounts from mm10-blacklist.v2.bed.gz (4th column): 2,555 High Signal Region, 880 Low Mappability.\nNo list for your species? It may not exist outside human/mouse/worm/fly; the Blacklist repo provides the tool to build one from input samples."
+  },
+  {
+    "objectID": "session2.html#cleaning-bam-files-12",
+    "href": "session2.html#cleaning-bam-files-12",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "✋ Cleaning BAM files (1/2)",
+    "text": "✋ Cleaning BAM files (1/2)\n\nPicard MarkDuplicates on each Bowtie2 BAM\n\nIf true do not write duplicates to the output file… → No (flag only, step 2 removes them)\nOutputs: marked BAM + metrics file (duplication rate)\n\nSamtools view on the marked BAM\n\nWhat would you like to look at? → A filtered/subsampled selection of reads\n\nConfigure filters → Filter by quality → 30 (drops ambiguous / multi-mapping reads)\nRequire that these flags are set → Read is mapped in a proper pair\nExclude reads with any of the following flags set → Read is a PCR or optical duplicate\n\nWhat would you like to have reported? → All reads retained after filtering and subsampling\nOutput format → BAM (-b)"
+  },
+  {
+    "objectID": "session2.html#cleaning-bam-files-22",
+    "href": "session2.html#cleaning-bam-files-22",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "✋ Cleaning BAM files (2/2)",
+    "text": "✋ Cleaning BAM files (2/2)\n\nSamtools view again, on the filtered BAM, to drop blacklisted reads\n\nUpload the blacklist: Upload → Paste/Fetch data → mm10-blacklist.v2.bed.gz, type bed, genome mm10\nWhat would you like to look at? → A filtered/subsampled selection of reads\n\nConfigure filters → Filter by regions → Regions from BED file → blacklist\n\nWhat would you like to have reported? → Reads dropped during filtering and subsampling (= reads outside the blacklist)\n\nRename the final BAMs: Click on Dataset details () → “Edit” button → Attributes → change “Name” field → Save.\n\n\n\n\nFinish line for the BAM cleanup: a clean, filtered BAM, ready for ChIP-specific QC. Run MultiQC on the MarkDuplicates metrics for one report across samples.\n\n\n\n\nCommand-line equivalents: MarkDuplicates without REMOVE_DUPLICATES; samtools view -b -q 30 -f 2 -F 1024; samtools view -b -L mm10-blacklist.v2.bed -U clean.bam -o /dev/null filtered.bam.\nWhy a separate run for the blacklist: samtools only has an include region filter (-L). Excluding means keeping the “dropped” reads (-U), and that inversion applies to every filter in the run, so MAPQ/flags and blacklist can’t share one run.\nWhy MAPQ ≥ 30 isn’t enough: reads from a collapsed repeat align uniquely to its single reference copy, so they keep a high MAPQ; and “High Signal Region” entries aren’t about mappability at all.\nAlternative tool: bedtools Intersect intervals with “Report only those alignments that do not overlap” (bedtools intersect -v), same result.\nKeep duplicates flagged (not removed) in step 1: the marked BAM keeps the full picture, and the metrics are the same either way.\n-f 2 (proper pair) already implies both mates are mapped, so no separate “unmapped” filter is needed.\nOptical duplicate distance: default 100 pixels; 2500 is recommended for patterned flow cells (NovaSeq). Check the sequencer of the course data before changing it.\nBlacklist on a PE BAM: samtools -L filters reads one by one, so a pair with one mate inside a blacklist region loses that mate only. Rare, and harmless for this course’s coverage and QC steps.\nGalaxy usually decompresses .gz on upload; if the type isn’t detected as bed, set it by hand."
+  },
+  {
+    "objectID": "session2.html#chip-specific-qc",
+    "href": "session2.html#chip-specific-qc",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "ChIP-specific QC",
+    "text": "ChIP-specific QC\nA failed IP can pass every sequencing-level check → did the ChIP actually enrich?\n\n\n\n\n\n\n\n\n\n\nQuestion\nMetric / approach\nTool\n\n\n\n\nDid each IP concentrate reads over background?\nFingerprint\nplotFingerprint\n\n\nDo replicates agree and separate from control?\nGenome-wide correlation, PCA\nmultiBamSummary + plotCorrelation / plotPCA\n\n\nWhat fraction of reads are found in the peaks?\nFRiP (session 3)\nplotEnrichment\n\n\n\n\n\n\n\nCompare ChIP vs. control and replicate vs. replicate · all tools from deepTools\n\n\n\n\n\nTwo waves of QC answer different questions. Session 1, sequencing-level: were the reads good quality, well-trimmed, well-aligned? The same regardless of the assay. Now, ChIP-specific: did the IP actually enrich? A perfectly sequenced library from a failed IP passes every sequencing-level check, so we need metrics comparing ChIP against control and replicate against replicate.\nFRiP needs peaks: we come back to it in session 3."
+  },
+  {
+    "objectID": "session2.html#did-the-chip-enrich",
+    "href": "session2.html#did-the-chip-enrich",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Did the ChIP enrich?",
+    "text": "Did the ChIP enrich?\n\n\nIdea: a working ChIP concentrates reads in a few regions\nHow: fingerprint = cumulative fraction of reads vs. fraction of genome\n\nBin the genome, count reads per bin\nSort bins low → high, plot cumulative read fraction\n\n\n\n\n\n\nA Lorenz curve, as in economics: bins = people, reads = money.\n\n\n\n\n\nAre reads concentrated in few bins or spread across many? Uniform coverage (no enrichment) would follow the diagonal.\nLorenz curve: in economics, people sorted poorest → richest vs. cumulative share of wealth. A good ChIP is a very unequal society: a few rich bins own most of the reads."
+  },
+  {
+    "objectID": "session2.html#reading-fingerprint-plots",
+    "href": "session2.html#reading-fingerprint-plots",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Reading fingerprint plots",
+    "text": "Reading fingerprint plots\n\nSource from deepTools plotFingerprint documentation.\n\n\n\nChIP bows away from its control → enrichment (the control bends too: shared background)\nFlat start = empty bins: unmappable regions, low depth, or very concentrated enrichment\nBroad marks give less distinct curves: not necessarily a failed ChIP\n\n\n\n\n\nA weak ChIP hugs its control’s curve. Even a control deviates from the diagonal: mappability, GC content and open chromatin create shared background in every sample.\nWorks best for well-defined, narrow enrichment (TFs, H3K4me3); broader marks give less distinct curves.\nFor factors that will enrich well-defined, rather narrow regions (e.g. transcription factors such as p300), the resulting plot can be used to assess the strength of a ChIP, but the broader the enrichments are to be expected, the less clear the plot will be. (deepTools documentation)"
+  },
+  {
+    "objectID": "session2.html#do-replicates-agree",
+    "href": "session2.html#do-replicates-agree",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Do replicates agree?",
+    "text": "Do replicates agree?\nIdea: replicates should enrich the same regions, which fingerprint can’t check\n\ntwo well-enriched replicates can still disagree\nsample swaps, batch effects go unnoticed\n\nHow: count reads per bin, per sample → compare samples\n\nCorrelation: rank-based (Spearman) → robust to depth and a few huge bins\nPCA: do replicates group together, apart from the control?\n\n\nTwo well-enriched replicates can still disagree on where the signal is, and fingerprint won’t catch sample swaps or batch effects.\nSpearman works on ranks: insensitive to sequencing depth and to a few very high coverage bins (the shared background again), which dominate a Pearson correlation.\nPCA on raw counts is sensitive to depth: read it alongside the correlation, or normalize first (e.g. CPM bigWigs + multiBigwigSummary).\nCorrelation vs. PCA, complementary:\n\nCorrelation: how similar is each pair? One number per pair + clustering tree → replicate agreement, ChIP-ChIP ≫ ChIP-control, outlier or swapped sample. All bins, rank-based.\nPCA: what drives the differences, and how much? Axes of variation + % explained → e.g. PC1 = HORMAD1 vs. Hormad1KO, PC2 = WT vs. Iho1KO; reps splitting along a PC = batch effect. Top 1000 most variable bins (--ntop).\nShort on time: correlation is the must-have."
+  },
+  {
+    "objectID": "session2.html#reading-the-correlationpca-results",
+    "href": "session2.html#reading-the-correlationpca-results",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Reading the correlation/PCA results",
+    "text": "Reading the correlation/PCA results\n\nExamples from deepTools plotCorrelation and plotPCA documentation.\n\n\nIt’s normal for ChIP to be correlated with control (shared background).\nThe question is relative: is ChIP-ChIP ≫ ChIP-control?"
+  },
+  {
+    "objectID": "session2.html#hands-on-chip-qc",
+    "href": "session2.html#hands-on-chip-qc",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "✋ Hands-on: ChIP QC",
+    "text": "✋ Hands-on: ChIP QC\nInput: the clean BAMs (all ChIPs + controls)\n\n\nplotFingerprint: BAM/CRAM file → all clean BAMs; Show advanced options → yes: Region of the genome to limit the operation to → chr9\nmultiBamSummary: BAM/CRAM file → all clean BAMs, 10 kb bins (default), Region of the genome to limit the operation to → chr9 → one read-count matrix\nplotCorrelation on the matrix: Correlation method → Spearman (default); Skip zeros → Yes\nIn Plotting type options, it is possible to:\n\nPlot the correlation values on top of the heatmap\nTweak min/max value for the heatmap intensities to better see the difference\n\nplotPCA on the same matrix with default settings\n\n\n\n\nCheck: ChIP curves bow away from the control? ChIP-ChIP correlation ≫ ChIP-control? Replicates together on the PCA?\n\n\n\n\nplotFingerprint: bins of 500 bp (--binSize), randomly sampled rather than tiled (--numberOfSamples, default 500,000) for speed.\nWhy chr9: deepTools samples bins over every chromosome in the BAM header, and the header lists the whole mm10 genome (we aligned to it), but the course reads are on chr9 only (~5 % of the genome). Without the region, ~95 % of the bins are empty in every sample: all curves stay at 0 until rank ~0.95, then shoot up, looking like extreme enrichment, identical for ChIP and Hormad1KO. That is an artifact of the subset, not biology. For multiBamSummary it only wastes time on empty bins (Skip zeros and the PCA’s most-variable bins ignore them), but limiting it keeps the two tools consistent.\nFingerprint, expected answer (chr9 course data): all 6 curves are close, a gentle bow, no sharp elbow. Flat start up to rank ~0.1: ~10 % of chr9 bins are empty in every sample (centromere, gaps, unmappable repeats), the same for all, so not informative. Compared with Hormad1KO rep2 (blue, the least bowed, same depth as the ChIPs): both WT replicates bow further away, Iho1KO sits in between → some enrichment, WT &gt; Iho1KO, but weak. This fits the low FRiP of HORMAD1 (session 3: a few % of reads in peaks): with so few reads in peaks, the fingerprint can’t show a strong elbow. Trap: Hormad1KO rep1 (orange) bows as much as WT rep1, not because it’s enriched but because it has only 3.2 M reads: a sparser sample piles its reads into fewer bins by chance, so the curve bends too. Compare samples of similar depth; the “synthetic” benchmark in the quality metrics corrects for this.\nNot in the hands-on, if someone asks: “Show advanced output settings” → “Save quality metrics” gives numbers instead of a curve (--outQualityMetrics, deepTools docs); the “Jensen-Shannon distance reference sample” (--JSDsample) is optional. Without it: AUC (lower = more focal), X-intercept (≈ % genome with no reads), elbow point, each with a “synthetic” benchmark (a perfect input at the same depth). With it: JS distance, 0 = looks like the control, higher = more enrichment; the plot’s reading rule as one number per sample. No fixed cutoff: compare samples with each other. Here the reference is the Hormad1KO ChIP.\nBin size: 10 kb is the default; smaller = more resolution, more noise.\nSkip zeros: ignores bins with zero reads in every sample (they would inflate the correlation).\nplotPCA: deepTools 4.0 plots samples directly (each dot = one sample). Older versions (3.x) needed --transpose for that: otherwise PC1 mostly reflects the shared background. “Number of rows to use” (--ntop, default 1000): only the most variable bins.\nSpearman and Heatmap are Galaxy’s defaults; on the command line --corMethod and --whatToPlot are required.\nCommand-line equivalents: plotFingerprint -b *.bam --region chr9 -plot fingerprint.png; multiBamSummary bins -b *.bam --region chr9 -o counts.npz; plotCorrelation -in counts.npz --corMethod spearman --whatToPlot heatmap --skipZeros -o cor.png; plotPCA -in counts.npz."
+  },
+  {
+    "objectID": "session2.html#seeing-the-signal-coverage-tracks",
+    "href": "session2.html#seeing-the-signal-coverage-tracks",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Seeing the signal: coverage tracks",
+    "text": "Seeing the signal: coverage tracks\nQC says the ChIP worked: now, where is the signal?\nIdea: reads → signal per bin, one light track per sample (bigWig)\n\n\n\n\n\nSource: deepTools bamCoverage documentation.\n\n\n\nHow:\n\nExtend reads to fragments\nCount fragments per bin\nNormalize for depth (not by default!)\n\n\n\nWhy not just look at the BAM: it lists reads one by one (heavy, slow to browse genome-wide), and samples have different depths, so raw counts aren’t comparable.\nWhy extend: a read is only one end of the fragment (150 bp read vs. a longer fragment). The protein sits somewhere along the fragment, so piling up whole fragments puts the signal over the binding site, not shifted to either side. With PE data the fragment is known exactly from the pair; with SE it has to be estimated.\nNormalization options: CPM (counts per million mapped reads, simple) or RPGC (“1× coverage”, needs the effective genome size). Default in deepTools = no normalization.\nEffective genome size = the mappable part of the genome, which grows with read length (longer reads place uniquely in more regions). deepTools gives one value per genome and read length (mm10, 150 bp: 2,497,610,741, see the deepTools table). MACS2’s -g mm (≈ 1.87e9) is an older built-in estimate. Don’t mix them up between tools.\nIf someone asks about a ChIP ÷ control track: deepTools bamCompare gives log2(ChIP/control) per bin. Tested on the course data, it is too noisy to read, even with 200 bp bins and smoothing, and agrees less with the called peaks than the separate tracks do: each bin divides two sparse counts (down-sampled data), and the KO-ChIP control shares background with the ChIP, so the contrast at peaks is small. That is why peak callers like MACS2 model the local background from the control over wider windows (1 kb, 10 kb) instead of dividing bin by bin (session 3)."
+  },
+  {
+    "objectID": "session2.html#get-coverage-tracks",
+    "href": "session2.html#get-coverage-tracks",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "✋ Get coverage tracks",
+    "text": "✋ Get coverage tracks\nInput: the clean BAMs (all ChIPs + controls)\nRun bamCoverage on each clean BAM → one bigWig per sample\n\nScaling/Normalization method → Normalize to counts per million (CPM)\nCoverage file format → bigwig\nShow advanced options → Yes\n\nExtend reads to the given average fragment size → paired-end extension\nCenter regions with respect to the fragment length → Yes (sharper signal for narrow peaks)\n\n\n\n\n\nAfter the break: explore these tracks in IGV.\n\n\n\n\n“Extend reads to the given average fragment size → paired-end extension” = --extendReads with no value: fragment taken from the two mates.\nWhy CPM: CPM and RPGC both divide by the sample’s mapped reads; RPGC only multiplies by a constant (effective genome size ÷ fragment length), so peaks and sample-to-sample differences look the same. RPGC reads as “× genome average” (10 = 10× the uniform 1× coverage) but needs the effective genome size (see previous slide’s note). RPKM/BPM also correct for bin length, useless with equal-size bins.\nExtend reads with PE 2 × 150 bp: Galaxy’s “paired-end extension” takes the real fragment from the two mates. Fragment &gt; 300 bp: fills the gap between mates, often where the binding site is. Fragment &lt; 300 bp: the mates overlap, and coverage follows the fragment rather than the two reads. With typical ChIP fragments (~150-300 bp) the mates already cover most of the fragment, so the effect is small here (unlike SE, where unextended reads split a narrow peak into two strand-shifted lumps), but it’s the correct setting and costs nothing. Check the fragment sizes on the insert-size plot (“Explore BAM files”).\nCenter reads: keeps the fragment but centers its coverage on the fragment middle, giving a sharper signal around enriched regions (deepTools docs). Useful for narrow targets like HORMAD1; skip it for broad marks.\nBin size: default 50 bp, fine for browsing and narrow peaks; smaller bins = more detail but bigger, noisier files; larger bins = smaller files, smoother tracks.\nDuplicates and blacklisted reads are already gone from the clean BAMs, so no need for bamCoverage’s own duplicate or blacklist options.\nCommand-line equivalent: bamCoverage -b chip.bam -o chip.bw --normalizeUsing CPM --extendReads --centerReads."
+  },
+  {
+    "objectID": "session2.html#igv-in-a-nutshell",
+    "href": "session2.html#igv-in-a-nutshell",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "IGV in a nutshell",
+    "text": "IGV in a nutshell\nIntegrative Genomics Viewer (Broad Institute / UC San Diego): an interactive genome browser for your own files\n\nReads (BAM), signal (bigWig), intervals (BED, peaks), annotations (genes)\nAny scale, from a whole chromosome down to single bases\nIGV Desktop (download, Java bundled) or IGV-Web (no install, runs in the browser)\n\n\n\n\n\nIGV displays; it does not align, normalize or call peaks. What you see is what upstream tools produced: check the files, not just the picture.\n\n\n\n\nWhy look at all: QC metrics summarize the whole genome; a browser shows whether the signal at a few known loci looks like what the biology predicts. It’s the fastest way to catch a wrong genome build, a sample swap, a ChIP that didn’t enrich, or artefacts (towers, repeats).\nIGV-Web is handy on locked-down training machines; Desktop is faster with big BAMs and supports batch scripts. Same logic in both.\nProgrammatic flavours exist (igv.js for web pages, igv-notebook for Jupyter, igvR for R) if someone asks."
+  },
+  {
+    "objectID": "session2.html#getting-your-galaxy-data-into-igv",
+    "href": "session2.html#getting-your-galaxy-data-into-igv",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Getting your Galaxy data into IGV",
+    "text": "Getting your Galaxy data into IGV\n\nGenome first: pick Mouse (mm10) in IGV’s genome menu, the build of your datasets (Galaxy: “database build” mm10)\nLoad the files, two ways:\n\nFrom Galaxy: click the 👁 of the BAM or bigWig → preview page → Visualize → IGV (local IGV must be running, with View &gt; Preferences &gt; Advanced &gt; Enable port 60151)\nDownload the BAM and its index (Galaxy’s download icon offers both), or the bigWig → IGV: File &gt; Load from File\n\n\n\n\n\n\nTwo consistency checks\n\nSame assembly for every track: mm10 ≠ mm39. Tracks from another build look plausible but sit at the wrong place\nSame chromosome names: chr9 (UCSC style, ours) vs. 9 (Ensembl style): a mismatch gives silently empty tracks\n\n\n\n\n\n\nA BAM needs its index (.bai, same name + .bai) next to it: it is what lets IGV jump to a region without reading the whole file. Galaxy keeps the index as metadata of the BAM dataset; when downloading, take both and keep the names matching (sample.bam + sample.bam.bai).\nbigWig files are indexed internally: one file is enough. They are much lighter than BAMs: the right format to browse signal genome-wide.\nThe Visualize → IGV choice sends the dataset URL to the IGV running on your laptop (port 60151). If nothing happens: IGV not open, port not enabled, or a firewall."
+  },
+  {
+    "objectID": "session2.html#navigating-igv",
+    "href": "session2.html#navigating-igv",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Navigating IGV",
+    "text": "Navigating IGV\n\n📷 Annotated IGV window: genome menu, locus box, ideogram, ruler, data panel (tracks), feature panel (genes), track names\n\n\nLocus box: a gene name (Apoa1) or coordinates (chr9:43,959,115-44,018,213)\nSeveral loci side by side: separate them with spaces\nZoom: + / −, double-click, or drag on the ruler; pan: drag the data panel\nClick a read, a bar or a feature to see its details\n\n\n\nThe ideogram (top) shows where you are on the chromosome; the red box is the current view.\nGene names are searched in the annotation loaded with the genome (RefSeq for mm10)."
+  },
+  {
+    "objectID": "session2.html#bam-tracks-what-you-see-is-filtered",
+    "href": "session2.html#bam-tracks-what-you-see-is-filtered",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "BAM tracks: what you see is filtered",
+    "text": "BAM tracks: what you see is filtered\n\nVisibility window: reads only drawn below ~30 kb; zoomed out, a BAM track looks empty → zoom in\nDownsampling: in dense regions IGV draws a subset of reads (max 100 per 50 bp window, marked by black bars); the coverage above them counts all reads\nDuplicates hidden by default (flag 1024, set by MarkDuplicates)\nMAPQ 0 reads drawn transparent (multi-mappers)\n\n\nRight-click on the track: Color alignments by read strand, View as pairs, Group by, expanded / squished / collapsed\n\nThese defaults are in View &gt; Preferences &gt; Alignments. They matter for interpretation: a peak “with no duplicates” in IGV may be full of them in the raw file, they are just hidden.\nThe coverage track (grey histogram above the reads) is computed on the fly from the reads passing IGV’s filters, not normalized: it is not the bigWig.\nMismatches with the reference appear as coloured bases in the reads (SNPs between the mouse strain and C57BL/6, or sequencing errors)."
+  },
+  {
+    "objectID": "session2.html#coverage-tracks-the-autoscale-trap",
+    "href": "session2.html#coverage-tracks-the-autoscale-trap",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Coverage tracks: the autoscale trap",
+    "text": "Coverage tracks: the autoscale trap\n\n\n\n\n\nAutoscale: each track scaled to its own maximum\n\n\n\n\n\n\nSame locus, Group Autoscale: one scale for all tracks\n\n\n\nBy default each track is scaled to its own maximum: read the range in the track’s top-left corner.\nTo compare: select the tracks → right-click → Group Autoscale, or Set Data Range… with the same values\n\nThis is the most frequent mistake in genome-browser figures in papers: two tracks with the same height but different scales.\nGroup autoscale = same scale, following the visible maximum; Set Data Range = fixed scale, which stays when you move (better for figures and for comparing loci).\nThe scale only makes sense if the tracks are normalized the same way: our bigWigs are all CPM (previous hands-on)."
+  },
+  {
+    "objectID": "session2.html#look-at-your-bam-in-igv",
+    "href": "session2.html#look-at-your-bam-in-igv",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "✋ Look at your BAM in IGV",
+    "text": "✋ Look at your BAM in IGV\nOpen IGV, genome Mouse (mm10). Load, for WT rep1: the MarkDuplicates BAM and the clean BAM (with their indexes)\n\nGo to chr9:43,959,115-44,018,213. Where are the reads? Zoom in on the coverage bump until they appear\nClick the coverage at the top of the bump: depth in each BAM?\nRight-click → Color alignments by → read strand. Where are the + and − reads relative to the summit?\nRight-click → View as pairs: how long are the fragments? (compare with your bamPEFragmentSize plot)\nView &gt; Preferences &gt; Alignments → untick Filter duplicate reads. What changes in the MarkDuplicates BAM? In the clean BAM? Why?\nLook for transparent reads (MAPQ 0) in the MarkDuplicates BAM: are there any left in the clean BAM?\n\n\nExpected answers:\n\nThe view is ~59 kb: above the 30 kb visibility window, so only the coverage is shown, “Zoom in to see alignments”. The bump is the peak at chr9:43,984,306-43,985,687 (called in both WT replicates, fold enrichment 3.5–4.2, q ≈ 1e-31 / 1e-46).\nThe clean BAM is lower: duplicates, low-MAPQ reads and improper pairs were removed.\nStrand shift: + strand reads pile up on the left of the binding site, − strand reads on the right (only the 5′ end of each fragment is sequenced); the summit sits between them. The same logic as “extend reads to fragments” in bamCoverage.\nShould match the mode of the fragment-size histogram (150–300 bp).\nDuplicates appear in the MarkDuplicates BAM (they were only flagged); nothing changes in the clean BAM: they were removed by samtools view. Re-tick the box afterwards.\nNone in the clean BAM: MAPQ ≥ 30 filter."
+  },
+  {
+    "objectID": "session2.html#check-the-signal-by-eye",
+    "href": "session2.html#check-the-signal-by-eye",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "✋ Check the signal by eye",
+    "text": "✋ Check the signal by eye\nLoad all bigWigs in IGV, same scale (select them → right-click → Group Autoscale). Compare WT, Iho1KO, Hormad1KO at:\n\nchr9:106,860,000-106,900,000\nchr9:22,340,000-22,370,000 (vs. the first locus?)\nchr9:21,326,548-21,409,981\n\nFor each locus: is the signal in the ChIP only, or in the control too? Same in WT and Iho1KO?\n\nIGV loci, expected answers:\nWhat the peak calls of sessions 3 and 4 give at these loci (MACS2 q 0.05 per replicate, ChIP-R reproducible set, DiffBind):\n\nchr9:106,860,000-106,900,000: a strong peak in all four samples, ~106,876,000-106,888,000 (fold enrichment 4.8–9.8 in WT, 3.7–7.4 in Iho1KO), reproducible, not differential in DiffBind → real HORMAD1 binding, kept without IHO1.\nchr9:22,340,000-22,370,000: the strongest reproducible peak of chr9 in WT, ~22,350,800-22,357,000 (fold 14–17.5 in both replicates), and no peak at all in either Iho1KO replicate; DiffBind: 3.2× lower in Iho1KO (FDR 2e-23) → lost without IHO1. Compare with locus 1: CPM doesn’t correct IP efficiency, so “weaker in Iho1KO” only means something because Iho1KO keeps its signal at locus 1.\nchr9:21,326,548-21,409,981: only a few weak peaks (fold ≤ 2.1), each called in a single replicate, none reproducible → noise, not binding.\n\n\nTake-home: real signal is in the ChIP, not in the control, in both replicates. Worth checking by eye before peak calling (session 3): a peak caller returns peaks even on noise.\nAlso ask: narrow or broad peaks? “Flat” or “high” only means something side by side, on the same scale.\nNext session: call peaks with MACS2, and check whether they’re reproducible across replicates."
+  },
+  {
+    "objectID": "session2.html#session-summary",
+    "href": "session2.html#session-summary",
+    "title": "Session 2: Exploring ChIP-seq Data",
+    "section": "Session summary",
+    "text": "Session summary\n\n\nKey ideas\n\nA BAM line = where a read aligned (position, FLAG, MAPQ, fragment size)\nDuplicates, multi-mappers, improper pairs and blacklisted regions → removed before any QC or signal\nSequencing QC ≠ ChIP QC: fingerprint and replicate correlation tell whether the IP enriched\nbigWig = normalized signal (CPM); compare tracks only on the same scale\n\n\n\nWhat you did in Galaxy & IGV (~3h)\n\nBAM → flagstat, samtools view, bamPEFragmentSize\nMarkDuplicates → filter (samtools view) → MultiQC\nplotFingerprint → multiBamSummary / plotCorrelation / plotPCA\nbamCoverage → bigWig\nIGV: BAM at read level, bigWigs side by side\n\n\n\n\n\n\nDeliverable: clean, filtered BAMs + bigWig coverage tracks + ChIP-level QC figures, ready for session 3."
+  },
+  {
+    "objectID": "session4.html#topics",
+    "href": "session4.html#topics",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Topics",
+    "text": "Topics\nSession 3: peaks per replicate and a reproducible peak set per genotype.\nNow: does HORMAD1 binding change between Hormad1WT and Iho1KO? And what do these regions tell us?\n\nDifferential binding analysis (comparative design)\nExploring the regions: signal, genes, motifs & functional enrichment"
+  },
+  {
+    "objectID": "session4.html#peak-guided-count-in-consensus-regions",
+    "href": "session4.html#peak-guided-count-in-consensus-regions",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Peak-guided: count in consensus regions",
+    "text": "Peak-guided: count in consensus regions\n\n\n\n\nE.g.: DiffBind packs the whole chain into one tool.\n\n\n\n\nPeaks only say where to count, the numbers come from the BAMs. Nothing from IDR or ChIP-R enters the count table: no p-values, no scores. Their role ended at defining the regions. The same matrix serves both purposes: PCA and clustering to check the replicates behave, then the per-region test."
+  },
+  {
+    "objectID": "session4.html#differential-binding-with-diffbind-12",
+    "href": "session4.html#differential-binding-with-diffbind-12",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "✋ Differential binding with DiffBind (1/2)",
+    "text": "✋ Differential binding with DiffBind (1/2)\nHormad1WT vs. Iho1KO, 2 replicates each. Run DiffBind, one Group per genotype:\n\nGroup: Name → Hormad1WT\n\nPeak files → Hormad1WT rep1, rep2 narrowPeak (q 0.05, session 3)\nRead BAM files → Hormad1WT rep1, rep2 clean BAMs, same order as the peaks\nControl BAM files → leave empty\n\nGroup: Name → Iho1KO\n\nPeak files → Iho1KO rep1, rep2 narrowPeak (q 0.05, session 3)\nRead BAM files → Iho1KO rep1, rep2 clean BAMs, same order as the peaks\nControl BAM files → leave empty"
+  },
+  {
+    "objectID": "session4.html#differential-binding-with-diffbind-22",
+    "href": "session4.html#differential-binding-with-diffbind-22",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "✋ Differential binding with DiffBind (2/2)",
+    "text": "✋ Differential binding with DiffBind (2/2)\n\nOnly include peaks in at least this many peaksets in the main binding matrix → 2 (default): a site must be a peak in ≥ 2 of the 4 samples\nUnderlying method… → DESeq2 (default); FDR Threshold → 0.05 (default)\nOutput Options → Output Format: Tabular; Visualising the analysis results → Yes (PCA, MA, heatmap)\n\n\n\n\nReplicates per condition: 2 is the minimum the tool accepts. It runs, but with low power: only large, consistent changes pass the FDR. Plan ≥ 3 for your own experiments.\n\n\n\n\nGalaxy tool: IUC DiffBind wrapper (the bgruening Tool Shed entry points to galaxyproject/tools-iuc), DiffBind 3.12. Exactly 2 groups, min. 4 samples. No normalization, factor or covariate field: the wrapper never calls dba.normalize, so DiffBind’s default applies, library-size normalization (full library size). One comparison only: group 1 vs. group 2.\nScore Column (default 5, the narrowPeak score) and “Lower score is better?” (No): leave as is for MACS2 narrowPeak.\nWhy no control BAMs: DiffBind subtracts them per site (control reads scaled to the ChIP’s depth). The result is no longer a raw count: smaller, but noisier, which breaks the count model DESeq2 assumes; the DiffBind author notes the effect isn’t well studied. Here it would remove about half the reads at peaks (Hormad1KO FRiP ≈ half the WT FRiP) and Hormad1KO rep1 (3.2 M reads on chr9 vs. ~10 M for the ChIPs) would be scaled up ×3. And it isn’t needed: WT and Iho1KO share the same background, which largely cancels in the comparison. Controls did their job at peak calling. (Whether DiffBind subtracts by default depends on its version; leaving the field empty avoids the question.)\nSummits: blank = 200 → every consensus site is re-centered on its summit, 401 bp wide (2 × 200 + 1), despite what the tool’s help text implies.\nMinimum overlap 2 (default): a site enters the consensus if it’s a peak in at least 2 of the 4 samples, e.g. both WT replicates. Single-sample calls are dropped, but genotype-specific sites (in both WT replicates, lost in Iho1KO) are kept: exactly the sites the test is looking for. 3 would keep mostly sites shared by both genotypes and bias the test towards “no change”; stricter overlaps suit designs with more replicates.\n2 replicates and DESeq2: it works, because DESeq2 borrows information across all sites to estimate the variability (dispersion shrinkage), but power is low: expect only large, consistent changes to pass FDR 0.05. Aim for 3+ replicates in your own designs.\nWhy library-size normalization suits this comparison: in Iho1KO, HORMAD1 drops at many sites in the same direction (functional elements, Biot et al., 2024), which breaks the “most sites unchanged” assumption behind normalizing on reads in peaks. Library size doesn’t rely on it.\nWhy not DiffBind Hormad1WT vs. Hormad1KO? Removing the target makes signal vanish at every true site at once: it confirms the antibody is specific (session 1), it doesn’t discover a change in binding, and it breaks the “most sites unchanged” assumption behind the test.\nENCODE blacklist option: not needed, blacklisted reads were already removed from the clean BAMs in session 2.\nNormalization: to make the counts comparable between samples, so that a difference in the model reflects biology rather than how much sequencing each sample got. Full library size: ignores the count matrix entirely. The factor comes from the total number of reads in the BAM, and DiffBind divides those totals by a common denominator (libFun, mean by default) to produce the factors.\nReading the results (chr9 course data, per-replicate q 0.05 peaks called against the pooled Hormad1KO control):\n\nResult: 101 sites at FDR ≤ 0.05, 100 of them higher in Hormad1WT, median log2 fold 1.45 (~2.7×), 86 drop more than 2×. The one site higher in Iho1KO (chr9:101,068,647-101,069,048) has a small fold (−0.90) and a weak FDR (0.009), likely noise. → HORMAD1 binding is lost or reduced in Iho1KO at many sites, not redistributed.\nTabular output: significant sites only, one row per site, with a header line. Columns: Chrom, Start, End, Name, Score, Strand, then Conc = log2 mean normalized reads over the 4 samples, Conc_Hormad1WT, Conc_Iho1KO, Fold = DESeq2 log2 fold Hormad1WT − Iho1KO (positive = more in WT), p.value, FDR. To get every tested site (the “101 out of N”), rerun with FDR Threshold → 1.\nMA plot: x = log concentration (overall site strength), y = log2 fold. Blue cloud = all sites (density), pink = FDR ≤ 0.05, blue line = no change, red line = loess fit (running average of the fold). The red line stays on 0: most sites don’t change, so the normalization isn’t biased. The pink points sit almost all above it: loss in Iho1KO. The strongest sites (log concentration &gt; 7.5) have the largest folds (2.5-3.4).\nVolcano: same story, lopsided to the right, strongest FDRs (10⁻²⁰ to 10⁻³²) at log2 fold 2.5-3.5. Sites with log2 fold &lt; ~0.7 don’t pass: with 2 replicates, only large changes reach FDR 0.05.\nBoxplot (significant sites): median log2 normalized reads 6.8 in WT vs. 5.3 in Iho1KO (~110 vs. ~40 reads per 401 bp site). Reduced, not zero: residual binding or background? Check against Hormad1KO (IGV or computeMatrix heatmap) before saying “absent”.\nHeatmap and PCA: the wrapper draws both with contrast = 1, th = FDR threshold, i.e. on the significant sites only (DiffBind manual, dba.plotPCA: “PCA plot using significantly differentially bound sites”). The genotype separation (PC1 97 %) is therefore built in by the selection; read them only as “replicates agree”. For an unbiased replicate check, use session 2’s multiBamSummary + plotCorrelation/plotPCA.\nLibrary-size normalization keeps the overall drop visible (Iho1KO FRiP below WT on the same peaks, session 3); normalizing on reads in peaks would partly absorb it as “technical”.\nBiology (Biot et al., 2024): robust HORMAD1 binding at hotspots requires IHO1 (“In Mei4KO and Iho1KO mice, we detected very few HORMAD1 or SYCP3 peaks overlapping with hotspots (4%–5% of all peaks)”), while ~37 % of WT HORMAD1 peaks sit at CTCF sites. Expectation to test next: lost sites ≈ hotspots, unchanged sites ≈ CTCF sites."
+  },
+  {
+    "objectID": "session4.html#an-alternative-csaws-window-based-idea",
+    "href": "session4.html#an-alternative-csaws-window-based-idea",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "An alternative: csaw’s window-based idea",
+    "text": "An alternative: csaw’s window-based idea\n\n\n\n\n\nTest first, define regions after (the reverse of the previous slide).\nUseful when peak boundaries are hard to pin down (e.g. broad marks), or when you don’t trust the consensus peak set.\n\n\n\n\n\nNo peak calling, no consensus set: the genome is tiled into small fixed windows and every replicate is counted in every window. Each window is tested, then adjacent windows are merged into clusters and their p-values combined, so the FDR is controlled per region, not per window. The isolated orange window fails once it stands alone as its own cluster.\nMerging is grouping only, no statistics. combineTests then reduces each cluster’s window p-values to one cluster p-value (Simes), and BH runs across clusters. The isolated window has one p-value where the domain has six, so it gains nothing from combining and doesn’t survive the correction.\nLow-abundance windows are filtered out before testing, otherwise most of a tiled genome is empty background."
+  },
+  {
+    "objectID": "session4.html#what-do-we-actually-want-to-show",
+    "href": "session4.html#what-do-we-actually-want-to-show",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "What do we actually want to show?",
+    "text": "What do we actually want to show?\n\n\n\n\n\n\n\nQuestion\nTool\n\n\n\n\nWhat does signal look like around TSS / peak centers, on average?\ncomputeMatrix + plotHeatmap / plotProfile\n\n\nWhere do peaks fall relative to genes?\nChIPseeker\n\n\nIs there an enriched sequence motif?\nMEME / HOMER\n\n\nAre target genes enriched for a function?\ngProfiler\n\n\n\n\n\n\nDon’t let noise back into the figure you’re about to interpret, visualize only the reproducible peak set (session 3) or differential regions (session 4)."
+  },
+  {
+    "objectID": "session4.html#how-does-signal-look-around-regions",
+    "href": "session4.html#how-does-signal-look-around-regions",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "How does signal look around regions?",
+    "text": "How does signal look around regions?\n\nSource from deeptools computeMatrix documentation.\n\ncomputeMatrix scans each region’s window and calculates a score based on the bigWig signal per region (computeMatrix -R peaks -S bigWig)\nplotHeatmap draws that matrix directly, each row a region, colored by signal\nplotProfile averages all rows into one line, which shows the signal shape across regions"
+  },
+  {
+    "objectID": "session4.html#two-ways-to-anchor-the-window",
+    "href": "session4.html#two-ways-to-anchor-the-window",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Two ways to anchor the window",
+    "text": "Two ways to anchor the window\n\nSource from deeptools computeMatrix documentation.\ncomputeMatrix makes you pick one, there’s no default:\n\nReference-point: a fixed anchor (a peak summit, or a TSS from a GTF), plot a fixed window around it\nScale-regions: stretch every region to a common length, see signal across the whole body, useful when regions vary a lot in size\n\nThe choice follows the question, not a rule: narrow peaks have a summit worth anchoring on, broad domains vary in width so the body is what matters, but anchoring on a TSS is common for either. This is the last, and softest, place the narrow/broad contrast shows up.\nOn the command line, mode is a required subcommand (computeMatrix reference-point …); the Galaxy form preselects scale-regions, so it has to be changed for peaks."
+  },
+  {
+    "objectID": "session4.html#signal-at-the-lost-sites-computematrix-12",
+    "href": "session4.html#signal-at-the-lost-sites-computematrix-12",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "✋ Signal at the lost sites: computeMatrix (1/2)",
+    "text": "✋ Signal at the lost sites: computeMatrix (1/2)\nWhere HORMAD1 drops in Iho1KO (DiffBind): gone, or only reduced?\n\nmake the DiffBind output a BED:\n\nRemove beginning of a file: Remove first → 1 line\nCut: Cut columns → c1-c6; when the output is ready, clic the pencil icon (“Edit attributes”) of the dataset, select “Datatypes”, set “New Type” to bed. Rename the dataset to DiffBind.bed (or similar) for clarity."
+  },
+  {
+    "objectID": "session4.html#signal-at-the-lost-sites-computematrix-22",
+    "href": "session4.html#signal-at-the-lost-sites-computematrix-22",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "✋ Signal at the lost sites: computeMatrix (2/2)",
+    "text": "✋ Signal at the lost sites: computeMatrix (2/2)\n\nRun computeMatrix:\n\nRegions to plot → the DiffBind BED\nScore file → provide the 6 bigWigs (session 2): Hormad1WT, Hormad1KO, Iho1KO × 2 replicates\n\nSample order matters → Yes, in that order\n\nWould you like custom sample labels? → Select “Yes” if you haven’t rename indivually the bigwig files, provide customized labels (ex: Hormad1WT_rep1 Hormad1WT_rep2 Hormad1KO_rep1 Hormad1KO_rep2 Iho1KO_rep1 Iho1KO_rep2)\ncomputeMatrix has two main output options → reference-point\n\nThe reference point for the plotting → center of region\nDistance upstream of the start site… → 3000; Distance downstream of the end site… → 3000\n\nShow advanced options → yes: Convert missing values to 0? → Yes\n\n\n\nWhy clean the DiffBind file: “Regions to plot” only accepts bed or gtf. The DiffBind tabular output has a header line (Chrom Start End …) and 6 extra columns after Strand (Conc … FDR) that aren’t standard BED. Remove the header, keep the first 6 columns, set the datatype. (Alternative to the first step: Select lines that match an expression → NOT Matching → ^Chrom.)\nWhy Hormad1KO: it’s the no-target baseline. If Iho1KO sits at the Hormad1KO level, binding is gone; above it, reduced. Without it the plot can only say “lower”. The DiffBind boxplot already hinted at “reduced”: ~40 normalized reads per site in Iho1KO vs. ~110 in WT.\nSample order: Hormad1WT first, then Hormad1KO, then Iho1KO. The reference (WT) and the baseline (Hormad1KO) come first, so Iho1KO is read against both. With “Sample order matters” left at No, the columns follow the history order (e.g. alphabetical: Hormad1KO, Hormad1WT, Iho1KO), harder to read. Select the bigWigs in that order in the multi-select.\nAll 6 bigWigs are CPM (session 2), so they’re comparable, Hormad1KO rep1’s lower depth included.\nReference-point, center: every DiffBind site is 401 bp, re-centered on its summit, so there’s nothing to scale and the center is the summit. Defaults to change: scale-regions → reference-point, beginning of region (TSS) → center, 500/1500 → 3000/3000 (symmetric). ±3 kb because HORMAD1 enrichment is wide: Biot et al., 2024 report signal up to ~5 kb around hotspots, with side enrichment ~1.5 kb from the center. ±5 kb shows all of it.\nConvert missing values to 0: bins without coverage count as 0 instead of being dropped from the average. Harmless here.\nBin size 10 (default) is fine for ~100 regions. Region sorting is left to plotHeatmap.\nOptional, a stronger figure: add a second Select regions with the unchanged sites (DiffBind rerun with FDR Threshold → 1, filtered on FDR &gt; 0.05). The heatmap then shows two blocks, lost vs. unchanged, the same split used later for motifs.\nCommand-line equivalent: computeMatrix reference-point --referencePoint center -b 3000 -a 3000 -R diffbind.bed -S WT_1.bw … Iho1KO_2.bw --samplesLabel WT_1 … --missingDataAsZero -o matrix.gz."
+  },
+  {
+    "objectID": "session4.html#plot-it-plotheatmap-plotprofile-12",
+    "href": "session4.html#plot-it-plotheatmap-plotprofile-12",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "✋ Plot it: plotHeatmap (+ plotProfile) (1/2)",
+    "text": "✋ Plot it: plotHeatmap (+ plotProfile) (1/2)\nBoth read the same matrix, Matrix file from the computeMatrix tool → the computeMatrix output.\n\nplotHeatmap: one heatmap per sample, one row per site\n\nShow advanced options → yes\n\nThe x-axis label → distance from summit (bp);\nThe y-axis label for the top panel → CPM\nLabel shown in the plot for the reference-point → summit\nLabels for the regions plotted in the heatmap → lost_in_Iho1KO (no spaces)\n\n\nplotProfile (optional): the average of all rows, one line per sample\n\nShow advanced options → yes\n\nMake one plot per group of regions → Yes (all 6 samples on one panel)\nLabel shown in the plot for the reference-point → summit"
+  },
+  {
+    "objectID": "session4.html#plot-it-plotheatmap-plotprofile-22",
+    "href": "session4.html#plot-it-plotheatmap-plotprofile-22",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "✋ Plot it: plotHeatmap (+ plotProfile) (2/2)",
+    "text": "✋ Plot it: plotHeatmap (+ plotProfile) (2/2)\nQuestions:\n\nIn Iho1KO, is HORMAD1 gone (at the Hormad1KO level) or reduced?\nDo the replicates agree? Is the effect the same at every site, or only some?\nWhat does the WT signal look like around the summit: a sharp point, or wider?\n\n\nSame scale for every sample by default: plotHeatmap takes the color range from the whole matrix (1st-98th percentile of all samples together) and gives the summary profiles a common y-axis (checked in the deepTools source). No zMin/zMax needed for a fair comparison.\nRows are sorted by mean signal, highest on top (default), so the strongest sites come first.\nplotProfile is optional: the heatmap already has one profile per sample on top, on a shared y-axis. Its only extra is “Make one plot per group of regions”: by default it draws one panel per sample; per group puts all 6 lines on one panel, which makes the comparison immediate.\nAxis labels: the defaults (“distance from TSS (bp)”, “genes”) assume TSS-centered gene regions. Here the center is a peak summit and the top panel is mean CPM, so relabel to avoid “why TSS?”.\nExpected answers (chr9 course data, the 101 DiffBind sites):\n\nGone, mostly: at the summit, Iho1KO (~2.2-2.4 CPM) sits at the Hormad1KO level (~2.3-2.4), against ~8 / 9.5 in WT. Only a few top rows keep a faint trace of signal in Iho1KO. So the DiffBind boxplot’s ~40 reads per site in Iho1KO were mostly background, the same background Hormad1KO has (sticky / open chromatin, or antibody cross-reactivity; see its FRiP in session 3). Lesson: “lower” from DiffBind becomes “gone” only once compared with the no-target control.\nReplicates agree (WT rep2 a bit stronger at the summit, 9.5 vs. 8 CPM; the two Hormad1KO and the two Iho1KO lines overlap). The effect is at every row: these sites were selected for it, so that’s expected, not a discovery. The gradient is in the WT strength (strong on top, weak at the bottom); Hormad1KO and Iho1KO look alike everywhere.\nA sharp center (~±500 bp) on a raised background: WT stays at ~4-4.5 CPM across the whole ±3 kb window, about twice the Hormad1KO / Iho1KO level (~2), with a shoulder at ~1-1.5 kb upstream; the strongest rows are blue across the whole window. HORMAD1 isn’t a point-like TF signal. Biot et al., 2024 describe wide HORMAD1 enrichment around hotspots with side enrichment ~1.5 kb from the center.\nBonus, don’t over-read: Iho1KO shows two faint bumps ~1.3 kb on each side of the summit (~2.7 vs. ~2.2 CPM), a little above Hormad1KO, near WT’s shoulder. Worth a look in IGV at a few top sites; not a hands-on question.\n\nWhy the CPM values look large: each chr9 BAM has ~10 M reads instead of ~200 M, so the same pileup becomes a ~20× higher CPM. Compare samples within the plot, not with genome-wide values.\nAcross all 6 samples, one row has a dark red (zero) stretch on the right side: a region without reads in every sample (blacklisted or unmappable), not biology.\nRegion labels: one label per region set, separated by spaces, so “lost in Iho1KO” counts as 3 labels for 1 set and the tool fails (“length new labels != length original labels”). Use underscores. Same rule for sample labels in computeMatrix. With two region sets (lost + unchanged): lost_in_Iho1KO unchanged.\nCommand-line equivalents: plotHeatmap -m matrix.gz --refPointLabel summit --regionsLabel lost_in_Iho1KO --xAxisLabel \"distance from summit (bp)\" --yAxisLabel CPM -o heatmap.png, plotProfile -m matrix.gz --perGroup -o profile.png."
+  },
+  {
+    "objectID": "session4.html#annotating-peaks-with-chipseeker",
+    "href": "session4.html#annotating-peaks-with-chipseeker",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Annotating peaks with ChIPseeker",
+    "text": "Annotating peaks with ChIPseeker\nChIPseeker takes a peak set and a GTF* annotation file, and reports where the peaks fall relative to genes.\n\n\n\nExample figure of annotated CTCF peaks from Exploring Epigenomic Datasets by ChIPseeker.\n\n\n\n\n\nGTF (General Transfer Format) is a standard annotation format with one line per feature and 9 columns of feature information, can be downloaded from databases such as Ensembl, UCSC, or GENCODE."
+  },
+  {
+    "objectID": "session4.html#where-are-the-lost-sites-chipseeker",
+    "href": "session4.html#where-are-the-lost-sites-chipseeker",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "✋ Where are the lost sites? ChIPseeker",
+    "text": "✋ Where are the lost sites? ChIPseeker\n\nGet the gene annotation: Upload → Paste/Fetch data → paste the GTF link, then Type → gtf, Genome → mm10\nhttps://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M10/gencode.vM10.annotation.gtf.gz\nRun ChIPseeker:\n\nPeaks file → the DiffBind BED (from the computeMatrix step)\nAnnotation source → Use a GTF from history; Select a history GTF → the GENCODE GTF\nOutput Format → Tabular\nOutput PDF of plots? → Yes (default)\nAdvanced Options → TSS upstream region / TSS downstream region → 3000 / 3000 (default)\n\n\nQuestions:\n\nIn the table: which columns give each site’s category, its nearest gene, and its distance to the TSS?\nIn the PDF: which category holds most lost sites? Are most of them within 3 kb of a TSS, or farther?\n\n\nOutputs: “Annotated Peaks” table = the input regions plus one row-wise annotation each: annotation (Promoter (≤1kb), Intron, Distal Intergenic…), nearest gene (geneId, transcriptId, gene coordinates and strand) and distanceToTSS (bp, signed by the gene’s strand). The PDF summarizes them: pie and bar of the categories, upset plot (overlapping categories), and the distance-to-TSS plot, sites binned by distance (0-1, 1-3, 3-5, 5-10, 10-100, &gt; 100 kb) up- or downstream. The question reads the distance plot; the table gives the per-site value.\nGalaxy tool: ChIPseeker wrapper (bgruening/galaxytools, Tool Shed owner rnateam), ChIPseeker 1.32. It builds the gene model from the GTF (makeTxDbFromGFF), runs annotatePeak, and draws plotAnnoPie, plotAnnoBar, upsetplot and plotDistToTSS. The last plot’s title is hard-coded (“Distribution of transcription factor-binding loci…”): HORMAD1 isn’t a TF, ignore the title.\nWhy GENCODE: its GTF uses UCSC-style chromosome names (chr1, chr2…), like our mm10 BAMs and peaks. An Ensembl GTF uses 1, 2… : nothing matches, and every peak comes out unannotated or the tool fails. The file chosen is the comprehensive annotation on the reference chromosomes (CHR), GENCODE’s main file. Release M10 is GRCm38.p4 = mm10; any GRCm38 release fits (M25 is the last one), don’t mix with GRCm39 (M26+).\nUpload by URL: Galaxy fetches the file itself, no FTP client needed; the .gz is decompressed on upload. FTP upload is only for large files on your own computer. ARTbio has no built-in mm10 GTF for ChIPseeker, so the upload is needed.\nPeaks file: the cleaned BED from the computeMatrix hands-on. ChIPseeker also accepts the raw DiffBind tabular file with “Peaks file has header?” → Yes.\nTSS region ±3 kb (default): a peak within 3 kb of a TSS is called “Promoter” (split into ≤1 kb, 1-2 kb, 2-3 kb in the plots).\nAnswers: the goal is to read the outputs, not to reach a biological conclusion. Table: annotation (category), geneId / transcriptId (nearest gene), distanceToTSS (bp). PDF: the largest slice of the pie / bar gives the main category; the distance plot shows how many sites fall within 0-3 kb of a TSS vs. farther. Let trainees read their own numbers.\nCommand-line equivalent (R): annotatePeak(readPeakFile(\"lost.bed\"), TxDb = makeTxDbFromGFF(\"gencode.vM10.annotation.gtf\"), tssRegion = c(-3000, 3000))."
+  },
+  {
+    "objectID": "session4.html#motif-discovery",
+    "href": "session4.html#motif-discovery",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Motif discovery",
+    "text": "Motif discovery\nTFs recognize their target binding sites by DNA sequence pattern → motifs. Tools like MEME and HOMER are commonly used.\n\n\n\n\n\nHow to find motif from binding sequences?\n\n\n\nIn practice\n\nRegions: peaks or DiffBind sites, summit ± 50-100 bp\nSequences from the genome (mm10), not the BAM: Extract Genomic DNA → FASTA\nMotif search: MEME-ChIP (FASTA) or HOMER (BED + genome)\n\n\n\nThe DNA sequence itself is a clue. Many TFs bind a specific short motif, and the motif is often enriched in the peaks of a ChIP-seq experiment for that TF.\nHORMAD1 doesn’t bind DNA directly (it’s recruited to chromatin by other proteins), so there’s no motif of its own to find."
+  },
+  {
+    "objectID": "session4.html#reading-a-sequence-logo",
+    "href": "session4.html#reading-a-sequence-logo",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Reading a sequence logo",
+    "text": "Reading a sequence logo\n\n\n\n\n\nA full-height stack with one big letter: that position is almost always that exact base\nA short stack with several letters: several bases are seen there, it’s a loose position\n\n\n\n\n\nFormally: each column’s height (0-2 bits for DNA) is information content, how far the real base distribution there is from an equal 25/25/25/25 split (maximum uncertainty, log₂(4) = 2 bits, since telling apart 1 of 4 equally likely bases takes 2 yes/no questions). One base present in every sequence reaches the full 2 bits; a 50/50 split of two bases is 1 bit; equal use of all four bases is 0 bits, an empty-looking column. (Logos on a relative-entropy scale can exceed 2, check the axis.)\nEach letter’s own height = its frequency at that position × the column’s total bits, so the letters in a stack always sum to the stack’s height: frequency sets the proportion inside the stack, information content sets how tall the whole stack is.\nGeneral formula: H = −Σ pᵢ·log₂(pᵢ). For a uniform distribution over k options this reduces to H = log₂(k), the maximum-entropy case, hence log₂(4) = 2 for unconstrained DNA."
+  },
+  {
+    "objectID": "session4.html#functional-enrichment",
+    "href": "session4.html#functional-enrichment",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Functional enrichment",
+    "text": "Functional enrichment\ngProfiler takes a list of genes and reports which Gene Ontology (GO) terms, pathways, or other functional categories are overrepresented.\n\nExample of gProfiler output from web interface.\n\n\nBefore trusting GO terms from peaks: each peak is assigned to one gene (usually the nearest TSS), so a peak far from any gene may be linked to the wrong one. GREAT was designed to handle this (McLean et al., 2010).\n\n\n\n\nHow GREAT works (McLean et al., 2010):\n\nEach gene gets a “regulatory domain” instead of only its nearest peaks: by default a basal region around the TSS (5 kb upstream, 1 kb downstream), extended on both sides until it reaches the neighbouring genes’ basal regions, up to 1 Mb. A peak in a large intergenic region can be linked to the genes on either side instead of being forced onto one.\nIt tests against genome coverage, not gene counts: for each GO term, it computes the fraction of the genome covered by the regulatory domains of that term’s genes, then asks whether more peaks fall there than that fraction predicts (binomial test over regions). Genes in large gene deserts are expected to catch more peaks by chance, so they no longer create false enrichment.\nIt also runs the classic gene-based test (hypergeometric) and recommends trusting terms significant in both.\nPractical: web tool (great.stanford.edu), supports mm10; export the peak BED file from Galaxy and upload it there.\n\nNot every protein regulates genes: for chromosome-axis proteins like HORMAD1, overlap with hotspots / CTCF sites / promoters says more than GO terms (that’s what Biot et al., 2024 did).\ngProfiler performs ORA (over-representation analysis). In R, ChIPseeker hands enrichment to clusterProfiler (ORA with a hypergeometric test); the Galaxy ChIPseeker tool only annotates and plots, no enrichment."
+  },
+  {
+    "objectID": "session4.html#session-summary",
+    "href": "session4.html#session-summary",
+    "title": "Session 4: Differential Binding & Peak Annotation",
+    "section": "Session summary",
+    "text": "Session summary\n\nDifferential binding, Hormad1WT vs. Iho1KO (DiffBind, DESeq2, FDR 0.05) → sites where HORMAD1 binding changes\nSignal at those sites in all 3 genotypes (computeMatrix + plotHeatmap, (optional) plotProfile) → gone or reduced in Iho1KO?\nWhere they fall relative to genes (ChIPseeker, GENCODE GTF)\nTheory only: motif discovery (MEME / HOMER) and functional enrichment (gProfiler / GREAT)\n\n\nDeliverable: differential sites + heatmap + annotated sites, ready for session 5.\n\nStory of the afternoon: DiffBind says where HORMAD1 changes (almost all lost in Iho1KO), the heatmap says how much (down to the Hormad1KO level), ChIPseeker says where (expected: away from promoters, i.e. hotspots, Biot et al., 2024). Motifs would say who brings HORMAD1 there (PRDM9 at lost sites, CTCF at unchanged, expectation not run here)."
+  },
+  {
+    "objectID": "session5.html#topics",
+    "href": "session5.html#topics",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Topics",
+    "text": "Topics\nLast session you got regions of interest and annotated them.\nNow: look back at the full pipeline, turn your history into something you can re-run.\n\nRecap: the pipeline you built\nMaking analyses reusable\nClosing: good practices & pitfalls"
+  },
+  {
+    "objectID": "session5.html#from-fastq-to-biological-insight",
+    "href": "session5.html#from-fastq-to-biological-insight",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "From FASTQ to biological insight",
+    "text": "From FASTQ to biological insight\n\n[S1]                  FASTQ\n                        │  QC + trim, then align\n                        ▼\n[S2]                  raw BAM\n                        │  mark duplicates + filter\n                        ▼\n                      clean BAM\n        ┌───────────────┼─────────────────┐\n        ▼               ▼                 │\n      ChIP QC       coverage              ▼\n[S3]                                 peak calling\n                                (per-replicate peaks)\n                               ┌──────────┴────────────┐\n                               ▼                       │\n                       reproducibility                 │\n                       (final peak set)                │\n                               │                       ▼\n[S4]                           │              differential analysis\n                               │                (final region set)\n                               └───────────┬───────────┘\n                                           ▼\n                 visualization / annotation / motif / enrichment\n                                           │\n[S5]                          build a reusable Galaxy workflow\n\n\n\n\nEvery branch on this diagram is something you ran this week. What’s left is turning that sequence of clicks into a reusable workflow."
+  },
+  {
+    "objectID": "session5.html#from-a-history-to-a-galaxy-workflow",
+    "href": "session5.html#from-a-history-to-a-galaxy-workflow",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "From a history to a Galaxy workflow",
+    "text": "From a history to a Galaxy workflow\nEverything you’ve clicked through since session 1 (QC, trimming, alignment, filtering, peak calling, etc.) lives in your Galaxy history.\nGalaxy can convert that history into a workflow: a reusable, shareable pipeline that you can re-run on new samples with one click, and hand to a colleague.\n\nHow to do it?\nClick “History options” → “Extract Workflow” → select the steps to keep → “Create Workflow”\n\n\n\nThis is today’s real deliverable alongside the figures."
+  },
+  {
+    "objectID": "session5.html#mistakes-to-avoid",
+    "href": "session5.html#mistakes-to-avoid",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Mistakes to avoid",
+    "text": "Mistakes to avoid\n\n\n\n\n\n\n\nPitfall\nWhy it bites\n\n\n\n\nUnnormalized bigWig comparison\nDifferent sequencing depths lead to misleading comparisons\n\n\nSkipping blacklist filtering\nArtifact-prone regions inflate peak counts\n\n\nWrong SE/PE mode in MACS2\nFragment size model assumes the wrong read structure\n\n\nWrong effective genome size in MACS2\nWrong background noise estimation\n\n\nRelaxed-threshold trap for IDR\nModel can’t characterize noise it never saw\n\n\nIgnoring normalization in differential analysis\nDifferential calls can just reflect sequencing depth differences, not biology\n\n\nGenome build mismatch\nWrong gene assignments"
+  },
+  {
+    "objectID": "session5.html#galaxy-good-practices",
+    "href": "session5.html#galaxy-good-practices",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Galaxy good practices",
+    "text": "Galaxy good practices\n\nRename datasets meaningfully (not “MACS2 on data 12”)\nTag datasets by sample/replicate/stage for quick scanning\nUse collections to run tools on all replicates at once\nHide intermediate outputs you don’t need to revisit\nClean the history before extracting a workflow\nAnnotate the final workflow so it’s reusable by future-you"
+  },
+  {
+    "objectID": "session5.html#using-public-data-where-to-find-it",
+    "href": "session5.html#using-public-data-where-to-find-it",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Using public data: where to find it",
+    "text": "Using public data: where to find it\n\n\n\nWhat you need\nWhere\nIdentifiers\n\n\n\n\nRaw reads (FASTQ)\nGEO → SRA (NCBI), or ENA (EBI, same data)\nGSE (study) → GSM (sample) → SRR / ERR (run)\n\n\nProcessed files (bigWig, peaks)\nGEO supplementary files, ENCODE portal\nGSM, ENCFF…\n\n\nReprocessed ChIP-seq (one pipeline for all)\nChIP-Atlas, Cistrome DB\nSRX / GSM\n\n\n\n\n\n\n\nThe accession is in the paper’s Data availability section: for our data, Biot et al. 2024 → GSE262343. Then read the GEO sample pages: genome build, single/paired-end, read length, which sample is the control, how many replicates.\n\n\n\n\nGEO holds the description and processed files; the reads themselves are in SRA (mirrored in ENA and DDBJ). One GSM can have several SRR runs (several lanes): they must be merged before or after alignment.\nProcessed files from GEO are only usable if the genome build matches yours (many older studies are on mm9/hg19: liftOver/CrossMap, or start from the reads).\nChIP-Atlas and Cistrome DB re-run public data through one pipeline: handy to compare your target with what is known (e.g. CTCF in mouse testis), but check their genome build and thresholds."
+  },
+  {
+    "objectID": "session5.html#using-public-data-getting-it-into-galaxy",
+    "href": "session5.html#using-public-data-getting-it-into-galaxy",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Using public data: getting it into Galaxy",
+    "text": "Using public data: getting it into Galaxy\n\nReads from SRA: tool Faster Download and Extract Reads in FASTQ format from NCBI SRA (fasterq-dump): paste the SRR accessions → FASTQ, as a paired collection for PE data\nReads from ENA: copy the FASTQ links of the run (Read Files table) → Upload → Paste/Fetch data\nProcessed files (bigWig, BED): Upload → Paste/Fetch data with the file URL; set the type and the genome (mm10)\nAnnotations (genes, cCREs, repeats): Galaxy tool UCSC Main table browser (session 3)\n\n\n\n\n\nThen the same workflow as this week: your extracted workflow re-runs on public data with a few clicks.\n\n\n\n\nSRA Run Selector (from a GEO or SRA page: “Send results to Run Selector”) gives the list of SRR with their metadata (sample name, layout, read length) and an “Accession List” to paste into Galaxy.\nfasterq-dump on a full ChIP-seq run can take a while (tens of millions of reads); start with one sample to check the layout.\nAlways rename datasets with sample names after download: SRR numbers are unreadable in a history."
+  },
+  {
+    "objectID": "session5.html#coming-up-next",
+    "href": "session5.html#coming-up-next",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Coming up next",
+    "text": "Coming up next\nHands-on (~2h):\n\nExtract history as a workflow\nClean up and annotate the workflow so it’s reusable by future-you\n\nDeliverable: a saved, reusable Galaxy workflow covering the full FASTQ-to-annotated-peaks analysis."
+  },
+  {
+    "objectID": "session5.html#build-your-own-workflow",
+    "href": "session5.html#build-your-own-workflow",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "✋ Build your own workflow",
+    "text": "✋ Build your own workflow\nFor each history:\n\nextract the workflow\ngive a name to the workflow and select the steps you want to keep\nclean up the workflow (reorganize, rename inputs/outputs)\nannotate the workflow (add descriptions, tags, etc.)\nsave the workflow"
+  },
+  {
+    "objectID": "session5.html#extract-your-workflow",
+    "href": "session5.html#extract-your-workflow",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "✋ Extract your workflow",
+    "text": "✋ Extract your workflow"
+  },
+  {
+    "objectID": "session5.html#edit-your-workflow",
+    "href": "session5.html#edit-your-workflow",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "✋ Edit your workflow",
+    "text": "✋ Edit your workflow"
+  },
+  {
+    "objectID": "session5.html#combine-your-workflows",
+    "href": "session5.html#combine-your-workflows",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "✋ Combine your workflows",
+    "text": "✋ Combine your workflows"
+  },
+  {
+    "objectID": "session5.html#where-to-get-help-afterwards",
+    "href": "session5.html#where-to-get-help-afterwards",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Where to get help afterwards",
+    "text": "Where to get help afterwards\nQuestions? Reach out anytime:\n\nGTN (Galaxy Training Network): tutorials with different datasets\nGalaxy Help forum\nAnd of course, the InforBio team: https://inforbio.github.io"
+  },
+  {
+    "objectID": "session5.html#thank-you",
+    "href": "session5.html#thank-you",
+    "title": "Session 5: Recap & a Reusable Workflow",
+    "section": "Thank you!",
+    "text": "Thank you!\nAnd now… you are free to run your own workflows!\n\n\n\nvia GIPHY"
+  },
+  {
+    "objectID": "session3.html#topics",
+    "href": "session3.html#topics",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Topics",
+    "text": "Topics\nLast session you got clean BAMs, coverage tracks, and ChIP-specific QC.\nNow: call peaks, look at them, and check that they’re reproducible across replicates.\n\nPeak calling with MACS2: the model behind the button\nLast ChIP QC: FRiP\nVisualizing peaks: IGV & UCSC\nPeak reproducibility (descriptive design)"
+  },
+  {
+    "objectID": "session3.html#macs2-step-14-pileup",
+    "href": "session3.html#macs2-step-14-pileup",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "MACS2 step 1/4: pileup",
+    "text": "MACS2 step 1/4: pileup\n\n\n\n\nPE data: fragments come from the pairs → no model to build\n(Zhang et al., 2008)\n\n\nThe question: where does the ChIP have more fragments than its control predicts? MACS2 answers it in 4 steps: pileup → local background → test → peaks.\nStep 1: reads → fragments, stacked (ChIP and control separately). Setting: input format (PE: fragments from the pairs; SE: estimate d).\nMACS2 is no longer developed; MACS3 is the successor (same model, used by nf-core). We use MACS2 because it’s what our Galaxy server offers.\nWith PE data (our case), MACS2 takes each fragment directly from its two mates (-f BAMPE), so there’s no d to estimate: d is just the observed mean fragment length. With SE, MACS2 builds a model from the offset between + and − strand read peaks to estimate d, then extends each read by d. Without -f BAMPE, MACS2 treats a PE BAM as SE and ignores the mates."
+  },
+  {
+    "objectID": "session3.html#macs2-step-24-local-background",
+    "href": "session3.html#macs2-step-24-local-background",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "MACS2 step 2/4: local background",
+    "text": "MACS2 step 2/4: local background\n\n\n\n\nControl: sets λ_local\n\nGenome size: sets λ_BG. Default is human!\n\n\nStep 2: expected count λ from the control, at several scales. Settings: control file, effective genome size.\nλ_local takes the maximum of the control’s expected count over windows of d, 1 kb and 10 kb, and the genome-wide λ_BG: the most conservative background wins, so a local bump in the control raises the bar for the ChIP there.\nλ_BG = total fragments × d / genome size: that’s why the effective genome size matters. MACS2’s default is human (hs); for mouse use mm (≈ 1.87e9). Too large a genome size → λ_BG too low → too many peaks."
+  },
+  {
+    "objectID": "session3.html#macs2-step-34-test",
+    "href": "session3.html#macs2-step-34-test",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "MACS2 step 3/4: test",
+    "text": "MACS2 step 3/4: test\n\n\n\n\nA peak beats its control:\n\nvs. input → above chromatin background\nvs. mock IP → also above non-specific pulldown\nvs. target-KO ChIP (here: Hormad1KO) → only signal that depends on the protein\n\n\n\n\n\nStep 3: Poisson p-value of the ChIP pileup given λ_local, at each position. Nothing to set here; the control chosen in step 2 decides what the test means (callout).\nWithout a control, MACS2 still runs, using the ChIP itself to estimate λ (λ_BG and the large 10 kb window only, so a peak doesn’t raise its own background), with weaker confidence: background bumps (open chromatin, sticky regions) look like peaks."
+  },
+  {
+    "objectID": "session3.html#macs2-step-44-peaks",
+    "href": "session3.html#macs2-step-44-peaks",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "MACS2 step 4/4: peaks",
+    "text": "MACS2 step 4/4: peaks\n\n\n\n\nCutoff: p or q value, sets how many peaks you get\n\nMode: narrow (default) or broad\n\n\nStep 4: cutoff → merge close regions → drop short ones → summit. Settings: p or q cutoff; narrow vs. broad mode (next slide)."
+  },
+  {
+    "objectID": "session3.html#narrow-mode-vs.-broad-mode",
+    "href": "session3.html#narrow-mode-vs.-broad-mode",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Narrow mode vs. broad mode",
+    "text": "Narrow mode vs. broad mode\nSteps 1-3 are identical in both modes; they diverge at step 4. Both also always produce a _peaks.xls file with full peak info and run parameters.\n\n\n\n\n\n\n\n\n\nnarrow mode (default)\n--broad mode\n\n\n\n\nExample use for\nHORMAD1 (this course), CTCF, H3K4me3\nH3K27me3\n\n\nStep 4\nCutoff (q/p) → bridge gaps &lt; read length → drop regions &lt; d\nApplied twice: strict cutoff → strong regions; loose --broad-cutoff, gaps &lt; 4d → domains (strong regions nested inside)\n\n\nOutput files\n_peaks.narrowPeak + _summits.bed\n_peaks.broadPeak (domains) + _peaks.gappedPeak (domains with strong sub-regions); no summits\n\n\n\n\n--call-summits (off by default, narrow mode only) splits a peak into multiple sub-peaks if it has more than one local maximum, useful when nearby binding events get merged into one broad-looking region.\nIn narrow mode, step 4 is a single q/p-value cutoff: bins that clear it become peaks, done. Broad mode uses two different cutoffs because broad marks (H3K27me3, H3K9me3) don’t have uniform signal across their domains, they have patches of strong enrichment separated by weaker-but-still-real enrichment, all within one biological domain. MACS2 runs step 4 twice, with two different roles: - Strict cutoff (the normal -q/-p) → identifies the confidently-enriched “core” sub-regions. These become the strong blocks nested inside a gappedPeak. - Loose cutoff (–broad-cutoff) → identifies everything weakly-enriched, then uses it to bridge strict-cutoff regions that are close together (gap &lt; 4d, where d is the fragment size estimated back in step 1). Two strong cores connected by a stretch that clears the loose cutoff get merged into one continuous domain.\n“Narrow” doesn’t cap the peak width: a peak is any stretch above the cutoff, so a wide enriched region gives a wide narrowPeak, and a relaxed cutoff (p 0.01) widens peaks further. Expected for HORMAD1: at hotspots its enrichment covers up to ~5 kb, with a central peak and two flanking peaks ~1.5 kb from the center, linked to DSB end resection (Biot et al., 2024, Fig. 2). Biot et al. used the default narrow mode (MACS2 2.2.6, --format BAMPE, -p 0.01, KO ChIP as control), the loose threshold being for IDR; our hands-on uses the same settings except q 0.05. So the HORMAD1 peaks you call may be a bit narrower than Biot’s."
+  },
+  {
+    "objectID": "session3.html#call-peaks-with-macs2-12",
+    "href": "session3.html#call-peaks-with-macs2-12",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Call peaks with MACS2 (1/2)",
+    "text": "✋ Call peaks with MACS2 (1/2)\nInput: the clean BAMs. Run MACS2 callpeak on each ChIP replicate (WT and Iho1KO, 2 each) → one narrowPeak per replicate\n\nAre you pooling Treatment files? → No; ChIP-Seq Treatment File → the ChIP BAM\nDo you have a Control file? → Yes; Are you pooling Control files? → Yes; ChIP-Seq Control File → both Hormad1KO BAMs (rep1 + rep2)\nFormat of Input Files → Paired-end BAM\nEffective genome size → M.musculus (1.87e9) (here we analyze only chr9, we’ll use the user defined value 1.2e8 for the hands-on)"
+  },
+  {
+    "objectID": "session3.html#call-peaks-with-macs2-22",
+    "href": "session3.html#call-peaks-with-macs2-22",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Call peaks with MACS2 (2/2)",
+    "text": "✋ Call peaks with MACS2 (2/2)\n\nBuild Model → Do not build the shifting model (PE: fragments are known)\nPeak detection based on → q-value; q-value cutoff → 0.05 (default, normal threshold)\nAdditional Output Files → Peaks as tabular file (for MultiQC); Peak summits\n\n\n\n\n\nDon’t forget to rename the dataset if they are in a collection: Click on Dataset details () → “Edit” button → Attributes → change “Name” field → Save.\nThese peaks feed FRiP, ChIP-R (optional) and DiffBind (session 4). The reproducibility check later in this session calls its own peaks, with a loose threshold.\n\n\n\n\n\nWhy q 0.05 here: these per-replicate peaks feed tools that expect confident peaks. ChIP-R wants a normal threshold. DiffBind only uses peaks to pick the regions to count (sites in ≥ minOverlap samples); a loose set would add noise regions to test and weaken the FDR.\nIDR is the exception: it needs to see the noise to model it, so peaks are called loosely (p 0.01, ENCODE pipeline; also Biot et al. 2024: MACS2 --format BAMPE -p 0.01, KO ChIP as control) and IDR does the filtering. The Galaxy MACS2 + IDR tool used later runs MACS2 with that loose threshold itself.\nWhy a pooled control: the two Hormad1KO replicates have very different depths (chr9 course data: rep1 3.2 M reads, rep2 10.1 M; full data: 59 M and 194 M). By default MACS2 scales the larger dataset down to the smaller one (--scale-to small), so a ~10 M ChIP paired with the 3.2 M control is treated as if it had 3.2 M reads: less power, fewer peaks. First run on the full data (controls paired by replicate): rep1 peak sets far smaller than rep2 (FRiP of Iho1KO rep1 on its own peaks 0.66 % vs. 3.53 % for rep2; WT rep1 2.61 % vs. 4.46 %). MACS2 merges the control files (no averaging): 13.3 M pooled reads on chr9, scaled down to the ChIP’s depth, so no artificial excess of control. ENCODE does the same: chip.ctl_depth_ratio (default 1.2), “If ratio of depth between controls is higher than this, then always use a pooled control for all replicates” (here 3.2). Cost: the pooled background is mostly rep2’s (~3/4 of the reads); acceptable, same genotype.\nPeak summits: needed in session 4 (motif search around summits). Not needed: “Scores in bedGraph” (the session 2 bigWigs already show the signal); the html summary page is optional.\nPeaks as tabular file = the _peaks.xls, which MultiQC reads (peak counts, fragment length).\nCommand-line equivalent: macs2 callpeak -t chip.bam -c Hormad1KO_rep1.bam Hormad1KO_rep2.bam -f BAMPE -g mm -q 0.05 -n WT_rep1."
+  },
+  {
+    "objectID": "session3.html#last-chip-qc-frip",
+    "href": "session3.html#last-chip-qc-frip",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Last ChIP QC: FRiP",
+    "text": "Last ChIP QC: FRiP\nBefore peak calling, we could only ask “did the ChIP work?” indirectly (fingerprint and replicate correlation).\nFRiP (Fraction of Reads falling Inside called Peaks) answers it directly with the peaks themselves.\n\nENCODE historical rule of thumb: &gt; 1 % (Landt et al., 2012), now treated as a comparative metric rather than a hard cutoff\nFRiP is only comparable between similar experiments & pipelines\nLow FRiP + many reads = mostly background → deeper sequencing won’t rescue a failed IP\nHigh FRiP ≠ automatically good → check duplicates & blacklist filtering"
+  },
+  {
+    "objectID": "session3.html#reading-frip",
+    "href": "session3.html#reading-frip",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Reading FRiP",
+    "text": "Reading FRiP\n\n\n\nTarget\nExamples\nFRiP\nWatch out\n\n\n\n\nStrong, many sites\nCTCF, REST, GABP\n20-50 % (best ENCODE)Landt et al., 2012\nHigh even when suboptimal\n\n\nTypical TFs\nmost TFs\n≥ 1 % (75 % of ENCODE)Landt et al., 2012\nBelow 1 % → look closer\n\n\nFew-site factors\nZNF274, Pol III\n&lt; 1 %Landt et al., 2012\nCan still be fine\n\n\nBroad marks\nH3K27me3\n15-66 % (ENCODE examples)Zhao et al., 2021; Hu et al., 2022\nDepends on the peak caller\n\n\n\n\n\n\n\nNever FRiP alone, compare with:\n\nthe control on the same peaks (here: Hormad1KO) → would reads land there without the protein?\nthe number of peaks & genome fraction covered → is a low FRiP just a small peak set?\nthe fingerprint → does a caller-independent view agree?\n\n\n\n\n\nA single FRiP value can hide different things: peaks in the wrong places, weak signal, small peak set.\nHORMAD1 has no reference FRiP value: read it relatively. WT vs. Iho1KO vs. Hormad1KO on the same peaks, and replicate vs. replicate. The control FRiP comes from the same plotEnrichment run (hands-on).\nBroad marks: always report FRiP together with the fraction of the genome the peaks cover, and rely on the fingerprint. Strongly depends on the peak caller (MACS2 --broad, SICER, epic2).\nSources of the numbers (checked):\n\nLandt et al., 2012: “the most successful point-source factor experiments for ENCODE have FRiP values of 0.2–0.5 (factors such as REST, GABP, and CTCF)”; “Most (787 of 1052) ENCODE data sets have a FRiP enrichment of 1% or more” (MACS default peaks); ZNF274 and RNA Pol III “have very few true binding sites and a FRiP of &lt;1% is obtained”; factors with very high enrichment or many sites “can result in FRiP scores that exceed those obtained for most factors, even for experiments that are suboptimal”.\nH3K27me3, ENCODE ChIP-seq: 15.32 % (mouse) and 25.25 % (GM12878) in Zhao et al., 2021 (NAR, FACT-seq); 66 % in Hu et al., 2022 (bioRxiv preprint, CUT&Tag vs. ENCODE; published 2025 in Nat. Commun.). Same mark, different peak sets → very different FRiP: the point of the row.\nNo sourced value found for H3K4me3, so it’s not in the table."
+  },
+  {
+    "objectID": "session3.html#get-the-frip",
+    "href": "session3.html#get-the-frip",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Get the FRiP",
+    "text": "✋ Get the FRiP\nRun plotEnrichment once, on everything:\n\nBAM/CRAM file → all 6 clean BAMs (WT, Iho1KO, Hormad1KO × 2 replicates)\nRegions in BED/GTF format → the 4 narrowPeak files from MACS2 (WT, Iho1KO × 2 replicates)\nSave raw counts (coverage) to file → Yes \n\nQuestions:\n\nFor each ChIP replicate, what % of its reads fall in its own peaks (e.g. WT rep1 BAM × WT rep1 peaks)? Above 1 %? WT vs. Iho1KO?\nOn those same peaks, what % of the Hormad1KO reads fall? How does it compare with the ChIP?\n\n\nThe output table has every BAM × every peak file. Read three kinds of cells:\n\nChIP BAM on its own peaks (WT rep1 BAM × WT rep1 peaks) → the FRiP itself.\nControl BAM on the ChIP’s peaks (Hormad1KO rep1 × WT rep1 peaks) → would reads land there without the protein? Should be much lower.\nChIP BAM on the other replicate’s peaks (WT rep2 × WT rep1 peaks) → quick replicate agreement.\n\nA read can be counted in several peak files (WT and Iho1KO peaks overlap): each cell is correct on its own, they just don’t add up.\nExpected answers, measured on the chr9 course BAMs (~10-12 M reads each, Hormad1KO rep1 3.2 M), per-replicate q 0.05 peaks called against the pooled Hormad1KO control.\n\n\n\nBAM ↓ / peaks →\nWT rep1\nWT rep2\nIho1KO rep1\nIho1KO rep2\n\n\n\n\nWT rep1\n8.84\n5.80\n3.93\n5.79\n\n\nWT rep2\n7.07\n5.84\n3.51\n4.55\n\n\nIho1KO rep1\n5.40\n4.14\n3.52\n3.95\n\n\nIho1KO rep2\n6.64\n4.42\n3.45\n5.34\n\n\nHormad1KO rep1\n4.30\n2.55\n1.74\n2.82\n\n\nHormad1KO rep2\n3.63\n2.45\n1.65\n2.36\n\n\n\n\nOwn peaks (bold): WT 8.84 / 5.84 %, Iho1KO 3.52 / 5.34 %, all above ENCODE’s 1 %. FRiP depends on the peak set, so compare BAMs on the same set (one column): on WT rep1 peaks, WT 8.84 / 7.07 % &gt; Iho1KO 5.40 / 6.64 %, as expected (fewer, weaker HORMAD1 sites without IHO1). The rep2 gap is small (WT rep2 5.84 % vs. Iho1KO rep2 5.34 % on own peaks): the difference is clearer on a shared peak set. The two replicates differ more than their signal does: WT rep2 reads reach 7.07 % on WT rep1 peaks, more than on their own. The rep1 peak set is simply larger.\nHormad1KO on the same peaks: about half the ChIP (e.g. WT rep1 peaks: 8.84 / 7.07 % in WT vs. 4.30 / 3.63 % in Hormad1KO) → ~2× enrichment. Lower, but far from zero: the KO ChIP keeps reads at these sites (shared background, same as the IGV background locus in session 2). Caveat: the peaks were called against Hormad1KO, so the control can’t be high there by construction; the 2× is a modest but real enrichment.\nBonus: Iho1KO reads land more on WT rep1 peaks (5.40 / 6.64 %) than on their own (3.52 / 5.34 %): the WT set is larger and Iho1KO keeps HORMAD1 at part of the WT sites (e.g. CTCF sites, Biot et al.).\n\nWhy the pooled control (measured on the full data): with controls paired by replicate (Hormad1KO rep1 only 59 M reads), rep1 peak sets were far smaller (own-peak FRiP WT rep1 2.61 %, Iho1KO rep1 0.66 %); pooling raised them to 6.25 % and 1.95 %, rep2 barely moved (4.46 → 4.14 %, 3.53 → 3.08 %). See the MACS2 hands-on notes.\nA read can count in both peak sets, so rows don’t add up. Hormad1KO rep1 has fewer reads (3.2 M vs. ~10-12 M on chr9) but FRiP is a percentage, so it stays comparable.\nIf someone has seen genome-wide values: chr9 gives higher FRiP (WT rep1 own peaks 8.84 % vs. 6.25 % on the full data), but the conclusions are the same.\nPaired-end extension (--extendReads): counts each fragment, taken from its two mates, instead of each read. A small effect on FRiP here: with 2 × 150 bp reads both mates of a fragment usually fall in the same peak, and the extra counts appear in both the numerator and the total, so the ratio barely moves (differences only at peak edges). Left at its default (no extension) in the hands-on; if someone asks, “Extend reads to the given average fragment size → paired-end extension” in the advanced options counts fragments, as MACS2 did.\nCommand-line equivalent: plotEnrichment -b *.bam --BED *_peaks.narrowPeak --outRawCounts frip.tab -o frip.png."
+  },
+  {
+    "objectID": "session3.html#two-ways-to-look-at-a-locus",
+    "href": "session3.html#two-ways-to-look-at-a-locus",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Two ways to look at a locus",
+    "text": "Two ways to look at a locus\nBefore trusting a peak list, look at a few loci directly, does the pileup actually look like a peak?\n\n\n\n\nIGV\nUCSC Genome Browser\n\n\n\n\nWhere it runs\nDesktop app (or Galaxy-integrated)\nWeb, no install\n\n\nYour data\nLoad your own BAM/bigWig/BED directly\nUpload as a “custom track”, or send it from Galaxy (👁 → Visualize → UCSC)\n\n\nStrength\nFast, local, good for iterating during analysis\nRich public annotation tracks (conservation, repeats, other ENCODE data) alongside yours\n\n\n\n\n\n\nSame idea as “ChIP vs. control by eye” from session 2, now with called peaks and their boundaries on screen too, not just raw coverage.\n\n\n\n\nIn Galaxy, the 👁 of a bigWig, BED or BAM opens a preview page whose Visualize menu offers UCSC and IGV, once the dataset has a recognized genome build: it pushes them to the UCSC browser as custom tracks without a manual upload step.\nIn practice: IGV for your own files and quick back-and-forth (BAM at read level), UCSC to put your peaks in the context of public annotations, and to share a view through a link."
+  },
+  {
+    "objectID": "session3.html#peaks-in-igv",
+    "href": "session3.html#peaks-in-igv",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Peaks in IGV",
+    "text": "Peaks in IGV\n\n\n\nLoad the MACS2 narrowPeak: one interval per peak\nClick a peak to read its fields:\n\n\n\n\nColumn\nMeaning\n\n\n\n\nsignalValue\nfold enrichment over the control\n\n\npValue / qValue\n−log10 p / q-value\n\n\npeak\nsummit, as offset from the start\n\n\n\n\n\nPeak to peak: click the track name, then Ctrl+F (next) / Ctrl+B (previous)\nA list of loci: Regions &gt; Import Regions (a BED), then Regions &gt; Region Navigator\nKeep the bigWigs on the same scale (Group Autoscale)\n\n\n\n\n\n\nGalaxy downloads MACS2 peaks as .bed: rename the file to .narrowPeak before loading, so IGV reads these columns.\n\n\n\n\n\nIGV picks the parser from the file extension. As .bed, a narrowPeak is read as plain BED: the peaks display, but the popup shows only name and score, not fold enrichment, q-value and summit.\nnarrowPeak = BED6 + 4 columns (ENCODE format). Column 5 (score) is MACS2’s int(−10·log10 q), capped at 1000 by some tools: use qValue instead.\nbroadPeak (broad mode) has the same columns without the summit.\nCtrl+F / Ctrl+B also work on the gene track (next/previous gene): handy to scan a region."
+  },
+  {
+    "objectID": "session3.html#reading-a-peak-a-checklist",
+    "href": "session3.html#reading-a-peak-a-checklist",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Reading a peak: a checklist",
+    "text": "Reading a peak: a checklist\n\nEnrichment vs. control: ChIP above the Hormad1KO ChIP, on the same scale\nShape: narrow, as expected for HORMAD1?\nPeak-caller support: called? fold enrichment, q-value, summit?\nRead level (BAM, zoomed in): + / − strand shift around the summit; no tower of duplicates or MAPQ 0 reads\nReplicates: there in both?\nContext: promoter, gene body, distal, repeat? (UCSC is good at this)\n\n\n\n\n\nA peak near a gene does not show that the gene is regulated by HORMAD1.\n\n\n\n\nThis is the visual counterpart of what the rest of the course does with statistics: 1 = MACS2 (vs. control), 5 = IDR / ChIP-R (after the break), 6 = annotation (session 4).\nPoint 4: a strand shift is expected for a protein bound at a site (+ reads upstream, − reads downstream); a peak made of reads stacked at the exact same position on one strand is an artefact, even with a good q-value."
+  },
+  {
+    "objectID": "session3.html#your-peaks-in-igv-12",
+    "href": "session3.html#your-peaks-in-igv-12",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Your peaks in IGV (1/2)",
+    "text": "✋ Your peaks in IGV (1/2)\nIn IGV (genome mm10), load:\n\nthe bigWigs of session 2: WT rep1 & rep2, Iho1KO rep1 & rep2, Hormad1KO rep1 → Group Autoscale\nthe MACS2 peaks (q 0.05) of the 4 ChIP replicates, renamed .narrowPeak, and the blacklist BED of session 2\n\n\nGo back to the session 2 loci. Which bumps were called as peaks? In how many samples?\nClick the WT rep1 peak track name, then Ctrl+F through 5 peaks. For each: fold enrichment, q-value, summit; also called in rep2? in Iho1KO?\nGo to chr9:115,097,239-115,103,658. Compare WT and Iho1KO"
+  },
+  {
+    "objectID": "session3.html#your-peaks-in-igv-22",
+    "href": "session3.html#your-peaks-in-igv-22",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Your peaks in IGV (2/2)",
+    "text": "✋ Your peaks in IGV (2/2)\n\nGo to chr9:107,231,014-107,232,623. Which samples call a peak here? Would you trust it?\nGo to the end of chr9, chr9:123,900,000-124,500,000. How many peaks, how wide? Where are they relative to the blacklist? Real binding?\nGo to chr9:62,549,000-62,551,000, load the clean WT rep1 BAM, color by read strand: does the summit sit between the + and − reads?\n\n\nExpected answers (course data, MACS2 q 0.05 per replicate):\n\nchr9:106,860,000-106,900,000: a strong peak in all 4 samples (fold 4.8–9.8 in WT, 3.7–7.4 in Iho1KO): kept without IHO1. chr9:22,340,000-22,370,000: the strongest WT peak of chr9 (fold 14–17.5), no peak in either Iho1KO: lost without IHO1. chr9:21,326,548-21,409,981: a few weak peaks, each in one replicate only: noise, none will be in the reproducible set after the break.\nStrong peaks (high fold enrichment, low q-value) are usually in both replicates; replicate-specific peaks are mostly weak ones: exactly what IDR / ChIP-R model after the break.\nStrong peak in both WT replicates (fold 15–18, q down to 1e-359), no peak at all in either Iho1KO replicate: the top site of DiffBind in session 4 (fold 3.3, FDR 2e-32). Same picture as session 2 locus 2, and at chr9:41,849,235.\nA clear peak in WT rep1 (fold 7.2, q 1e-71) and in Iho1KO rep2, but none in WT rep2 nor Iho1KO rep1: replicates disagree, so it will not be in the reproducible set. WT rep1 calls more peaks than rep2 overall (2,163 vs. 1,397).\nA cluster of broad peaks (up to 18 kb), called in all samples, sitting in the gaps between three blacklisted “High Signal Regions” (~123.97–124.01 Mb, 124.16–124.28 Mb, 124.49 Mb to the end). 34 of the 135 reproducible WT peaks (25 %) are in these last ~700 kb. The blacklist removed the reads inside the listed regions, not the excess signal around them: most likely an artefact of the chromosome end, reproducible but not real. Reproducibility protects against noise, not against artefacts.\nYes for a real binding site: the summit is where the fragments, not the reads, pile up."
+  },
+  {
+    "objectID": "session3.html#ucsc-genome-browser-in-a-nutshell",
+    "href": "session3.html#ucsc-genome-browser-in-a-nutshell",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "UCSC Genome Browser in a nutshell",
+    "text": "UCSC Genome Browser in a nutshell\n\n\n\nmm10, chr9:62,547,845-62,552,178: our WT rep1 bigWig and peaks + public tracks\n\n\n\ngenome.ucsc.edu: a web browser for public annotations, on hundreds of assemblies\nAssembly: Mouse, GRCm38/mm10 (Genomes menu), the build of our data\nEach track: hide / dense / squish / pack / full; click its name to configure it, then refresh\nSessions (free account, My Data &gt; My Sessions): save a view, share it as a link\n\n\nView in the screenshot (to redo it): open this link, then send the WT rep1 bigWig and peaks from Galaxy (👁 → Visualize → UCSC), bigWig in full mode: https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm10&position=chr9%3A62547845-62552178&hideTracks=1&knownGene=pack&ncbiRefSeqCurated=hide&cpgIslandExt=pack&rmsk=dense&cons60way=full&encodeCcreCombined=pack&ReMapTFs=dense\nTrack groups are listed under the browser image; settings apply after “refresh”. Genome Browser &gt; Reset All User Settings is the way out when a view becomes unreadable.\nmm10 vs. mm39: UCSC opens on the latest mouse assembly by default (mm39). Check the assembly name above the browser image before loading anything."
+  },
+  {
+    "objectID": "session3.html#your-data-at-ucsc",
+    "href": "session3.html#your-data-at-ucsc",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Your data at UCSC",
+    "text": "Your data at UCSC\nFrom Galaxy (database build mm10): click the 👁 of the dataset → preview page → Visualize → UCSC: UCSC opens with the dataset as a custom track\nBy hand: My Data &gt; Custom Tracks: BED / narrowPeak by upload (first line track type=narrowPeak), bigWig / BAM only by URL\nbigWig tracks: switch them to full to see the signal as a histogram; in dense mode the peaks are squeezed into one grey bar\n\n\n\n\nUsing UCSC = sending your data to UCSC’s servers (California). Fine for public or published data; for unpublished or patient data, check your institution’s rules, or stay local with IGV.\n\n\n\n\n\n\nHow Visualize → UCSC works: Galaxy sends UCSC a URL to the dataset; UCSC fetches it from the Galaxy server. So the Galaxy server must be reachable from the internet (ARTbio is), and the dataset must be in a recognized UCSC build (mm10). Either way, UCSC gets a copy or a link to your file.\nWhy bigWig/BAM only by URL: UCSC reads only the part of the file it needs to draw (indexed formats), so it keeps a link instead of a copy.\nCustom tracks are private (only your browser sees them) and removed after some time without use; a saved session keeps them. A session link shared with someone also shares the custom tracks it contains.\nFully local alternative: “Genome Browser in a Box” (a UCSC mirror in a virtual machine), or IGV, which never sends the data anywhere.\nbigWig display modes: full = bar chart; dense = one line coloured by intensity, peaks hard to see; set “Data view scaling” to a fixed range (vertical viewing range) to compare tracks, like Group Autoscale in IGV."
+  },
+  {
+    "objectID": "session3.html#tracks-worth-opening-for-chip-seq-12-the-genome",
+    "href": "session3.html#tracks-worth-opening-for-chip-seq-12-the-genome",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Tracks worth opening for ChIP-seq (1/2): the genome",
+    "text": "Tracks worth opening for ChIP-seq (1/2): the genome\n\n\n\n\n\n\n\n\nTrack (mm10)\nWhat it shows\nHow it was made\n\n\n\n\nGENCODE (default gene track)\nGenes and transcripts\nManual curation (HAVANA) + Ensembl automatic annotation\n\n\nNCBI RefSeq\nReference transcripts\nCurated (NM_, NR_) and predicted (XM_) NCBI models\n\n\nCpG Islands\nCpG-rich regions, most promoters\nComputed from the sequence: ≥ 200 bp, GC ≥ 50 %, CpG observed/expected &gt; 0.6\n\n\nRepeatMasker\nRepeats, satellites, transposons\nGenome scanned against the Dfam / RepBase repeat libraries\n\n\nConservation (60 vertebrates)\nSequence constrained by evolution\nAlignment of 60 genomes (Multiz) → phyloP per base, phastCons elements\n\n\n\n\nWhy for ChIP-seq: genes and CpG islands to place a peak (promoter, gene body, distal); RepeatMasker to spot peaks on repeats (artefact suspects, low mappability); conservation as a weak hint that a bound element is functional.\nGENCODE and RefSeq are two annotations of the same genes; GENCODE is the one used in session 4 (ChIPseeker, GENCODE GTF).\nConservation: a peak on a conserved block is not proof of function, nor is a non-conserved peak junk (many regulatory elements turn over fast)."
+  },
+  {
+    "objectID": "session3.html#tracks-worth-opening-for-chip-seq-22-regulation-quality",
+    "href": "session3.html#tracks-worth-opening-for-chip-seq-22-regulation-quality",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Tracks worth opening for ChIP-seq (2/2): regulation & quality",
+    "text": "Tracks worth opening for ChIP-seq (2/2): regulation & quality\n\n\n\n\n\n\n\n\nTrack (mm10)\nWhat it shows\nHow it was made\n\n\n\n\nENCODE cCREs\nCandidate regulatory elements: promoter-like, enhancer-like, CTCF-only\nENCODE Registry: DNase-seq + H3K4me3 + H3K27ac + CTCF ChIP-seq, in many mouse tissues\n\n\nReMap ChIP-seq\nPeaks of hundreds of TFs (CTCF…)\nPublic ChIP-seq (GEO, ENCODE, ArrayExpress), reprocessed with one pipeline\n\n\nMappability (Umap, Track Hubs)\nWhere reads of a given length map uniquely\nEvery k-mer (24–100 bp) of the genome tested for uniqueness\n\n\nENCODE blacklist (custom track)\nArtefact regions\nExcess signal in hundreds of input/control experiments (session 2)\n\n\n\n\nWhy for HORMAD1: Biot et al. 2024 report HORMAD1 at CTCF sites and at functional elements (promoters/enhancers): cCREs and ReMap CTCF peaks test this by eye.\nENCODE cCREs: on mm10 several versions exist (ENCODE3 “cCREs”, ENCODE4 registry); any of them works for this purpose.\nMappability is not a native mm10 track: My Data &gt; Track Hubs &gt; Public Hubs → “Umap and Bismap” (Hoffman lab). Low mappability = reads can’t be placed uniquely: no signal there does not mean no binding.\nThe blacklist is not a native mm10 track either: load the same mm10-blacklist.v2.bed as in session 2 as a custom track."
+  },
+  {
+    "objectID": "session3.html#encode-ccres-what-the-colours-mean",
+    "href": "session3.html#encode-ccres-what-the-colours-mean",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "ENCODE cCREs: what the colours mean",
+    "text": "ENCODE cCREs: what the colours mean\ncCREs (candidate cis-Regulatory Elements): regions accessible in DNase-seq (176 mouse samples) and marked by H3K4me3, H3K27ac or CTCF; ~340,000 in mm10\n\n\n\n\n\n\n\n\n\n\nUCSC label\nClass\nSignature\n\n\n\n\n\nprom\nPromoter-like\n≤ 200 bp from a TSS, high H3K4me3\n\n\n\nenhP\nProximal enhancer-like\nhigh H3K27ac, low H3K4me3, ≤ 2 kb from a TSS\n\n\n\nenhD\nDistal enhancer-like\nsame, &gt; 2 kb from a TSS\n\n\n\nK4m3\nDNase-H3K4me3\nhigh H3K4me3, no H3K27ac, away from annotated TSS\n\n\n\nCTCF\nCTCF-only\nhigh CTCF, no promoter or enhancer marks\n\n\n\n\n\n\n\nCandidate, not proven, and not tissue-specific: the class summarizes all samples, the testis included or not. For HORMAD1, look first at the blue ones.\n\n\n\n\n\nHow it was built (ENCODE3 registry, the default mm10 track): DNase-seq peaks from 176 mouse profiles (~26 M sites) clustered into ~1.2 M representative DNase sites; those with high DNase and high H3K4me3, H3K27ac or CTCF signal became cCREs; each was classified by its signals and its distance to the nearest GENCODE TSS.\nWhy blue first: Biot et al. 2024 report HORMAD1 at CTCF sites. A HORMAD1 peak on a blue cCRE agrees with that; red/orange points to a promoter or an enhancer.\n“Not tissue-specific”: an enhancer-like cCRE need not be active in testis, and meiosis-specific elements may be missing if meiotic cells were poorly represented in the samples.\nVersion: UCSC now recommends the ENCODE4 cCRE track, which adds classes (accessible only, TF-only…) with their own colours. ENCODE3 is enough here; say which one is open. Each cCRE can be explored with its signals per tissue on SCREEN.\nColours as on UCSC and SCREEN: promoter red, proximal enhancer orange, distal enhancer yellow, DNase-H3K4me3 pink, CTCF-only blue."
+  },
+  {
+    "objectID": "session3.html#getting-information-out-of-ucsc-tracks",
+    "href": "session3.html#getting-information-out-of-ucsc-tracks",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Getting information out of UCSC tracks",
+    "text": "Getting information out of UCSC tracks\n\nClick an item (a gene, a cCRE, a peak): its details page, coordinates, scores, links to the source database\nClick the track name (or the ?): the description page, methods, data source, references: how the track was made\nTable Browser (Tools &gt; Table Browser): any track as a file (BED, GTF, all fields), for one region, a list of regions, or the whole genome\n\nFrom Galaxy, the tool UCSC Main table browser opens it and sends the result to your history\n\nDownloads (Downloads &gt; Genome Data): whole files of the assembly (sequence, annotation tables)\n\n\nThe description page is what to cite: methods, version, date, and the original publication of each track.\nTable Browser example useful here: group “Regulation”, track “ENCODE cCREs”, region chr9, output format BED, “Send output to Galaxy” → a BED in your history, ready for bedtools Intersect with your peaks: the quantitative version of what you do by eye.\n“Get DNA” (View &gt; DNA) gives the sequence of the current window: handy for a motif check on one peak.\nSame caution as before, in the other direction: the Table Browser sends you their data, it does not need yours."
+  },
+  {
+    "objectID": "session3.html#your-peaks-in-context-ucsc-12",
+    "href": "session3.html#your-peaks-in-context-ucsc-12",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Your peaks in context: UCSC (1/2)",
+    "text": "✋ Your peaks in context: UCSC (1/2)\n\nIn Galaxy, check that the WT rep1 bigWig and peaks have database build mm10 (edit attributes if not)\nClick the 👁 of the bigWig → Visualize → UCSC; same for the WT rep1 peaks (or upload them by hand)\nAt UCSC (check: Mouse GRCm38/mm10), go to chr9:62,547,845-62,552,178\n\nbigWig track → full; click its name → set a fixed vertical viewing range, as in IGV\n\nTurn on the tracks of the previous slides: GENCODE, CpG Islands, RepeatMasker, Conservation, ENCODE cCREs, ReMap (pack or dense), then refresh"
+  },
+  {
+    "objectID": "session3.html#your-peaks-in-context-ucsc-22",
+    "href": "session3.html#your-peaks-in-context-ucsc-22",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Your peaks in context: UCSC (2/2)",
+    "text": "✋ Your peaks in context: UCSC (2/2)\n\nWhere do the peaks fall: promoter, CpG island, CTCF-only element, ReMap CTCF peak, distal, repeat?\nClick one cCRE under a peak: what kind of element is it? Open the cCRE track description: how was it made?\n(Optional) In Galaxy, UCSC Main table browser → ENCODE cCREs on chr9 → send output to Galaxy\n(Optional) Save a UCSC session and copy its link\n\n\nThis locus has one sharp, reproducible peak, kept in Iho1KO (session 2 and IGV hands-on). Whatever its colour in the cCRE track, ask whether it fits the paper: peaks at cCREs, part of them CTCF-only, consistent with Biot et al. 2024 (HORMAD1 at CTCF sites and functional elements; the CTCF-site binding is unchanged in Iho1KO, which session 4 tests formally).\nA systematic version of step 5 is the peak annotation of session 4 (ChIPseeker, GENCODE GTF): here we only look at a few peaks by eye. Step 7 gives the BED to do it with bedtools Intersect if time allows.\nIf UCSC is not offered in Visualize: the dataset has no (or a non-UCSC) database build, or the datatype has no UCSC display; fall back to the by-hand route."
+  },
+  {
+    "objectID": "session3.html#recap-descriptive-vs.-comparative",
+    "href": "session3.html#recap-descriptive-vs.-comparative",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Recap: descriptive vs. comparative",
+    "text": "Recap: descriptive vs. comparative\n\n\n\n\n\n\n\n\n\nDescriptive\nComparative\n\n\n\n\nQuestion\nWhere does the protein bind?\nWhere does binding change?\n\n\nMethod\nCompare ranks across replicates (IDR, ChIP-R)\nCount reads per region, test across samples (DiffBind, DESeq2)\n\n\nCovered\nThis session\nNext session\n\n\n\n\n\n\n\nBoth branches start from per-replicate peaks, in parallel, not one after the other.\n\n\n\n\nWhich peaks: the IDR tool calls its own loose peaks (MACS2 p 0.01); ChIP-R and DiffBind use the q 0.05 peaks from the MACS2 hands-on."
+  },
+  {
+    "objectID": "session3.html#three-ways-to-check-reproducibility",
+    "href": "session3.html#three-ways-to-check-reproducibility",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Three ways to check reproducibility",
+    "text": "Three ways to check reproducibility\nIs a given peak’s signal statistically consistent across replicates, or could it be replicate-specific noise?\n\n\n\n\n\n\n\n\n\nApproach\nTool\nStatistical basis\nNotes\n\n\n\n\nNaive overlap\nbedtools intersect\nNone\nFast, simplest, no ranking involved\n\n\nIDR\nidr\n✓ (rank-based test)\nPairwise; built for narrow peaks; ENCODE standard\n\n\nChIP-R\nchipr\n✓ (rank-product test)\nn replicates natively; narrow or broad\n\n\n\n\n\n\n\nReproducible ≠ real: a systematic artifact reproduces too."
+  },
+  {
+    "objectID": "session3.html#idr-irreproducible-discovery-rate",
+    "href": "session3.html#idr-irreproducible-discovery-rate",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "IDR: Irreproducible Discovery Rate",
+    "text": "IDR: Irreproducible Discovery Rate\nIdea: real signal is expected to rank consistently high across replicates; noise isn’t. (Li et al., 2011)\n\nRank each replicate’s peaks by a score (e.g. p-value or q-value from MACS2)\nPair peaks across replicates by overlap; unpaired peaks are rejected\nModel the rank pairs as two groups, one where ranks move together (reproducible), one where they don’t (noise)\nOutput: every paired peak gets an IDR score (-125·log₂(IDR)), higher = more reproducible\n\n\n\n\n\nIDR expects both real signals and noise: call peaks with a looser threshold than usual, so the model can see the noise distribution (e.g. ENCODE pipeline: MACS2 -p 0.01, then IDR &lt; 0.05).\nIDR is built for narrow peaks: the ranking assumption breaks down for diffuse domains.\nThe number of peaks retained is capped by the weakest replicate.\n\n\n\n\n\nIDR is the expected fraction of irreproducible peaks among everything at least this reproducible.\nIDR is not an H0 test; it asks whether the rank agreement between replicates looks like the reproducible or the irreproducible component.\nIDR fits a copula: conditional on a latent label (real signal vs. noise), each pair of replicate ranks is modeled as bivariate Gaussian, with high correlation for real signal and near-zero correlation for noise. The reason to use a copula instead of a plain bivariate Gaussian is that it only models this correlation structure, not the shape of each replicate’s individual rank distribution.\nIDR reports the common peak as the union of both replicates’ calls: min(start1, start2) to max(end1, end2). The reported signal value (col 7) is the minimum (weaker) of the two replicates’ signal values, a conservative “as strong as the weakest replicate” score. Col 8 = p-value, col 9 = q-value.\nIDR ≤ 0.05 means: among the peaks I’m keeping, about 5% are expected to be irreproducible. Note IDR’s -log2 scaled column 5 encodes the global value (score = min(round(-125·log2(IDR)), 1000)), so 540 ≈ IDR 0.05."
+  },
+  {
+    "objectID": "session3.html#idr-step-13-true-replicates",
+    "href": "session3.html#idr-step-13-true-replicates",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "IDR step 1/3: true replicates",
+    "text": "IDR step 1/3: true replicates\n\n\n\n\nFigure based on ENCODE ChIP-seq guidelines (Landt et al., 2012)."
+  },
+  {
+    "objectID": "session3.html#idr-step-23-pooled-pseudo-replicates",
+    "href": "session3.html#idr-step-23-pooled-pseudo-replicates",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "IDR step 2/3: pooled pseudo-replicates",
+    "text": "IDR step 2/3: pooled pseudo-replicates\n\n\n\n\nFigure based on ENCODE ChIP-seq guidelines (Landt et al., 2012).\n\n\n\n\n“The number of bound regions identified in an IDR comparison between replicates to be at least 50% of the number of regions identified in an IDR comparison between two “pseudoreplicates” generated by pooling and then randomly partitioning all available reads from all replicates (Np/Nt &lt; 2)”"
+  },
+  {
+    "objectID": "session3.html#idr-step-33-self-pseudo-replicates",
+    "href": "session3.html#idr-step-33-self-pseudo-replicates",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "IDR step 3/3: self pseudo-replicates",
+    "text": "IDR step 3/3: self pseudo-replicates\n\n\n\n\nFigure based on ENCODE ChIP-seq guidelines (Landt et al., 2012).\nENCODE standard: passes if both the rescue ratio (Np/Nt) and the self-consistency ratio (N1/N2) are &lt; 2. Labs adapt it, e.g.:\n\nDecision used by Biot et al., 2024: both ratios &lt; 4 → report Nt with IDR &lt; 0.05; any ratio &gt; 4 → use better self-pseudoreplicates (max(N1, N2)) with IDR &lt; 0.01\nDecision used by Grey et al., 2017: Top N peaks from the pooled dataset, where N = max(Nt &lt; 0.05, Np &lt; 0.01)\n\n\n\n\n\n“To ensure similar weighting of individual replicates for identifying binding regions, we further recommend that the number of significant peaks identified using IDR on each individual replicate (obtained by partitioning reads into two equal groups for the IDR analysis) be within a factor of 2 of one another (N1/N2 &lt; 2)”"
+  },
+  {
+    "objectID": "session3.html#macs2-idr-the-encode-way",
+    "href": "session3.html#macs2-idr-the-encode-way",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ MACS2 + IDR, the ENCODE way",
+    "text": "✋ MACS2 + IDR, the ENCODE way"
+  },
+  {
+    "objectID": "session3.html#macs2-idr-the-encode-way---output",
+    "href": "session3.html#macs2-idr-the-encode-way---output",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ MACS2 + IDR, the ENCODE way - output",
+    "text": "✋ MACS2 + IDR, the ENCODE way - output\n\n\n\n\n\n\n\n\n\n\n\nOutput\nWhat it contains\nPurpose\n\n\n\n\nSummary table\nPeak counts and reproducibility ratios\nAssess reproducibility and differences between replicates\n\n\nReproducible peaks\nGenomic regions passing the selected IDR threshold\nSelect peaks for downstream analyses\n\n\nIDR diagnostic plots\nComparison of peak ranks and scores\nVisualize agreement between replicates\n\n\n\n\n\n\nExample of the IDR output summary table"
+  },
+  {
+    "objectID": "session3.html#chip-r-rank-product-on-fragments",
+    "href": "session3.html#chip-r-rank-product-on-fragments",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "ChIP-R: rank product on fragments",
+    "text": "ChIP-R: rank product on fragments\nHow does it work?\n\nSource from Newell et al., 2021\n\nInput: narrowPeak/broadPeak from each replicate, called at a normal threshold (not relaxed); each peak’s signal value indicates its strength\nFragmentation: overlay every peak’s interval across replicates, cut wherever the presence/absence pattern changes, so each fragment is either supported or not supported by each replicate\nRank fragments per replicate (--rankmethod: p-value, q-value, or signal). If a replicate has no peak over a fragment, that fragment gets a pseudo-rank there, one worse than its lowest real rank (rank n+1 for n peaks called), penalizing absence instead of discarding the fragment outright\nMultiply each fragment’s per-replicate ranks (rank product): consistently top-ranked everywhere → tiny product → reproducible. The product is tested against its expected value under random ranking, giving each fragment a significance score\nRetain fragments passing that test, tiered: -a alpha (default 0.05) → Tier 1; binomial threshold → Tier 2; union → ALL. -m sets the minimum replicates a region must appear in, can’t exceed your number of input files. Reassemble the retained fragments into final peaks"
+  },
+  {
+    "objectID": "session3.html#chip-r-in-out-13-optional",
+    "href": "session3.html#chip-r-in-out-13-optional",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ ChIP-R in & out 1/3 (optional)",
+    "text": "✋ ChIP-R in & out 1/3 (optional)\nInput: the q 0.05 narrowPeak files from the MACS2 hands-on (normal threshold)\nMain parameters:\n\nminentries: how many replicates must overlap → 2\nsize: minimum peak size when fragments are reconnected (default 20 bp; increase for broad marks)"
+  },
+  {
+    "objectID": "session3.html#chip-r-in-out-23-optional",
+    "href": "session3.html#chip-r-in-out-23-optional",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ ChIP-R in & out 2/3 (optional)",
+    "text": "✋ ChIP-R in & out 2/3 (optional)"
+  },
+  {
+    "objectID": "session3.html#chip-r-in-out-33-optional",
+    "href": "session3.html#chip-r-in-out-33-optional",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ ChIP-R in & out 3/3 (optional)",
+    "text": "✋ ChIP-R in & out 3/3 (optional)\nOutput:\n\n\n\n_optimal.bed Reproducible peaks (“Primary peaks”)\n\n\n\n_all.bed Peaks found in at least minentries replicates, sorted by p-value\n\n\n\n_log.txt Peak counts and peak size summary (mean ± SD)\n\n\n\n\n\n\nBased on the code in the ChIP-R GitHub repository:\n\nNo cutoff to choose, ChIP-R sets the threshold from the data.\nThe primary/secondary decision uses the raw p-value (col 8); filter on the qValue (col 9) if you need FDR control.\n\n\n\n\n\nminentries: the chipr -h help says default 1, while the README recommends 2 (“typically provides the best results in our benchmarks”). Set it explicitly to 2 with 2 replicates."
+  },
+  {
+    "objectID": "session3.html#choosing-between-idr-and-chip-r",
+    "href": "session3.html#choosing-between-idr-and-chip-r",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Choosing between IDR and ChIP-R",
+    "text": "Choosing between IDR and ChIP-R\n\nIDR assumes peaks come from two groups (reproducible / noise) and asks: which group does this peak most likely belong to?\nChIP-R asks: if this fragment’s ranks across replicates were random, how often would they look this good?\n\n\n\n\n\n\n\n\n\n\nIDR\nChIP-R\n\n\n\n\nReplicates\nPairwise\nn natively (≥ 2)\n\n\nPeak calling upstream\nRelaxed threshold required\nNormal threshold\n\n\nMark type\nNarrow\nNarrow & Broad\n\n\nRecognition\nENCODE standard\nPublished 2021, less established\n\n\n\n\n\n\n\nThe two scores are not on the same scale: IDR is an error rate, ChIP-R’s column 8 is an uncorrected p-value. “IDR &lt; 0.05” and ChIP-R’s optimal set are not equivalent stringencies.\nTo compare them, use matched peak counts (top N from each) rather than matched thresholds."
+  },
+  {
+    "objectID": "session3.html#session-summary",
+    "href": "session3.html#session-summary",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "Session summary",
+    "text": "Session summary\n\nCall peaks per replicate, Hormad1WT and Iho1KO vs. Hormad1KO (MACS2, q 0.05) → FRiP (plotEnrichment)\nVisualize the peaks and bigWig tracks in IGV / UCSC\nReproducibility: MACS2 + IDR, the ENCODE way, for Hormad1WT and Iho1KO → (optional) ChIP-R on the q 0.05 peaks\n\n\nDeliverable: per-replicate peaks (q 0.05, for DiffBind) + one reproducible peak set per genotype (Hormad1WT, Iho1KO), ready for session 4."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "ChIP-seq Data Analysis in Galaxy",
+    "section": "",
+    "text": "ChIP-seq Data Analysis in Galaxy\n\nA hands-on training for biologists, from raw reads to peaks and differential binding\n\n\n\nAudience: biologists with little or no programming experience.\nFormat: 5 sessions over 3 days, December 7–9, 2026, all analysis performed in Galaxy.\nDataset: HORMAD1 ChIP-seq in WT, Hormad1KO, and Iho1KO (Biot et al., 2024), restricted to chromosome 9 to keep Galaxy jobs short (controls and peak-calling backgrounds are described in session 1).\n\nBy the end of the training, participants will be able to:\n\nExplain the biological principle of ChIP-seq and the requirements of a sound experimental design.\nRun a complete ChIP-seq analysis in Galaxy, from raw FASTQ to annotated peaks.\nAssess ChIP-seq quality and interpret metrics relative to the expected mark type.\nHandle replicates and produce a reproducible peak set.\nTest whether binding changes between two conditions (differential binding).\nVisualize and annotate peaks, and know what motif and functional enrichment analyses can answer.\nSave and reuse their analysis as a Galaxy workflow.\n\n\nProgram\n\n\n\n\n\n\n\n\nDay\nMorning (9:30 – 12:30)\nAfternoon (13:30 – 17:30)\n\n\n\n\nMon, Dec 7\nSession 1: Introduction ChIP-seq & Sequencing Quality Control\nSession 2: Exploring ChIP-seq Data\n\n\nTue, Dec 8\nSession 3: Peak Calling & Reproducibility\nSession 4: Differential Binding & Peak Annotation\n\n\nWed, Dec 9\nSession 5: Recap & a Reusable Workflow\n\n\n\n\nLunch 12:30 – 13:30. One 15-minute break in each session (around 10:45 and 15:15).\n\n\nBefore the course\n\nCreate an account on the ARTbio Galaxy server and log in before day 1.\nInstall IGV desktop (or plan to use IGV-Web).\nBring a laptop with a recent Chrome or Firefox; the training data are in the Galaxy data library ChipSeq_Training.\n\nThis site collects the slides for each session: theory, plus the hands-on steps to run in Galaxy (light-background slides marked ✋).\n\n\n\nSession 1\n\n\nIntroduction ChIP-seq & Sequencing Quality Control\nFrom immunoprecipitation to sequence: experimental design, input/IP/mock, narrow vs. broad, pipeline landscape, first steps in Galaxy, FASTQ to an aligned BAM.\n\n\n\n\nSession 2\n\n\nExploring ChIP-seq Data\nInside a BAM (flags, MAPQ, fragment size), mark duplicates and filter, then fingerprint and replicate correlation, coverage tracks (bigWig) and a first look in the IGV genome browser.\n\n\n\n\nSession 3\n\n\nPeak Calling & Reproducibility\nThe MACS2 peak-calling model, FRiP, visualizing peaks in IGV/UCSC, then why merging isn’t enough: naive overlap, IDR, ChIP-R.\n\n\n\n\nSession 4\n\n\nDifferential Binding & Peak Annotation\nDifferential binding with DiffBind/DESeq2 (csaw as the window-based alternative), heatmaps at the changed sites, annotation with ChIPseeker; motifs and functional enrichment in theory.\n\n\n\n\nSession 5\n\n\nRecap & a Reusable Workflow\nLooking back at the full pipeline, then turning a history into a reusable Galaxy workflow, plus good practices and pitfalls."
+  }
+]
