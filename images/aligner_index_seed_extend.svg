@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="Inter, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f8f8f2"/>
+    </marker>
+    <style>
+      .t   { fill:#bd93f9; font-size:26px; font-weight:700; }
+      .s   { fill:#f8f8f2; font-size:19px; }
+      .m   { fill:#6272a4; font-size:17px; }
+      .mono{ font-family:"DejaVu Sans Mono", Menlo, Consolas, monospace; font-size:21px; }
+      .box { fill:#44475a; stroke:#6272a4; stroke-width:1.5; rx:8; }
+      .ln  { stroke:#f8f8f2; stroke-width:2; fill:none; }
+    </style>
+  </defs>
+  <rect width="1200" height="560" fill="#282a36"/>
+
+  <!-- ============ 1. INDEX ============ -->
+  <text class="t" x="20" y="38">1. Index</text>
+  <text class="m" x="20" y="64">once per genome build</text>
+
+  <!-- genome -->
+  <text class="s" x="20" y="112">Genome (mm10)</text>
+  <rect x="20" y="124" width="330" height="22" rx="4" fill="#6272a4"/>
+  <rect x="80"  y="124" width="10" height="22" fill="#50fa7b"/>
+  <rect x="215" y="124" width="10" height="22" fill="#50fa7b"/>
+  <rect x="300" y="124" width="10" height="22" fill="#50fa7b"/>
+  <text class="m" x="20" y="172">2.7 billion bases</text>
+
+  <line class="ln" x1="185" y1="182" x2="185" y2="222" marker-end="url(#arr)"/>
+
+  <!-- index table -->
+  <rect class="box" x="20" y="230" width="330" height="190"/>
+  <text class="s" x="36" y="260" font-weight="700">Index: word → positions</text>
+  <text class="mono" x="36"  y="298" fill="#8be9fd">ACCATGG</text>
+  <text class="mono" x="150" y="298" fill="#f8f8f2">→ 1.2 M, 9.8 M</text>
+  <text class="mono" x="36"  y="334" fill="#8be9fd">ACTTCAG</text>
+  <text class="mono" x="150" y="334" fill="#f8f8f2">→ 1.2 M</text>
+  <text class="mono" x="36"  y="370" fill="#8be9fd">GGTCAAG</text>
+  <text class="mono" x="150" y="370" fill="#f8f8f2">→ 6.4 M</text>
+  <text class="mono" x="36"  y="404" fill="#6272a4">…</text>
+  <text class="m" x="20" y="452">like the index of a book:</text>
+  <text class="m" x="20" y="474">find a word without reading every page</text>
+
+  <!-- separator -->
+  <line x1="385" y1="20" x2="385" y2="540" stroke="#44475a" stroke-width="2"/>
+
+  <!-- ============ 2. SEED ============ -->
+  <text class="t" x="410" y="38">2. Seed</text>
+  <text class="m" x="410" y="64">short exact pieces of the read</text>
+
+  <text class="s" x="410" y="112">Read (150 bp)</text>
+  <rect x="410" y="124" width="330" height="22" rx="4" fill="#ff79c6" opacity="0.35"/>
+  <rect x="425" y="124" width="70" height="22" rx="3" fill="#ff79c6"/>
+  <rect x="545" y="124" width="70" height="22" rx="3" fill="#ff79c6"/>
+  <rect x="655" y="124" width="70" height="22" rx="3" fill="#ff79c6"/>
+  <text class="m" x="425" y="172">seeds</text>
+
+  <line class="ln" x1="575" y1="182" x2="575" y2="222" marker-end="url(#arr)"/>
+  <rect class="box" x="410" y="230" width="330" height="60"/>
+  <text class="s" x="428" y="267">look each seed up in the index</text>
+
+  <line class="ln" x1="575" y1="298" x2="575" y2="338" marker-end="url(#arr)"/>
+
+  <text class="s" x="410" y="374">Candidate positions</text>
+  <rect x="410" y="388" width="330" height="22" rx="4" fill="#6272a4"/>
+  <rect x="470" y="384" width="12" height="30" fill="#f1fa8c"/>
+  <rect x="640" y="384" width="12" height="30" fill="#f1fa8c"/>
+  <text class="mono" x="455" y="444" fill="#f1fa8c" font-size="18">A: 1.2 M</text>
+  <text class="mono" x="610" y="444" fill="#f1fa8c" font-size="18">B: 9.8 M</text>
+  <text class="m" x="410" y="490">most reads: one or a few candidates;</text>
+  <text class="m" x="410" y="512">repeats: many</text>
+
+  <line x1="775" y1="20" x2="775" y2="540" stroke="#44475a" stroke-width="2"/>
+
+  <!-- ============ 3. EXTEND ============ -->
+  <text class="t" x="800" y="38">3. Extend &amp; score</text>
+  <text class="m" x="800" y="64">align the whole read at each candidate</text>
+
+  <!-- candidate A -->
+  <text class="s" x="800" y="112" font-weight="700" fill="#50fa7b">Candidate A</text>
+  <text class="mono" x="800" y="146" fill="#ff79c6">read   </text>
+  <text class="mono" x="892" y="146" fill="#f8f8f2">ACCATGGACTTCAG</text>
+  <text class="mono" x="892" y="170" fill="#6272a4">||||||||||||||</text>
+  <text class="mono" x="800" y="194" fill="#6272a4">genome </text>
+  <text class="mono" x="892" y="194" fill="#f8f8f2">ACCATGGACTTCAG</text>
+  <text class="s" x="800" y="230">0 mismatch → <tspan fill="#50fa7b" font-weight="700">score 0 (best)</tspan></text>
+
+  <!-- candidate B -->
+  <text class="s" x="800" y="286" font-weight="700" fill="#ffb86c">Candidate B</text>
+  <text class="mono" x="800" y="320" fill="#ff79c6">read   </text>
+  <text class="mono" x="892" y="320" fill="#f8f8f2">ACCATGGACTTCAG</text>
+  <text class="mono" x="892" y="344" fill="#6272a4">||||||<tspan fill="#ff5555">x</tspan>||||<tspan fill="#ff5555">x</tspan>|||</text>
+  <text class="mono" x="800" y="368" fill="#6272a4">genome </text>
+  <text class="mono" x="892" y="368" fill="#f8f8f2">ACCATG<tspan fill="#ff5555">C</tspan>ACTT<tspan fill="#ff5555">G</tspan>AG</text>
+  <text class="s" x="800" y="404">2 mismatches → <tspan fill="#ffb86c">score −12</tspan></text>
+
+  <rect class="box" x="800" y="432" width="380" height="96"/>
+  <text class="s" x="816" y="464">Report the <tspan font-weight="700" fill="#50fa7b">best hit</tspan> (A)</text>
+  <text class="s" x="816" y="492">big gap best / 2nd best → <tspan font-weight="700" fill="#ffb86c">high MAPQ</tspan></text>
+  <text class="s" x="816" y="518">same score → <tspan font-weight="700" fill="#ff5555">MAPQ 0–1</tspan> (repeat)</text>
+</svg>

@@ -35,7 +35,7 @@ Lunch 12:30 – 13:30. One 15-minute break in each session (around 10:45 and 15:
 
 - Create an account on the [ARTbio Galaxy server](https://artbio.snv.jussieu.fr) and log in before day 1.
 - Install [IGV desktop](https://igv.org/doc/desktop/) (or plan to use [IGV-Web](https://igv.org/app/)).
-- Bring a laptop with a recent Chrome or Firefox; the training data are in the Galaxy data library [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/F475d5fe0447e4322).
+- Bring a laptop with a recent Chrome or Firefox; the training data are in the Galaxy data library [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/Ff0ef325a596d7ea5).
 
 This site collects the slides for each session: theory, plus the hands-on steps to run in Galaxy (light-background slides marked ✋).
 
@@ -54,7 +54,7 @@ From immunoprecipitation to sequence: experimental design, input/IP/mock, narrow
 
 ### [Exploring ChIP-seq Data](session2.html){.stretched-link}
 
-Mark duplicates, filter the BAM, then fingerprint and replicate correlation, coverage tracks (bigWig) and a first look in IGV.
+Inside a BAM (flags, MAPQ, fragment size), mark duplicates and filter, then fingerprint and replicate correlation, coverage tracks (bigWig) and a first look in the IGV genome browser.
 :::
 
 ::: {.day-card}

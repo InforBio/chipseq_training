@@ -22,21 +22,143 @@ format:
 
 **Last session** you produced aligned BAMs. **Now**: clean them up, and check whether the ChIP actually worked.
 
-1. Cleaning up the BAM: mark duplicates & filter
-2. Why sequencing-level QC isn't enough
-3. Common ChIP-specific QC metrics
-4. From reads to coverage: normalization and bigWig
+1. Inside a BAM: header, flags, mapping quality, fragment size
+2. Cleaning up the BAM: mark duplicates & filter
+3. Why sequencing-level QC isn't enough
+4. Common ChIP-specific QC metrics
+5. From reads to coverage: normalization and bigWig
+6. Looking at the data: the IGV genome browser
 
 # Cleaning up the BAM
 
-## Explore BAM files @Naira
+## Explore BAM files: anatomy
 
-- header
-- flags
-- mapping quality
-- insert size
+A BAM = a **header** + one **line per read** (the compressed, binary version of SAM)
 
-- samtools + samtools flagstat
+:::: {.columns}
+::: {.column width="40%"}
+**Header** (`@` lines)
+
+- `@HD`: version, **sort order** (`coordinate`)
+- `@SQ`: one line per chromosome (name, length) → the **genome build**
+- `@PG`: programs that made the file (Bowtie2 + its command line)
+:::
+
+::: {.column width="60%"}
+**Alignment line**: 11 mandatory columns + optional tags
+
+| # | Field | Example |
+|---|---|---|
+| 1 | Read name (from the FASTQ) | `SRR…1234` |
+| 2 | **FLAG** | `99` |
+| 3–4 | Chromosome, position (1-based) | `chr9 43990012` |
+| 5 | **MAPQ** | `42` |
+| 6 | CIGAR (matches, indels, clipping) | `150M` |
+| 7–8 | Mate chromosome, position | `= 43990180` |
+| 9 | **TLEN** (fragment length) | `318` |
+| 10–11 | Sequence, base qualities | |
+:::
+::::
+
+::: {.notes}
+Why the header matters: `@SQ` lines tell which genome the reads were aligned to (chr9 length in mm10 = 124,595,110). Tools comparing BAMs, and genome browsers, need the same chromosome names and lengths: `chr9` (UCSC style, mm10) vs. `9` (Ensembl style, GRCm38) is the classic mismatch.
+
+`@HD SO:coordinate`: sorted by position, which is required to build the index (`.bai`) that IGV and most tools need to jump to a region.
+
+Optional tags (columns 12+): `AS` (alignment score), `XS` (score of the second-best hit: present = the read has another candidate location), `NM` (edit distance), `MD`, `YT:Z:CP` (concordant pair, Bowtie2).
+
+`=` in column 7: the mate is on the same chromosome.
+:::
+
+## What a BAM looks like
+
+![A real excerpt (`samtools view -h`, sequences and qualities shortened) of a paired-end test BAM: [nf-core test data](https://github.com/nf-core/test-datasets), human chr22, aligned with BWA. Our Bowtie2 / mm10 BAMs have the same structure.](images/bam_anatomy_example.png){fig-alt="Header lines (@HD, @SQ, @RG, @PG) then two alignment lines, the two mates of one pair, with their 11 columns labelled"}
+
+- The two mates point to each other: **mate position** of one = **position** of the other
+- **TLEN** has the same value, **+** for the leftmost mate, **−** for the other
+- FLAG **99** / **147**: first mate on +, second mate on −, a **proper pair**
+
+::: {.notes}
+A BAM is binary: what you see here is its text version (SAM), as printed by `samtools view -h` or Galaxy's "BAM-to-SAM" / "Samtools view" with SAM output.
+
+Header: one `@SQ` per chromosome (here a 40 kb test piece of chr22). In our Bowtie2 BAMs: `@SQ SN:chr9 LN:124595110` (and the other mm10 chromosomes), and `@PG ID:bowtie2` with the full command line: the BAM records how it was made.
+
+Tags: `NM` edit distance (0 = perfect match), `AS` alignment score, `XS` score of the best other location. BWA writes `XS:i:0` when there is no real alternative; Bowtie2 omits `XS` in that case. A high `XS` close to `AS` → multi-mapper → low MAPQ.
+
+`@RG` (read group) is added by some pipelines to name the sample; Galaxy's Bowtie2 only adds it if asked.
+:::
+
+## Explore BAM files: flags, MAPQ, fragment size
+
+:::: {.columns}
+::: {.column width="45%"}
+**FLAG** = a sum of yes/no properties
+
+| Bit | Meaning |
+|---|---|
+| 1 | paired |
+| 2 | **proper pair** |
+| 4 | unmapped |
+| 16 | reverse strand |
+| 64 / 128 | first / second mate |
+| 256 | secondary |
+| 1024 | **duplicate** |
+
+`99` = 1 + 2 + 32 + 64; `147` = 1 + 2 + 16 + 128
+
+Decode any flag: [Explain SAM flags](https://broadinstitute.github.io/picard/explain-flags.html)
+:::
+
+::: {.column width="55%"}
+**MAPQ**: how sure is the aligner that this is **the** location?
+
+- Bowtie2: 0 – 42
+- **0 – 1**: the read fits equally well elsewhere (repeat, multi-mapper)
+- **≥ 30**: confidently unique → our filter later today
+
+<br>
+
+**TLEN / fragment size**: distance between the outer ends of the two mates
+
+- = the size of the **sonicated fragment**
+- ChIP-seq: expect a peak around **150 – 300 bp**
+:::
+::::
+
+::: {.notes}
+FLAG examples: 99 and 147 are the two mates of one proper pair (99: first mate, forward strand, its mate on the reverse strand; 147: second mate, reverse strand). 83/163 is the same pair the other way round. 1024 is set by MarkDuplicates (next slides): flagged, not removed.
+
+MAPQ is aligner-specific: Bowtie2 MAPQ is derived from the gap between the best and the second-best alignment score (`AS` vs. `XS`). 42 = unique perfect, 0/1 = equally good elsewhere. BWA goes up to 60. So the MAPQ 30 threshold is a convention, not a universal unit.
+
+Fragment size: reads are only the two ends of the fragment; with PE data the aligner knows the full fragment. It is what bamCoverage uses for "paired-end extension" (coverage tracks) and MACS2 for `BAMPE` (session 3). Too short (< 100 bp) or bimodal distributions point to over-sonication or adapter dimers.
+:::
+
+## ✋ Explore your BAM files {background-color="#f8f8f2"}
+
+Input: the Bowtie2 BAMs (session 1)
+
+1. **[Samtools flagstat](http://www.htslib.org/doc/samtools-flagstat.html)** on the BAM collection
+    - What fraction of reads is **mapped**? **Properly paired**? Any duplicates flagged yet?
+2. **[Samtools view](http://www.htslib.org/doc/samtools-view.html)** on **one** BAM (WT rep1), to read the header and a few reads
+    - **What would you like to look at?** → A filtered/subsampled selection of reads
+    - **Configure filters** → **Filter by regions** → `chr9:43984300-43985700`
+    - **Output format** → SAM, with the header
+    - Open it (👁): find the `@SQ` line of chr9, the `@PG` line of Bowtie2, then the FLAG, MAPQ and TLEN of a pair
+3. **[bamPEFragmentSize](https://deeptools.readthedocs.io/en/stable/content/tools/bamPEFragmentSize.html)** (deepTools) on the BAM collection
+    - **Get the distribution of fragment lengths** → Yes (histogram)
+    - Where is the mode of the fragment size? Same in all samples?
+
+::: {.notes}
+<!-- TODO Naira: check the exact labels on ARTbio: Samtools view "Filter by regions" and "include header" (SAM output), bamPEFragmentSize histogram option; they depend on the wrapper version. Fill in the expected numbers after a test run. -->
+
+Expected answers (chr9 course data): mapped and properly paired should be high (the reads were pre-selected on chr9); 0 duplicates in flagstat, since MarkDuplicates has not run yet: it comes next.
+
+Step 2: pick a pair with flags 99/147 and check that their TLEN are equal with opposite signs (+ for the leftmost mate, − for the other).
+
+Step 3: the mode should be around 150–300 bp (typical sonicated ChIP fragments). This is the "insert-size plot" referred to in the bamCoverage notes.
+
+Command-line equivalents: `samtools flagstat sample.bam`; `samtools view -h sample.bam chr9:43984300-43985700 | less`; `bamPEFragmentSize -b *.bam --histogram fragsize.png`.
+:::
 
 ## Mark duplicates
 
@@ -99,14 +221,13 @@ Counts from `mm10-blacklist.v2.bed.gz` (4th column): 2,555 High Signal Region, 8
 No list for your species? It may not exist outside human/mouse/worm/fly; the Blacklist repo provides the tool to build one from input samples.
 :::
 
-## ✋ Cleaning BAM files {background-color="#f8f8f2" .smaller}
+## ✋ Cleaning BAM files (1/2) {background-color="#f8f8f2"}
 
 1. **[Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard)** on each Bowtie2 BAM
 
     - **If true do not write duplicates to the output file…** → No (flag only, step 2 removes them)
     - Outputs: marked BAM + **metrics** file (duplication rate)
 
-::: {.fragment}
 2. **[Samtools view](http://www.htslib.org/doc/samtools-view.html)** on the marked BAM
 
     - **What would you like to look at?** → A filtered/subsampled selection of reads
@@ -115,24 +236,21 @@ No list for your species? It may not exist outside human/mouse/worm/fly; the Bla
       - **Exclude reads with any of the following flags set** → Read is a PCR or optical duplicate
     - **What would you like to have reported?** → All reads retained after filtering and subsampling
     - **Output format** → BAM (-b)
-:::
 
-:::: {.fragment}
+## ✋ Cleaning BAM files (2/2) {background-color="#f8f8f2"}
+
 3. **[Samtools view](http://www.htslib.org/doc/samtools-view.html) again**, on the filtered BAM, to drop blacklisted reads
 
     - Upload the blacklist: **Upload** → **Paste/Fetch data** → [mm10-blacklist.v2.bed.gz](https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz), type `bed`, genome `mm10`
     - **What would you like to look at?** → A filtered/subsampled selection of reads
       - **Configure filters** → **Filter by regions** → Regions from BED file → blacklist
     - **What would you like to have reported?** → **Reads dropped** during filtering and subsampling (= reads *outside* the blacklist)
-::::
 
-::::{.fragment}
 4. Rename the final BAMs: Click on Dataset details (![](images/galaxy_dataset_details.png){style="height:2em; margin:0; vertical-align:middle;"}) → "Edit" button → Attributes → change "Name" field → Save.
 
 ::: {.callout}
 Finish line for the BAM cleanup: a clean, filtered BAM, ready for ChIP-specific QC. Run **[MultiQC](https://seqera.io/multiqc/)** on the MarkDuplicates metrics for one report across samples.
 :::
-::::
 
 ::: {.notes}
 Command-line equivalents: MarkDuplicates without `REMOVE_DUPLICATES`; `samtools view -b -q 30 -f 2 -F 1024`; `samtools view -b -L mm10-blacklist.v2.bed -U clean.bam -o /dev/null filtered.bam`.
@@ -270,25 +388,19 @@ Input: the **clean BAMs** (all ChIPs + controls)
 
 1. **[plotFingerprint](https://deeptools.readthedocs.io/en/stable/content/tools/plotFingerprint.html)**: **BAM/CRAM file** → all clean BAMs; **Show advanced options** → yes: **Region of the genome to limit the operation to** → `chr9`
 
-::: {.fragment}
 2. **[multiBamSummary](https://deeptools.readthedocs.io/en/stable/content/tools/multiBamSummary.html)**: **BAM/CRAM file** → all clean BAMs, 10 kb bins (default), **Region of the genome to limit the operation to** → `chr9` → one read-count matrix
-:::
 
-::: {.fragment}
 3. **[plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html)** on the matrix: **Correlation method** → Spearman (default); **Skip zeros** → Yes
 
     In **Plotting type** options, it is possible to:
 
     - Plot the correlation values on top of the heatmap
     - Tweak min/max value for the heatmap intensities to better see the difference
-:::
 
-::: {.fragment}
 4. **[plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html)** on the same matrix with default settings
 
 ::: {.callout}
 Check: ChIP curves bow away from the control? ChIP-ChIP correlation ≫ ChIP-control? Replicates together on the PCA?
-:::
 :::
 
 ::: {.notes}
@@ -381,15 +493,141 @@ Command-line equivalent: `bamCoverage -b chip.bam -o chip.bw --normalizeUsing CP
 
 # BREAK TIME
 
-## IGV @Naira
+# Looking at the data: IGV
 
+## IGV in a nutshell
+
+**[Integrative Genomics Viewer](https://igv.org/)** (Broad Institute / UC San Diego): an interactive **genome browser** for your own files
+
+- Reads (**BAM**), signal (**bigWig**), intervals (**BED**, peaks), annotations (genes)
+- Any scale, from a whole chromosome down to single bases
+- **IGV Desktop** ([download](https://igv.org/doc/desktop/), Java bundled) or **[IGV-Web](https://igv.org/app)** (no install, runs in the browser)
+
+<br>
+
+::: {.callout}
+IGV **displays**; it does not align, normalize or call peaks. What you see is what upstream tools produced: check the files, not just the picture.
+:::
+
+::: {.notes}
+Why look at all: QC metrics summarize the whole genome; a browser shows whether the signal at a few known loci looks like what the biology predicts. It's the fastest way to catch a wrong genome build, a sample swap, a ChIP that didn't enrich, or artefacts (towers, repeats).
+
+IGV-Web is handy on locked-down training machines; Desktop is faster with big BAMs and supports batch scripts. Same logic in both.
+
+Programmatic flavours exist (igv.js for web pages, igv-notebook for Jupyter, igvR for R) if someone asks.
+:::
+
+## Getting your Galaxy data into IGV
+
+1. **Genome first**: pick **Mouse (mm10)** in IGV's genome menu, the build of your datasets (Galaxy: "database build" `mm10`)
+2. **Load the files**, two ways:
+    - **From Galaxy**: click the 👁 of the BAM or bigWig → preview page → **Visualize** → **IGV** (local IGV must be running, with *View > Preferences > Advanced > Enable port* `60151`)
+    - **Download** the BAM **and its index** (Galaxy's download icon offers both), or the bigWig → IGV: *File > Load from File*
+
+::: {.callout .warn}
+**Two consistency checks**
+
+- **Same assembly** for every track: mm10 ≠ mm39. Tracks from another build look plausible but sit at the wrong place
+- **Same chromosome names**: `chr9` (UCSC style, ours) vs. `9` (Ensembl style): a mismatch gives silently empty tracks
+:::
+
+::: {.notes}
+A BAM needs its index (`.bai`, same name + `.bai`) next to it: it is what lets IGV jump to a region without reading the whole file. Galaxy keeps the index as metadata of the BAM dataset; when downloading, take both and keep the names matching (`sample.bam` + `sample.bam.bai`).
+
+bigWig files are indexed internally: one file is enough. They are much lighter than BAMs: the right format to browse signal genome-wide.
+
+The **Visualize → IGV** choice sends the dataset URL to the IGV running on your laptop (port 60151). If nothing happens: IGV not open, port not enabled, or a firewall.
+:::
+
+## Navigating IGV
+
+::: {.screenshot}
+📷 Annotated IGV window: genome menu, locus box, ideogram, ruler, data panel (tracks), feature panel (genes), track names
+:::
+
+- **Locus box**: a gene name (`Apoa1`) or coordinates (`chr9:43,959,115-44,018,213`)
+- **Several loci** side by side: separate them with spaces
+- **Zoom**: `+` / `−`, double-click, or drag on the ruler; **pan**: drag the data panel
+- **Click** a read, a bar or a feature to see its details
+
+::: {.notes}
+<!-- TODO Naira: replace the placeholder by an annotated screenshot with the course data (images/igv_interface.png). -->
+
+The ideogram (top) shows where you are on the chromosome; the red box is the current view.
+
+Gene names are searched in the annotation loaded with the genome (RefSeq for mm10).
+:::
+
+## BAM tracks: what you see is filtered
+
+- **Visibility window**: reads only drawn below **~30 kb**; zoomed out, a BAM track looks empty → zoom in
+- **Downsampling**: in dense regions IGV draws a subset of reads (max 100 per 50 bp window, marked by black bars); the **coverage** above them counts all reads
+- **Duplicates hidden** by default (flag 1024, set by MarkDuplicates)
+- **MAPQ 0** reads drawn **transparent** (multi-mappers)
+
+<br>
+
+Right-click on the track: **Color alignments by** read strand, **View as pairs**, **Group by**, expanded / squished / collapsed
+
+::: {.notes}
+These defaults are in *View > Preferences > Alignments*. They matter for interpretation: a peak "with no duplicates" in IGV may be full of them in the raw file, they are just hidden.
+
+The coverage track (grey histogram above the reads) is computed on the fly from the reads passing IGV's filters, not normalized: it is not the bigWig.
+
+Mismatches with the reference appear as coloured bases in the reads (SNPs between the mouse strain and C57BL/6, or sequencing errors).
+:::
+
+## Coverage tracks: the autoscale trap
+
+:::: {.columns}
+::: {.column width="50%"}
+![**Autoscale**: each track scaled to its own maximum](images/IGV_AutoScale.png){fig-alt="IGV bigWig tracks, each autoscaled: all look equally enriched"}
+:::
+::: {.column width="50%"}
+![Same locus, **Group Autoscale**: one scale for all tracks](images/IGV_GroupScale.png){fig-alt="The same IGV tracks on a common scale: the differences appear"}
+:::
+::::
+
+By default **each track is scaled to its own maximum**: read the range in the track's top-left corner.
+
+To compare: select the tracks → right-click → **Group Autoscale**, or **Set Data Range…** with the same values
+
+::: {.notes}
+This is the most frequent mistake in genome-browser figures in papers: two tracks with the same height but different scales.
+
+Group autoscale = same scale, following the visible maximum; Set Data Range = fixed scale, which stays when you move (better for figures and for comparing loci).
+
+The scale only makes sense if the tracks are normalized the same way: our bigWigs are all CPM (previous hands-on).
+:::
+
+## ✋ Look at your BAM in IGV {background-color="#f8f8f2"}
+
+Open IGV, genome **Mouse (mm10)**. Load, for **WT rep1**: the **MarkDuplicates** BAM and the **clean** BAM (with their indexes)
+
+1. Go to `chr9:43,959,115-44,018,213`. Where are the reads? Zoom in on the coverage bump until they appear
+2. Click the coverage at the top of the bump: depth in each BAM?
+3. Right-click → **Color alignments by → read strand**. Where are the + and − reads relative to the summit?
+4. Right-click → **View as pairs**: how long are the fragments? (compare with your bamPEFragmentSize plot)
+5. *View > Preferences > Alignments* → untick **Filter duplicate reads**. What changes in the MarkDuplicates BAM? In the clean BAM? Why?
+6. Look for transparent reads (MAPQ 0) in the MarkDuplicates BAM: are there any left in the clean BAM?
+
+::: {.notes}
+Expected answers:
+
+1. The view is ~59 kb: above the 30 kb visibility window, so only the coverage is shown, "Zoom in to see alignments". The bump is the peak at `chr9:43,984,306-43,985,687` (called in both WT replicates, fold enrichment 3.5–4.2, q ≈ 1e-31 / 1e-46).
+2. The clean BAM is lower: duplicates, low-MAPQ reads and improper pairs were removed.
+3. Strand shift: + strand reads pile up on the left of the binding site, − strand reads on the right (only the 5′ end of each fragment is sequenced); the summit sits between them. The same logic as "extend reads to fragments" in bamCoverage.
+4. Should match the mode of the fragment-size histogram (150–300 bp).
+5. Duplicates appear in the MarkDuplicates BAM (they were only flagged); nothing changes in the clean BAM: they were removed by samtools view. Re-tick the box afterwards.
+6. None in the clean BAM: MAPQ ≥ 30 filter.
+:::
 
 ## ✋ Check the signal by eye {background-color="#f8f8f2"}
 
-Load all bigWigs in IGV, **same scale**. Compare WT, Iho1KO, Hormad1KO at:
+Load all bigWigs in IGV, **same scale** (select them → right-click → **Group Autoscale**). Compare WT, Iho1KO, Hormad1KO at:
 
-- `chr9:43,959,115-44,018,213`
-- `chr9:41,778,660-41,945,527` (vs. the first locus?)
+- `chr9:106,860,000-106,900,000`
+- `chr9:22,340,000-22,370,000` (vs. the first locus?)
 - `chr9:21,326,548-21,409,981`
 
 For each locus: is the signal in the ChIP only, or in the control too? Same in WT and Iho1KO?
@@ -397,9 +635,13 @@ For each locus: is the signal in the ChIP only, or in the control too? Same in W
 ::: {.notes}
 IGV loci, expected answers:
 
-1. `chr9:43,959,115-44,018,213`: signal in WT and Iho1KO, flat in Hormad1KO → real HORMAD1 enrichment, kept without IHO1.
-2. `chr9:41,778,660-41,945,527`: strong in WT, weaker in Iho1KO, flat in Hormad1KO → reduced without IHO1. Compare with locus 1: CPM doesn't correct IP efficiency, so "weaker in Iho1KO" only means something because Iho1KO keeps its signal at locus 1.
-3. `chr9:21,326,548-21,409,981`: high in Hormad1KO too → shared background, not binding: why the control matters.
+What the peak calls of sessions 3 and 4 give at these loci (MACS2 q 0.05 per replicate, ChIP-R reproducible set, DiffBind):
+
+1. `chr9:106,860,000-106,900,000`: a **strong peak in all four samples**, ~106,876,000-106,888,000 (fold enrichment 4.8–9.8 in WT, 3.7–7.4 in Iho1KO), reproducible, not differential in DiffBind → real HORMAD1 binding, **kept without IHO1**.
+2. `chr9:22,340,000-22,370,000`: the **strongest reproducible peak of chr9** in WT, ~22,350,800-22,357,000 (fold 14–17.5 in both replicates), and **no peak at all in either Iho1KO** replicate; DiffBind: 3.2× lower in Iho1KO (FDR 2e-23) → **lost without IHO1**. Compare with locus 1: CPM doesn't correct IP efficiency, so "weaker in Iho1KO" only means something because Iho1KO keeps its signal at locus 1.
+3. `chr9:21,326,548-21,409,981`: only a few weak peaks (fold ≤ 2.1), each called in a single replicate, none reproducible → **noise**, not binding.
+
+<!-- TODO Naira: add what the Hormad1KO control looks like at each locus (locus 3 was described as "high in Hormad1KO too" in the previous version of these notes). -->
 
 Take-home: real signal is in the ChIP, not in the control, in both replicates. Worth checking by eye before peak calling (session 3): a peak caller returns peaks even on noise.
 
@@ -409,14 +651,29 @@ Also ask: narrow or broad peaks? "Flat" or "high" only means something side by s
 :::
 
 
-## Session summary @Naira
+## Session summary
 
-**Hands-on (~3h)**:
+:::: {.two-col}
+::: {}
+**Key ideas**
 
-- Mark duplicates (`MarkDuplicates`) → filter the BAM (`samtools`) → `MultiQC` → inspect the BAM in IGV
-- Fingerprint (`plotFingerprint`) → replicate correlation (`multiBamSummary`/`plotCorrelation`/`plotPCA`) 
-- Coverage tracks (`bamCoverage`) → inspect the bigWig in IGV
+- A BAM line = where a read aligned (position, FLAG, MAPQ, fragment size)
+- Duplicates, multi-mappers, improper pairs and blacklisted regions → removed before any QC or signal
+- Sequencing QC ≠ ChIP QC: fingerprint and replicate correlation tell whether the IP enriched
+- bigWig = normalized signal (CPM); compare tracks only **on the same scale**
+:::
 
-<br>
+::: {}
+**What you did in Galaxy & IGV** (~3h)
 
+- BAM → `flagstat`, `samtools view`, `bamPEFragmentSize`
+- `MarkDuplicates` → filter (`samtools view`) → `MultiQC`
+- `plotFingerprint` → `multiBamSummary` / `plotCorrelation` / `plotPCA`
+- `bamCoverage` → bigWig
+- IGV: BAM at read level, bigWigs side by side
+:::
+::::
+
+::: {.callout}
 **Deliverable**: clean, filtered BAMs + bigWig coverage tracks + ChIP-level QC figures, ready for session 3.
+:::

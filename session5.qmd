@@ -106,9 +106,48 @@ This is today's real deliverable alongside the figures.
 - **Clean the history** before extracting a workflow
 - **Annotate** the final workflow so it's reusable by future-you
 
-## Using public data
+## Using public data: where to find it
 
+| What you need | Where | Identifiers |
+|---|---|---|
+| **Raw reads** (FASTQ) | [GEO](https://www.ncbi.nlm.nih.gov/geo/) → [SRA](https://www.ncbi.nlm.nih.gov/sra) (NCBI), or [ENA](https://www.ebi.ac.uk/ena/browser/) (EBI, same data) | GSE (study) → GSM (sample) → SRR / ERR (run) |
+| **Processed files** (bigWig, peaks) | GEO supplementary files, [ENCODE portal](https://www.encodeproject.org/) | GSM, ENCFF… |
+| **Reprocessed ChIP-seq** (one pipeline for all) | [ChIP-Atlas](https://chip-atlas.org/), [Cistrome DB](http://cistrome.org/db/) | SRX / GSM |
 
+<br>
+
+::: {.callout}
+The accession is in the paper's **Data availability** section: for our data, Biot et al. 2024 → [GSE262343](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE262343). Then read the GEO sample pages: genome build, single/paired-end, read length, which sample is the **control**, how many **replicates**.
+:::
+
+::: {.notes}
+GEO holds the description and processed files; the reads themselves are in SRA (mirrored in ENA and DDBJ). One GSM can have several SRR runs (several lanes): they must be merged before or after alignment.
+
+Processed files from GEO are only usable if the genome build matches yours (many older studies are on mm9/hg19: liftOver/CrossMap, or start from the reads).
+
+ChIP-Atlas and Cistrome DB re-run public data through one pipeline: handy to compare your target with what is known (e.g. CTCF in mouse testis), but check their genome build and thresholds.
+:::
+
+## Using public data: getting it into Galaxy
+
+- **Reads from SRA**: tool **Faster Download and Extract Reads in FASTQ format from NCBI SRA** (`fasterq-dump`): paste the SRR accessions → FASTQ, as a **paired collection** for PE data
+- **Reads from ENA**: copy the FASTQ links of the run (*Read Files* table) → **Upload** → **Paste/Fetch data**
+- **Processed files** (bigWig, BED): **Upload** → **Paste/Fetch data** with the file URL; set the **type** and the **genome** (`mm10`)
+- **Annotations** (genes, cCREs, repeats): Galaxy tool **UCSC Main table browser** (session 3)
+
+<br>
+
+::: {.callout}
+Then the same workflow as this week: your extracted workflow re-runs on public data with a few clicks.
+:::
+
+::: {.notes}
+SRA Run Selector (from a GEO or SRA page: "Send results to Run Selector") gives the list of SRR with their metadata (sample name, layout, read length) and an "Accession List" to paste into Galaxy.
+
+fasterq-dump on a full ChIP-seq run can take a while (tens of millions of reads); start with one sample to check the layout.
+
+Always rename datasets with sample names after download: SRR numbers are unreadable in a history.
+:::
 
 ## Coming up next
 
@@ -120,7 +159,7 @@ This is today's real deliverable alongside the figures.
 **Deliverable**: a saved, reusable Galaxy workflow covering the full FASTQ-to-annotated-peaks analysis.
 
 
-## ✋ Build your own workflow
+## ✋ Build your own workflow {background-color="#f8f8f2"}
 
 For each history: 
 
@@ -130,17 +169,17 @@ For each history:
 4. annotate the workflow (add descriptions, tags, etc.)
 5. save the workflow
 
-## ✋ Extract your workflow
+## ✋ Extract your workflow {background-color="#f8f8f2"}
 
 ![](images/workflow_hands_on_1.png)
 
 
-## ✋ Edit your workflow
+## ✋ Edit your workflow {background-color="#f8f8f2"}
 
 ![](images/workflow_hands_on_2.png)
 
 
-## ✋ Combine your workflows
+## ✋ Combine your workflows {background-color="#f8f8f2"}
 ![](images/combined_workflow.svg)
 
 ## Where to get help afterwards
