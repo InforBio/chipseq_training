@@ -117,12 +117,10 @@ This is today's real deliverable alongside the figures.
 <br>
 
 ::: {.callout}
-The accession is in the paper's **Data availability** section. Then read the GEO sample pages: genome build, single/paired-end, read length, which sample is the **control**, how many **replicates**.
+The accession is in the paper's **Data availability** section: for our data, Biot et al. 2024 → [GSE262343](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE262343). Then read the GEO sample pages: genome build, single/paired-end, read length, which sample is the **control**, how many **replicates**.
 :::
 
 ::: {.notes}
-<!-- TODO Naira: add the GEO accession of Biot et al. 2024 (Data availability section of the paper) as the worked example. -->
-
 GEO holds the description and processed files; the reads themselves are in SRA (mirrored in ENA and DDBJ). One GSM can have several SRR runs (several lanes): they must be merged before or after alignment.
 
 Processed files from GEO are only usable if the genome build matches yours (many older studies are on mm9/hg19: liftOver/CrossMap, or start from the reads).

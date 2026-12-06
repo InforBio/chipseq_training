@@ -263,7 +263,7 @@ Collections: our 6 samples are paired-end, so a "list of pairs" (list:paired) = 
 
 1. **Log in** to [ARTbio Galaxy](https://artbio.snv.jussieu.fr) with the account you received
 2. **History**: create a new history (**+** at the top of the history panel), rename it `ChIP-seq training` (click its name)
-3. **Import the data** from the shared library: **Libraries** → [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/F475d5fe0447e4322) → select all FASTQ → **Add to History** → **as a Collection** → **List of Paired Datasets** → name it `FASTQ raw`
+3. **Import the data** from the shared library: **Libraries** → [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/Ff0ef325a596d7ea5) → **Raw Data** → select all FASTQ → **Add to History** → **as a Collection** → **List of Paired Datasets** → name it `FASTQ raw`
 
 ## ✋ Getting started with Galaxy (2/2) {background-color="#f8f8f2"}
 
@@ -279,7 +279,7 @@ Everything you run stays in the history, with its parameters: in session 5 we tu
 :::
 
 ::: {.notes}
-<!-- TODO Naira: check that the library folder name and the "Add to History → as a Collection → List of Paired Datasets" path match the current ARTbio Galaxy version; if the library already contains a ready-made collection, replace step 3 by "Add to History → as Datasets". -->
+<!-- TODO: check that the "Add to History → as a Collection → List of Paired Datasets" path matches the current ARTbio Galaxy version; if the library already contains a ready-made collection, replace step 3 by "Add to History → as Datasets". -->
 
 Step 3 is the one that matters for the week: if the pairing goes wrong (R1 paired with the wrong R2), Bowtie2 will report very low concordant alignment rates. Galaxy pairs files on their names (`_R1`/`_R2` or `_1`/`_2`): check the proposed pairs before clicking Build.
 
@@ -306,7 +306,7 @@ This is the design from earlier in practice: KO-ChIP as background, biological r
 Only **WT vs. Iho1KO** is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO) tests the antibody, not the biology.
 :::
 
-For this course, the reads are limited to chromosome 9. The FASTQ files are in the Galaxy library [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/F475d5fe0447e4322).
+For this course, the reads are limited to chromosome 9. The FASTQ files are in the Galaxy library [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/Ff0ef325a596d7ea5), folder **Raw Data**.
 
 ::: {.notes}
 HORMAD1 = meiotic chromosome-axis protein, neither a TF nor a histone mark. In Biot 2024 it is enriched at DSB hotspots, CTCF sites and functional elements (promoters/enhancers), i.e. localized sites → narrow mode.
