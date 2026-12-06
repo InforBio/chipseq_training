@@ -376,9 +376,7 @@ Expected answers (course data, MACS2 q 0.05 per replicate):
 
 ## UCSC Genome Browser in a nutshell
 
-::: {.screenshot}
-📷 The UCSC Genome Browser on mm10 at `chr9:62,547,845-62,552,178`, with the tracks of the next slides
-:::
+![mm10, `chr9:62,547,845-62,552,178`: our WT rep1 bigWig and peaks + public tracks](images/UCSC_capture.png){height=300 fig-align="center" fig-alt="UCSC Genome Browser view of a HORMAD1 peak on chr9 with the course bigWig, peaks and annotation tracks"}
 
 - **[genome.ucsc.edu](https://genome.ucsc.edu/)**: a web browser for **public annotations**, on hundreds of assemblies
 - Assembly: **Mouse, GRCm38/mm10** (*Genomes* menu), the build of our data
@@ -386,9 +384,8 @@ Expected answers (course data, MACS2 q 0.05 per replicate):
 - **Sessions** (free account, *My Data > My Sessions*): save a view, share it as a link
 
 ::: {.notes}
-<!-- TODO Naira: take the screenshot (images/ucsc_mm10_locus.png) from this link, which opens mm10 at the locus with the tracks of the "tracks worth opening" slides:
+View in the screenshot (to redo it): open this link, then send the WT rep1 bigWig and peaks from Galaxy (👁 → Visualize → UCSC), bigWig in full mode:
 https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm10&position=chr9%3A62547845-62552178&hideTracks=1&knownGene=pack&ncbiRefSeqCurated=hide&cpgIslandExt=pack&rmsk=dense&cons60way=full&encodeCcreCombined=pack&ReMapTFs=dense
-then replace the placeholder by ![](images/ucsc_mm10_locus.png) -->
 
 Track groups are listed under the browser image; settings apply after "refresh". *Genome Browser > Reset All User Settings* is the way out when a view becomes unreadable.
 
