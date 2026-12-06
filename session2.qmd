@@ -626,24 +626,22 @@ Expected answers:
 
 Load all bigWigs in IGV, **same scale** (select them → right-click → **Group Autoscale**). Compare WT, Iho1KO, Hormad1KO at:
 
-- `chr9:62,547,845-62,552,178`
-- `chr9:50,841,765-50,866,012`
-- `chr9:63,099,931-63,148,426`
+- `chr9:106,860,000-106,900,000`
+- `chr9:22,340,000-22,370,000` (vs. the first locus?)
+- `chr9:21,326,548-21,409,981`
 
 For each locus: is the signal in the ChIP only, or in the control too? Same in WT and Iho1KO?
 
 ::: {.notes}
 IGV loci, expected answers:
 
-What the peak calls of session 3 give at these loci (MACS2 q 0.05 per replicate, ChIP-R reproducible set):
+What the peak calls of sessions 3 and 4 give at these loci (MACS2 q 0.05 per replicate, ChIP-R reproducible set, DiffBind):
 
-1. `chr9:62,547,845-62,552,178` (4 kb): **one sharp, clean peak** at ~62,549,700-62,550,600, in both WT and both Iho1KO replicates with the same strength (fold enrichment 4.4–4.8, q ≈ 1e-54 to 1e-60); kept in the reproducible set. A textbook peak, kept without IHO1. Iho1KO also has a small extra peak just upstream (~62,547,700-62,548,600, fold 2–3).
-2. `chr9:50,841,765-50,866,012` (24 kb): **broad, low signal** split into several weak peaks (fold 2–3.6) in all four samples, but at slightly different places from one replicate to the other: none makes it into the reproducible set. Enriched, but diffuse: harder to call than locus 1.
-3. `chr9:63,099,931-63,148,426` (48 kb): **one moderate peak** at ~63,123,800-63,124,600, in all four samples and in the reproducible set, a bit stronger in Iho1KO (fold 3.1–3.7 vs. 2.4–2.9); around it, small scattered peaks called in one or two samples only: noise level.
+1. `chr9:106,860,000-106,900,000`: a **strong peak in all four samples**, ~106,876,000-106,888,000 (fold enrichment 4.8–9.8 in WT, 3.7–7.4 in Iho1KO), reproducible, not differential in DiffBind → real HORMAD1 binding, **kept without IHO1**.
+2. `chr9:22,340,000-22,370,000`: the **strongest reproducible peak of chr9** in WT, ~22,350,800-22,357,000 (fold 14–17.5 in both replicates), and **no peak at all in either Iho1KO** replicate; DiffBind: 3.2× lower in Iho1KO (FDR 2e-23) → **lost without IHO1**. Compare with locus 1: CPM doesn't correct IP efficiency, so "weaker in Iho1KO" only means something because Iho1KO keeps its signal at locus 1.
+3. `chr9:21,326,548-21,409,981`: only a few weak peaks (fold ≤ 2.1), each called in a single replicate, none reproducible → **noise**, not binding.
 
-<!-- TODO Naira: add what the Hormad1KO control looks like at each locus. -->
-
-Locus 1 vs. 3: on the same scale, a strong and a modest peak; locus 2 shows that "enriched by eye" does not always mean "a clean peak".
+<!-- TODO Naira: add what the Hormad1KO control looks like at each locus (locus 3 was described as "high in Hormad1KO too" in the previous version of these notes). -->
 
 Take-home: real signal is in the ChIP, not in the control, in both replicates. Worth checking by eye before peak calling (session 3): a peak caller returns peaks even on noise.
 
