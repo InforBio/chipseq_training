@@ -496,7 +496,23 @@ Seed and extend: most reads have an exact-match seed somewhere; the extension st
 
 Pseudo-aligners (Salmon, kallisto) only assign RNA-seq reads to transcripts for quantification: no genomic positions, so no BAM to browse. Not for ChIP-seq.
 
-BLAST (seen on the next slide's notes) is not an NGS aligner: built for a few sequences against a database, too slow for millions of reads.
+BLAST (see the Bowtie2 slide notes) is not an NGS aligner: built for a few sequences against a database, too slow for millions of reads.
+:::
+
+## Index, seed, extend {.nostretch}
+
+![](images/aligner_index_seed_extend.svg){width=100% fig-alt="Three panels: the genome is indexed once (a table of short words and their positions); short exact pieces of the read (seeds) are looked up in the index to get candidate positions; the whole read is aligned at each candidate, mismatches lower the score, the best hit is reported and the gap to the second best gives the MAPQ"}
+
+::: {.notes}
+Walk through the three panels with one read:
+
+1. Index: built once for mm10, reused for every read of every sample. Real indexes (FM-index) are smarter than a word table, but the idea is the same: jump straight to where a short sequence occurs.
+2. Seed: Bowtie2 takes several short substrings of the read (default ~20–22 bp in end-to-end mode, `-L`), allowing `-N` mismatches in the seed (we set `-N 1`), and looks them up. The read's seeds point to candidate A and B.
+3. Extend: the full read is aligned at each candidate. Bowtie2 end-to-end score: 0 for a perfect match, −6 at most per mismatch (less on low-quality bases). A wins.
+
+The MAPQ comes from the gap between the best and second-best scores: here A is clearly better, so a high MAPQ. If A and B had the same score (a repeat), Bowtie2 would pick one at random and give MAPQ 0 or 1: these are the reads filtered in session 2 (MAPQ ≥ 30).
+
+Positions and sequences are illustrative.
 :::
 
 ## Align the reads

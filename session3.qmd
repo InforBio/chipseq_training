@@ -346,31 +346,38 @@ This is the visual counterpart of what the rest of the course does with statisti
 Point 4: a strand shift is expected for a protein bound at a site (+ reads upstream, − reads downstream); a peak made of reads stacked at the exact same position on one strand is an artefact, even with a good q-value.
 :::
 
-## ✋ Your peaks in IGV {background-color="#f8f8f2"}
+## ✋ Your peaks in IGV (1/2) {background-color="#f8f8f2"}
 
 In IGV (genome **mm10**), load:
 
-- the bigWigs of session 2: WT rep1 & rep2, Iho1KO rep1, Hormad1KO rep1 → **Group Autoscale**
-- the MACS2 peaks (q 0.05) of WT rep1, WT rep2 and Iho1KO rep1, renamed **`.narrowPeak`**
+- the bigWigs of session 2: WT rep1 & rep2, Iho1KO rep1 & rep2, Hormad1KO rep1 → **Group Autoscale**
+- the MACS2 peaks (q 0.05) of the 4 ChIP replicates, renamed **`.narrowPeak`**, and the **blacklist** BED of session 2
 
-1. Go back to the session 2 loci. Is there a called peak where you saw signal? None at `chr9:21,326,548-21,409,981`?
-2. Click the WT rep1 peak track name, then **Ctrl+F** through 5 peaks. For each: fold enrichment, q-value, summit, also called in rep2? in Iho1KO?
-3. Find a bump of signal with **no called peak**, and a called peak with **weak** signal. Convincing?
-4. On one peak, load the clean WT rep1 BAM, zoom in, **color by read strand**: does the summit sit between the + and − reads?
+1. Go back to the session 2 loci. Which bumps were called as peaks? In how many samples?
+2. Click the WT rep1 peak track name, then **Ctrl+F** through 5 peaks. For each: fold enrichment, q-value, summit; also called in rep2? in Iho1KO?
+3. Go to `chr9:115,097,239-115,103,658`. Compare WT and Iho1KO
+
+## ✋ Your peaks in IGV (2/2) {background-color="#f8f8f2"}
+
+4. Go to `chr9:107,231,014-107,232,623`. Which samples call a peak here? Would you trust it?
+5. Go to the end of chr9, `chr9:123,900,000-124,500,000`. How many peaks, how wide? Where are they relative to the blacklist? Real binding?
+6. Go to `chr9:62,549,000-62,551,000`, load the clean WT rep1 BAM, **color by read strand**: does the summit sit between the + and − reads?
 
 ::: {.notes}
-Expected:
+Expected answers (course data, MACS2 q 0.05 per replicate):
 
-1. Locus 1 (`chr9:43,959,115-44,018,213`): peaks in WT and Iho1KO. Locus 2: peaks in WT, weaker or missing in Iho1KO (to confirm on the q 0.05 peak sets). Locus 3: no peak, since the Hormad1KO control is high too: this is what the control is for.
-2. Strong peaks (high fold enrichment, low q-value) are usually in both replicates; replicate-specific peaks are mostly weak ones: exactly what IDR models after the break.
-3. A visible bump without a peak: signal also in the control, or not enough reads to pass q 0.05 after scaling (session 3 MACS2 notes: pooled control). A weak called peak: the q-value is a test against the local background, not a measure of how good it looks.
-4. Yes for real binding sites: the summit is where the fragments, not the reads, pile up.
+1. `chr9:62,547,845-62,552,178`: one sharp peak in all 4 samples, same strength in WT and Iho1KO (fold enrichment 4.4–4.8). `chr9:50,841,765-50,866,012`: several weak peaks (fold 2–3.6) in all samples, but not at the same places from one replicate to the other: diffuse signal, none of them will be in the reproducible set after the break. `chr9:63,099,931-63,148,426`: one moderate peak at ~63,123,800 in all 4 samples (a bit stronger in Iho1KO: fold 3.1–3.7 vs. 2.4–2.9); the small peaks around it are called in one or two samples only: noise.
+2. Strong peaks (high fold enrichment, low q-value) are usually in both replicates; replicate-specific peaks are mostly weak ones: exactly what IDR / ChIP-R model after the break.
+3. Strong peak in both WT replicates (fold 15–18, q down to 1e-359), **no peak at all** in either Iho1KO replicate: the clearest IHO1-dependent site of chr9. It is the top site of DiffBind in session 4 (fold 3.3, FDR 2e-32). Same picture at `chr9:41,849,235` and `chr9:22,352,387`.
+4. A clear peak in WT rep1 (fold 7.2, q 1e-71) and in Iho1KO rep2, but none in WT rep2 nor Iho1KO rep1: replicates disagree, so it will not be in the reproducible set. WT rep1 calls more peaks than rep2 overall (2,163 vs. 1,397).
+5. A cluster of broad peaks (up to 18 kb), called in all samples, sitting in the gaps between three blacklisted "High Signal Regions" (~123.97–124.01 Mb, 124.16–124.28 Mb, 124.49 Mb to the end). 34 of the 135 reproducible WT peaks (25 %) are in these last ~700 kb. The blacklist removed the reads *inside* the listed regions, not the excess signal around them: most likely an artefact of the chromosome end, **reproducible but not real**. Reproducibility protects against noise, not against artefacts.
+6. Yes for a real binding site: the summit is where the fragments, not the reads, pile up.
 :::
 
 ## UCSC Genome Browser in a nutshell
 
 ::: {.screenshot}
-📷 The UCSC Genome Browser on mm10 at `chr9:43,959,115-44,018,213`, with the tracks of the next slides
+📷 The UCSC Genome Browser on mm10 at `chr9:62,547,845-62,552,178`, with the tracks of the next slides
 :::
 
 - **[genome.ucsc.edu](https://genome.ucsc.edu/)**: a web browser for **public annotations**, on hundreds of assemblies
@@ -380,7 +387,7 @@ Expected:
 
 ::: {.notes}
 <!-- TODO Naira: take the screenshot (images/ucsc_mm10_locus.png) from this link, which opens mm10 at the locus with the tracks of the "tracks worth opening" slides:
-https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm10&position=chr9%3A43959115-44018213&hideTracks=1&knownGene=pack&ncbiRefSeqCurated=hide&cpgIslandExt=pack&rmsk=dense&cons60way=full&encodeCcreCombined=pack&ReMapTFs=dense
+https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm10&position=chr9%3A62547845-62552178&hideTracks=1&knownGene=pack&ncbiRefSeqCurated=hide&cpgIslandExt=pack&rmsk=dense&cons60way=full&encodeCcreCombined=pack&ReMapTFs=dense
 then replace the placeholder by ![](images/ucsc_mm10_locus.png) -->
 
 Track groups are listed under the browser image; settings apply after "refresh". *Genome Browser > Reset All User Settings* is the way out when a view becomes unreadable.
@@ -451,6 +458,34 @@ Mappability is not a native mm10 track: *My Data > Track Hubs > Public Hubs* →
 The blacklist is not a native mm10 track either: load the same `mm10-blacklist.v2.bed` as in session 2 as a custom track.
 :::
 
+## ENCODE cCREs: what the colours mean
+
+**cCREs** (*candidate cis-Regulatory Elements*): regions **accessible** in DNase-seq (176 mouse samples) **and** marked by H3K4me3, H3K27ac or CTCF; ~340,000 in mm10
+
+| | UCSC label | Class | Signature |
+|---|---|---|---|
+| <span style="display:inline-block;width:1.4em;height:0.9em;background:#FF0000;border-radius:3px;vertical-align:middle;"></span> | prom | **Promoter-like** | ≤ 200 bp from a TSS, high H3K4me3 |
+| <span style="display:inline-block;width:1.4em;height:0.9em;background:#FFA700;border-radius:3px;vertical-align:middle;"></span> | enhP | **Proximal enhancer-like** | high H3K27ac, low H3K4me3, ≤ 2 kb from a TSS |
+| <span style="display:inline-block;width:1.4em;height:0.9em;background:#FFCD00;border-radius:3px;vertical-align:middle;"></span> | enhD | **Distal enhancer-like** | same, > 2 kb from a TSS |
+| <span style="display:inline-block;width:1.4em;height:0.9em;background:#FFAAAA;border-radius:3px;vertical-align:middle;"></span> | K4m3 | **DNase-H3K4me3** | high H3K4me3, no H3K27ac, away from annotated TSS |
+| <span style="display:inline-block;width:1.4em;height:0.9em;background:#00B0F0;border-radius:3px;vertical-align:middle;"></span> | CTCF | **CTCF-only** | high CTCF, no promoter or enhancer marks |
+
+::: {.callout .warn}
+**Candidate**, not proven, and **not tissue-specific**: the class summarizes all samples, the testis included or not. For HORMAD1, look first at the **blue** ones.
+:::
+
+::: {.notes}
+How it was built (ENCODE3 registry, the default mm10 track): DNase-seq peaks from 176 mouse profiles (~26 M sites) clustered into ~1.2 M representative DNase sites; those with high DNase and high H3K4me3, H3K27ac or CTCF signal became cCREs; each was classified by its signals and its distance to the nearest GENCODE TSS.
+
+Why blue first: Biot et al. 2024 report HORMAD1 at CTCF sites. A HORMAD1 peak on a blue cCRE agrees with that; red/orange points to a promoter or an enhancer.
+
+"Not tissue-specific": an enhancer-like cCRE need not be active in testis, and meiosis-specific elements may be missing if meiotic cells were poorly represented in the samples.
+
+Version: UCSC now recommends the ENCODE4 cCRE track, which adds classes (accessible only, TF-only…) with their own colours. ENCODE3 is enough here; say which one is open. Each cCRE can be explored with its signals per tissue on [SCREEN](https://screen.encodeproject.org/).
+
+Colours as on UCSC and SCREEN: promoter red, proximal enhancer orange, distal enhancer yellow, DNase-H3K4me3 pink, CTCF-only blue.
+:::
+
 ## Getting information out of UCSC tracks
 
 - **Click an item** (a gene, a cCRE, a peak): its details page, coordinates, scores, links to the source database
@@ -473,7 +508,7 @@ Same caution as before, in the other direction: the Table Browser sends you thei
 
 1. In Galaxy, check that the WT rep1 bigWig and peaks have database build **mm10** (edit attributes if not)
 2. Click the 👁 of the bigWig → **Visualize** → **UCSC**; same for the WT rep1 peaks (or upload them by hand)
-3. At UCSC (check: **Mouse GRCm38/mm10**), go to `chr9:43,959,115-44,018,213`
+3. At UCSC (check: **Mouse GRCm38/mm10**), go to `chr9:62,547,845-62,552,178`
     - bigWig track → **full**; click its name → set a fixed **vertical viewing range**, as in IGV
 4. Turn on the tracks of the previous slides: **GENCODE**, **CpG Islands**, **RepeatMasker**, **Conservation**, **ENCODE cCREs**, **ReMap** (pack or dense), then **refresh**
 
@@ -485,9 +520,7 @@ Same caution as before, in the other direction: the Table Browser sends you thei
 8. *(Optional)* Save a UCSC **session** and copy its link
 
 ::: {.notes}
-<!-- TODO Naira: check on the course data and fill in what the trainees should see at this locus. -->
-
-What to expect from the paper: peaks at cCREs, part of them CTCF-only, consistent with Biot et al. 2024 (HORMAD1 at CTCF sites and functional elements; the CTCF-site binding is unchanged in Iho1KO, which session 4 tests formally).
+This locus has one sharp, reproducible peak, kept in Iho1KO (session 2 and IGV hands-on). Whatever its colour in the cCRE track, ask whether it fits the paper: peaks at cCREs, part of them CTCF-only, consistent with Biot et al. 2024 (HORMAD1 at CTCF sites and functional elements; the CTCF-site binding is unchanged in Iho1KO, which session 4 tests formally).
 
 A systematic version of step 5 is the peak annotation of session 4 (ChIPseeker, GENCODE GTF): here we only look at a few peaks by eye. Step 7 gives the BED to do it with `bedtools Intersect` if time allows.
 
