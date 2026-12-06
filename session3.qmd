@@ -139,7 +139,7 @@ MACS2 runs step 4 twice, with two different roles:
 :::
 
 
-## ✋ Call peaks with MACS2 {background-color="#f8f8f2"}
+## ✋ Call peaks with MACS2 (1/2) {background-color="#f8f8f2"}
 
 Input: the **clean BAMs**. Run **[MACS2 callpeak](https://github.com/macs3-project/MACS)** on each ChIP replicate (WT and Iho1KO, 2 each) → one narrowPeak per replicate
 
@@ -147,6 +147,9 @@ Input: the **clean BAMs**. Run **[MACS2 callpeak](https://github.com/macs3-proje
 - **Do you have a Control file?** → Yes; **Are you pooling Control files?** → Yes; **ChIP-Seq Control File** → both Hormad1KO BAMs (rep1 + rep2)
 - **Format of Input Files** → Paired-end BAM
 - **Effective genome size** → M.musculus (1.87e9) (here we analyze only chr9, we'll use the user defined value *1.2e8* for the hands-on)
+
+## ✋ Call peaks with MACS2 (2/2) {background-color="#f8f8f2"}
+
 - **Build Model** → Do not build the shifting model (PE: fragments are known)
 - **Peak detection based on** → q-value; **q-value cutoff** → 0.05 (default, normal threshold)
 - **Additional Output Files** → Peaks as tabular file (for MultiQC); Peak summits
@@ -273,7 +276,7 @@ Before trusting a peak list, look at a few loci directly, does the pileup actual
 | | [IGV](https://igv.org/) | [UCSC Genome Browser](https://genome.ucsc.edu/) |
 |---|---|---|
 | Where it runs | Desktop app (or Galaxy-integrated) | Web, no install |
-| Your data | Load your own BAM/bigWig/BED directly | Upload as a "custom track", or use Galaxy's "display at UCSC" link |
+| Your data | Load your own BAM/bigWig/BED directly | Upload as a "custom track", or send it from Galaxy (👁 → **Visualize** → UCSC) |
 | Strength | Fast, local, good for iterating during analysis | Rich public annotation tracks (conservation, repeats, other ENCODE data) alongside yours |
 
 ::: {.callout}
@@ -281,7 +284,7 @@ Same idea as "ChIP vs. control by eye" from session 2, now with called peaks and
 :::
 
 ::: {.notes}
-Galaxy datasets (bigWig, BED, BAM) generally carry a "display at UCSC" link once they have a recognized genome build assigned, which pushes them to the UCSC browser as custom tracks without a manual upload step.
+In Galaxy, the 👁 of a bigWig, BED or BAM opens a preview page whose **Visualize** menu offers UCSC and IGV, once the dataset has a recognized genome build: it pushes them to the UCSC browser as custom tracks without a manual upload step.
 
 In practice: IGV for your own files and quick back-and-forth (BAM at read level), UCSC to put your peaks in the context of public annotations, and to share a view through a link.
 :::
@@ -343,50 +346,7 @@ This is the visual counterpart of what the rest of the course does with statisti
 Point 4: a strand shift is expected for a protein bound at a site (+ reads upstream, − reads downstream); a peak made of reads stacked at the exact same position on one strand is an artefact, even with a good q-value.
 :::
 
-## UCSC Genome Browser in a nutshell
-
-**[genome.ucsc.edu](https://genome.ucsc.edu/)**: a web browser for **public annotations**, on hundreds of assemblies
-
-- Assembly: **Mouse, GRCm38/mm10** (*Genomes* menu): the build of our data
-- Hundreds of tracks: genes (GENCODE, RefSeq), **RepeatMasker**, **conservation**, ENCODE regulatory elements (**cCREs**)…
-- Each track: **hide / dense / squish / pack / full**; click its name to configure it
-- Your own tracks: **custom tracks** (next slide)
-- **Sessions** (free account, *My Data > My Sessions*): save a view, share it as a link
-
-::: {.notes}
-Track groups are listed under the browser image; settings apply after "refresh". The "reset all user settings" option (Genome Browser menu) is the way out when a view becomes unreadable.
-
-mm10 vs. mm39: UCSC opens on the latest mouse assembly by default (mm39). Check the assembly name above the browser image before loading anything.
-
-ENCODE cCREs (candidate cis-regulatory elements): promoter-like, enhancer-like, CTCF-only… Useful here: Biot et al. 2024 report HORMAD1 at CTCF sites and at promoters/enhancers.
-:::
-
-## Your data at UCSC
-
-**From Galaxy** (database build `mm10`): expand the dataset → **display at UCSC main**: UCSC opens with the dataset as a custom track
-
-**By hand**: *My Data > Custom Tracks*
-
-- **BED / narrowPeak**: upload the file, with a first line `track type=narrowPeak name="WT rep1 peaks"`
-- **bigWig / BAM**: only **by URL** (`bigDataUrl=`), not by upload
-
-<br>
-
-::: {.callout .warn}
-Custom tracks are **private and temporary**: kept a limited time, and only in your browser. Save a **session** to keep or share a view.
-:::
-
-::: {.notes}
-<!-- TODO Naira: test "display at UCSC main" on ARTbio for a bigWig and for the MACS2 narrowPeak (datatype bed). If the narrowPeak fails at UCSC (its columns 7–8 are floats, not BED thickStart/thickEnd), use the by-hand route with the `track type=narrowPeak` line. -->
-
-How "display at UCSC" works: Galaxy sends UCSC a URL to the dataset; UCSC fetches it from the Galaxy server. So the Galaxy server must be reachable from the internet (ARTbio is), and the dataset must be in a recognized UCSC build (mm10).
-
-Why bigWig/BAM only by URL: UCSC reads only the part of the file it needs to draw (indexed formats), so it keeps a link instead of a copy.
-
-Custom tracks are removed after some time without use; a saved session keeps them.
-:::
-
-## ✋ Your peaks in IGV {background-color="#f8f8f2" .smaller}
+## ✋ Your peaks in IGV {background-color="#f8f8f2"}
 
 In IGV (genome **mm10**), load:
 
@@ -407,24 +367,131 @@ Expected:
 4. Yes for real binding sites: the summit is where the fragments, not the reads, pile up.
 :::
 
-## ✋ Your peaks in context: UCSC {background-color="#f8f8f2" .smaller}
+## UCSC Genome Browser in a nutshell
+
+::: {.screenshot}
+📷 The UCSC Genome Browser on mm10 at `chr9:43,959,115-44,018,213`, with the tracks of the next slides
+:::
+
+- **[genome.ucsc.edu](https://genome.ucsc.edu/)**: a web browser for **public annotations**, on hundreds of assemblies
+- Assembly: **Mouse, GRCm38/mm10** (*Genomes* menu), the build of our data
+- Each track: **hide / dense / squish / pack / full**; click its name to configure it, then **refresh**
+- **Sessions** (free account, *My Data > My Sessions*): save a view, share it as a link
+
+::: {.notes}
+<!-- TODO Naira: take the screenshot (images/ucsc_mm10_locus.png) from this link, which opens mm10 at the locus with the tracks of the "tracks worth opening" slides:
+https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm10&position=chr9%3A43959115-44018213&hideTracks=1&knownGene=pack&ncbiRefSeqCurated=hide&cpgIslandExt=pack&rmsk=dense&cons60way=full&encodeCcreCombined=pack&ReMapTFs=dense
+then replace the placeholder by ![](images/ucsc_mm10_locus.png) -->
+
+Track groups are listed under the browser image; settings apply after "refresh". *Genome Browser > Reset All User Settings* is the way out when a view becomes unreadable.
+
+mm10 vs. mm39: UCSC opens on the latest mouse assembly by default (mm39). Check the assembly name above the browser image before loading anything.
+:::
+
+## Your data at UCSC
+
+**From Galaxy** (database build `mm10`): click the 👁 of the dataset → preview page → **Visualize** → **UCSC**: UCSC opens with the dataset as a custom track
+
+**By hand**: *My Data > Custom Tracks*: BED / narrowPeak by upload (first line `track type=narrowPeak`), bigWig / BAM only **by URL**
+
+**bigWig tracks**: switch them to **full** to see the signal as a histogram; in dense mode the peaks are squeezed into one grey bar
+
+::: {.callout .warn}
+Using UCSC = **sending your data** to UCSC's servers (California). Fine for public or published data; for unpublished or patient data, check your institution's rules, or stay local with IGV.
+:::
+
+::: {.notes}
+<!-- TODO Naira: test Visualize → UCSC on ARTbio for a bigWig and for the MACS2 narrowPeak (datatype bed). If the narrowPeak fails at UCSC (its columns 7–8 are floats, not BED thickStart/thickEnd), use the by-hand route with the `track type=narrowPeak` line. -->
+
+How Visualize → UCSC works: Galaxy sends UCSC a URL to the dataset; UCSC fetches it from the Galaxy server. So the Galaxy server must be reachable from the internet (ARTbio is), and the dataset must be in a recognized UCSC build (mm10). Either way, UCSC gets a copy or a link to your file.
+
+Why bigWig/BAM only by URL: UCSC reads only the part of the file it needs to draw (indexed formats), so it keeps a link instead of a copy.
+
+Custom tracks are private (only your browser sees them) and removed after some time without use; a saved session keeps them. A session link shared with someone also shares the custom tracks it contains.
+
+Fully local alternative: "Genome Browser in a Box" (a UCSC mirror in a virtual machine), or IGV, which never sends the data anywhere.
+
+bigWig display modes: full = bar chart; dense = one line coloured by intensity, peaks hard to see; set "Data view scaling" to a fixed range (vertical viewing range) to compare tracks, like Group Autoscale in IGV.
+:::
+
+## Tracks worth opening for ChIP-seq (1/2): the genome
+
+| Track (mm10) | What it shows | How it was made |
+|---|---|---|
+| **GENCODE** (default gene track) | Genes and transcripts | Manual curation (HAVANA) + Ensembl automatic annotation |
+| **NCBI RefSeq** | Reference transcripts | Curated (NM\_, NR\_) and predicted (XM\_) NCBI models |
+| **CpG Islands** | CpG-rich regions, most promoters | Computed from the sequence: ≥ 200 bp, GC ≥ 50 %, CpG observed/expected > 0.6 |
+| **RepeatMasker** | Repeats, satellites, transposons | Genome scanned against the Dfam / RepBase repeat libraries |
+| **Conservation** (60 vertebrates) | Sequence constrained by evolution | Alignment of 60 genomes (Multiz) → phyloP per base, phastCons elements |
+
+::: {.notes}
+Why for ChIP-seq: genes and CpG islands to place a peak (promoter, gene body, distal); RepeatMasker to spot peaks on repeats (artefact suspects, low mappability); conservation as a weak hint that a bound element is functional.
+
+GENCODE and RefSeq are two annotations of the same genes; GENCODE is the one used in session 4 (ChIPseeker, GENCODE GTF).
+
+Conservation: a peak on a conserved block is not proof of function, nor is a non-conserved peak junk (many regulatory elements turn over fast).
+:::
+
+## Tracks worth opening for ChIP-seq (2/2): regulation & quality
+
+| Track (mm10) | What it shows | How it was made |
+|---|---|---|
+| **ENCODE cCREs** | Candidate regulatory elements: promoter-like, enhancer-like, **CTCF-only** | ENCODE Registry: DNase-seq + H3K4me3 + H3K27ac + CTCF ChIP-seq, in many mouse tissues |
+| **ReMap ChIP-seq** | Peaks of hundreds of TFs (CTCF…) | Public ChIP-seq (GEO, ENCODE, ArrayExpress), reprocessed with one pipeline |
+| **Mappability** (Umap, *Track Hubs*) | Where reads of a given length map uniquely | Every k-mer (24–100 bp) of the genome tested for uniqueness |
+| **ENCODE blacklist** (custom track) | Artefact regions | Excess signal in hundreds of input/control experiments (session 2) |
+
+::: {.notes}
+Why for HORMAD1: Biot et al. 2024 report HORMAD1 at CTCF sites and at functional elements (promoters/enhancers): cCREs and ReMap CTCF peaks test this by eye.
+
+ENCODE cCREs: on mm10 several versions exist (ENCODE3 "cCREs", ENCODE4 registry); any of them works for this purpose.
+
+Mappability is not a native mm10 track: *My Data > Track Hubs > Public Hubs* → "Umap and Bismap" (Hoffman lab). Low mappability = reads can't be placed uniquely: no signal there does not mean no binding.
+
+The blacklist is not a native mm10 track either: load the same `mm10-blacklist.v2.bed` as in session 2 as a custom track.
+:::
+
+## Getting information out of UCSC tracks
+
+- **Click an item** (a gene, a cCRE, a peak): its details page, coordinates, scores, links to the source database
+- **Click the track name** (or the **?**): the description page, **methods, data source, references**: how the track was made
+- **Table Browser** (*Tools > Table Browser*): any track as a file (BED, GTF, all fields), for one region, a list of regions, or the whole genome
+    - From Galaxy, the tool **UCSC Main table browser** opens it and **sends the result to your history**
+- **Downloads** (*Downloads > Genome Data*): whole files of the assembly (sequence, annotation tables)
+
+::: {.notes}
+The description page is what to cite: methods, version, date, and the original publication of each track.
+
+Table Browser example useful here: group "Regulation", track "ENCODE cCREs", region `chr9`, output format BED, "Send output to Galaxy" → a BED in your history, ready for `bedtools Intersect` with your peaks: the quantitative version of what you do by eye.
+
+"Get DNA" (*View > DNA*) gives the sequence of the current window: handy for a motif check on one peak.
+
+Same caution as before, in the other direction: the Table Browser sends you their data, it does not need yours.
+:::
+
+## ✋ Your peaks in context: UCSC (1/2) {background-color="#f8f8f2"}
 
 1. In Galaxy, check that the WT rep1 bigWig and peaks have database build **mm10** (edit attributes if not)
-2. Expand the bigWig → **display at UCSC main**; same for the WT rep1 peaks (or upload them by hand, previous slide)
+2. Click the 👁 of the bigWig → **Visualize** → **UCSC**; same for the WT rep1 peaks (or upload them by hand)
 3. At UCSC (check: **Mouse GRCm38/mm10**), go to `chr9:43,959,115-44,018,213`
     - bigWig track → **full**; click its name → set a fixed **vertical viewing range**, as in IGV
-4. Turn on **GENCODE**, **RepeatMasker** and **ENCODE cCREs** (pack), then **refresh**
-    - Where do the peaks fall: promoter, CTCF-only element, distal, repeat?
-5. *(Optional)* Save a **session** and copy its link
+4. Turn on the tracks of the previous slides: **GENCODE**, **CpG Islands**, **RepeatMasker**, **Conservation**, **ENCODE cCREs**, **ReMap** (pack or dense), then **refresh**
+
+## ✋ Your peaks in context: UCSC (2/2) {background-color="#f8f8f2"}
+
+5. Where do the peaks fall: promoter, CpG island, CTCF-only element, ReMap CTCF peak, distal, repeat?
+6. Click one cCRE under a peak: what kind of element is it? Open the **cCRE track description**: how was it made?
+7. *(Optional)* In Galaxy, **UCSC Main table browser** → ENCODE cCREs on `chr9` → **send output to Galaxy**
+8. *(Optional)* Save a UCSC **session** and copy its link
 
 ::: {.notes}
 <!-- TODO Naira: check on the course data and fill in what the trainees should see at this locus. -->
 
 What to expect from the paper: peaks at cCREs, part of them CTCF-only, consistent with Biot et al. 2024 (HORMAD1 at CTCF sites and functional elements; the CTCF-site binding is unchanged in Iho1KO, which session 4 tests formally).
 
-A systematic version of step 4 is the peak annotation of session 4 (ChIPseeker, GENCODE GTF): here we only look at a few peaks by eye.
+A systematic version of step 5 is the peak annotation of session 4 (ChIPseeker, GENCODE GTF): here we only look at a few peaks by eye. Step 7 gives the BED to do it with `bedtools Intersect` if time allows.
 
-If "display at UCSC" is not offered: the dataset has no (or a non-UCSC) database build, or the datatype has no UCSC display; fall back to the by-hand route.
+If UCSC is not offered in Visualize: the dataset has no (or a non-UCSC) database build, or the datatype has no UCSC display; fall back to the by-hand route.
 :::
 
 # BREAK TIME!
@@ -570,7 +637,7 @@ How does it work?
 5. Retain fragments passing that test, tiered: `-a` alpha (default 0.05) → Tier 1; binomial threshold → Tier 2; union → ALL. `-m` sets the minimum replicates a region must appear in, can't exceed your number of input files. Reassemble the retained fragments into final peaks
 :::
 
-## ✋ ChIP-R in & out 1/3 *(optional)* {background-color="#f8f8f2" .smaller}
+## ✋ ChIP-R in & out 1/3 *(optional)* {background-color="#f8f8f2"}
 
 
 **Input**: the q 0.05 narrowPeak files from the MACS2 hands-on (normal threshold)
@@ -580,11 +647,11 @@ How does it work?
 - `minentries`: how many replicates must overlap → 2
 - `size`: minimum peak size when fragments are reconnected (default 20 bp; increase for broad marks)
 
-## ✋ ChIP-R in & out 2/3 *(optional)* {background-color="#f8f8f2" .smaller}
+## ✋ ChIP-R in & out 2/3 *(optional)* {background-color="#f8f8f2"}
 
 ![](images/chipr_hands_on.png)
 
-## ✋ ChIP-R in & out 3/3 *(optional)* {background-color="#f8f8f2" .smaller}
+## ✋ ChIP-R in & out 3/3 *(optional)* {background-color="#f8f8f2"}
 
 **Output**:
 
@@ -594,14 +661,13 @@ How does it work?
   grid-template-columns: 30% 1fr;
   gap: 24px;
   align-items: center;
-  font-size: 1.1em;
 }
 
 .chipr-outputs img {
   display: block;
   width: 80%;
   max-width: 100%;
-  max-height: 140px;
+  max-height: 110px;
   object-fit: contain;
   object-position: left center;
   margin: 0;
@@ -634,8 +700,6 @@ How does it work?
 <img src="images/chipr_output_summary.png">
 
 </div>
-
-<div style="height: 80px;"></div>
 
 ::: {.callout}
 Based on the code in the [ChIP-R GitHub repository](https://github.com/rhysnewell/ChIP-R):

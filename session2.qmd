@@ -70,6 +70,24 @@ Optional tags (columns 12+): `AS` (alignment score), `XS` (score of the second-b
 `=` in column 7: the mate is on the same chromosome.
 :::
 
+## What a BAM looks like
+
+![A real excerpt (`samtools view -h`, sequences and qualities shortened) of a paired-end test BAM: [nf-core test data](https://github.com/nf-core/test-datasets), human chr22, aligned with BWA. Our Bowtie2 / mm10 BAMs have the same structure.](images/bam_anatomy_example.png){fig-alt="Header lines (@HD, @SQ, @RG, @PG) then two alignment lines, the two mates of one pair, with their 11 columns labelled"}
+
+- The two mates point to each other: **mate position** of one = **position** of the other
+- **TLEN** has the same value, **+** for the leftmost mate, **−** for the other
+- FLAG **99** / **147**: first mate on +, second mate on −, a **proper pair**
+
+::: {.notes}
+A BAM is binary: what you see here is its text version (SAM), as printed by `samtools view -h` or Galaxy's "BAM-to-SAM" / "Samtools view" with SAM output.
+
+Header: one `@SQ` per chromosome (here a 40 kb test piece of chr22). In our Bowtie2 BAMs: `@SQ SN:chr9 LN:124595110` (and the other mm10 chromosomes), and `@PG ID:bowtie2` with the full command line: the BAM records how it was made.
+
+Tags: `NM` edit distance (0 = perfect match), `AS` alignment score, `XS` score of the best other location. BWA writes `XS:i:0` when there is no real alternative; Bowtie2 omits `XS` in that case. A high `XS` close to `AS` → multi-mapper → low MAPQ.
+
+`@RG` (read group) is added by some pipelines to name the sample; Galaxy's Bowtie2 only adds it if asked.
+:::
+
 ## Explore BAM files: flags, MAPQ, fragment size
 
 :::: {.columns}
@@ -115,7 +133,7 @@ MAPQ is aligner-specific: Bowtie2 MAPQ is derived from the gap between the best 
 Fragment size: reads are only the two ends of the fragment; with PE data the aligner knows the full fragment. It is what bamCoverage uses for "paired-end extension" (coverage tracks) and MACS2 for `BAMPE` (session 3). Too short (< 100 bp) or bimodal distributions point to over-sonication or adapter dimers.
 :::
 
-## ✋ Explore your BAM files {background-color="#f8f8f2" .smaller}
+## ✋ Explore your BAM files {background-color="#f8f8f2"}
 
 Input: the Bowtie2 BAMs (session 1)
 
@@ -203,14 +221,13 @@ Counts from `mm10-blacklist.v2.bed.gz` (4th column): 2,555 High Signal Region, 8
 No list for your species? It may not exist outside human/mouse/worm/fly; the Blacklist repo provides the tool to build one from input samples.
 :::
 
-## ✋ Cleaning BAM files {background-color="#f8f8f2" .smaller}
+## ✋ Cleaning BAM files (1/2) {background-color="#f8f8f2"}
 
 1. **[Picard MarkDuplicates](https://gatk.broadinstitute.org/hc/en-us/articles/360037052812-MarkDuplicates-Picard)** on each Bowtie2 BAM
 
     - **If true do not write duplicates to the output file…** → No (flag only, step 2 removes them)
     - Outputs: marked BAM + **metrics** file (duplication rate)
 
-::: {.fragment}
 2. **[Samtools view](http://www.htslib.org/doc/samtools-view.html)** on the marked BAM
 
     - **What would you like to look at?** → A filtered/subsampled selection of reads
@@ -219,24 +236,21 @@ No list for your species? It may not exist outside human/mouse/worm/fly; the Bla
       - **Exclude reads with any of the following flags set** → Read is a PCR or optical duplicate
     - **What would you like to have reported?** → All reads retained after filtering and subsampling
     - **Output format** → BAM (-b)
-:::
 
-:::: {.fragment}
+## ✋ Cleaning BAM files (2/2) {background-color="#f8f8f2"}
+
 3. **[Samtools view](http://www.htslib.org/doc/samtools-view.html) again**, on the filtered BAM, to drop blacklisted reads
 
     - Upload the blacklist: **Upload** → **Paste/Fetch data** → [mm10-blacklist.v2.bed.gz](https://github.com/Boyle-Lab/Blacklist/raw/master/lists/mm10-blacklist.v2.bed.gz), type `bed`, genome `mm10`
     - **What would you like to look at?** → A filtered/subsampled selection of reads
       - **Configure filters** → **Filter by regions** → Regions from BED file → blacklist
     - **What would you like to have reported?** → **Reads dropped** during filtering and subsampling (= reads *outside* the blacklist)
-::::
 
-::::{.fragment}
 4. Rename the final BAMs: Click on Dataset details (![](images/galaxy_dataset_details.png){style="height:2em; margin:0; vertical-align:middle;"}) → "Edit" button → Attributes → change "Name" field → Save.
 
 ::: {.callout}
 Finish line for the BAM cleanup: a clean, filtered BAM, ready for ChIP-specific QC. Run **[MultiQC](https://seqera.io/multiqc/)** on the MarkDuplicates metrics for one report across samples.
 :::
-::::
 
 ::: {.notes}
 Command-line equivalents: MarkDuplicates without `REMOVE_DUPLICATES`; `samtools view -b -q 30 -f 2 -F 1024`; `samtools view -b -L mm10-blacklist.v2.bed -U clean.bam -o /dev/null filtered.bam`.
@@ -374,25 +388,19 @@ Input: the **clean BAMs** (all ChIPs + controls)
 
 1. **[plotFingerprint](https://deeptools.readthedocs.io/en/stable/content/tools/plotFingerprint.html)**: **BAM/CRAM file** → all clean BAMs; **Show advanced options** → yes: **Region of the genome to limit the operation to** → `chr9`
 
-::: {.fragment}
 2. **[multiBamSummary](https://deeptools.readthedocs.io/en/stable/content/tools/multiBamSummary.html)**: **BAM/CRAM file** → all clean BAMs, 10 kb bins (default), **Region of the genome to limit the operation to** → `chr9` → one read-count matrix
-:::
 
-::: {.fragment}
 3. **[plotCorrelation](https://deeptools.readthedocs.io/en/stable/content/tools/plotCorrelation.html)** on the matrix: **Correlation method** → Spearman (default); **Skip zeros** → Yes
 
     In **Plotting type** options, it is possible to:
 
     - Plot the correlation values on top of the heatmap
     - Tweak min/max value for the heatmap intensities to better see the difference
-:::
 
-::: {.fragment}
 4. **[plotPCA](https://deeptools.readthedocs.io/en/stable/content/tools/plotPCA.html)** on the same matrix with default settings
 
 ::: {.callout}
 Check: ChIP curves bow away from the control? ChIP-ChIP correlation ≫ ChIP-control? Replicates together on the PCA?
-:::
 :::
 
 ::: {.notes}
@@ -513,7 +521,7 @@ Programmatic flavours exist (igv.js for web pages, igv-notebook for Jupyter, igv
 
 1. **Genome first**: pick **Mouse (mm10)** in IGV's genome menu, the build of your datasets (Galaxy: "database build" `mm10`)
 2. **Load the files**, two ways:
-    - **From Galaxy**: dataset → **Visualize** icon → **display with IGV** (local IGV must be running, with *View > Preferences > Advanced > Enable port* `60151`)
+    - **From Galaxy**: click the 👁 of the BAM or bigWig → preview page → **Visualize** → **IGV** (local IGV must be running, with *View > Preferences > Advanced > Enable port* `60151`)
     - **Download** the BAM **and its index** (Galaxy's download icon offers both), or the bigWig → IGV: *File > Load from File*
 
 ::: {.callout .warn}
@@ -524,13 +532,11 @@ Programmatic flavours exist (igv.js for web pages, igv-notebook for Jupyter, igv
 :::
 
 ::: {.notes}
-<!-- TODO Naira: check on ARTbio Galaxy which IGV display links are offered on bam/bigwig datasets ("display with IGV local", "IGV web current"…) and adjust step 2. -->
-
 A BAM needs its index (`.bai`, same name + `.bai`) next to it: it is what lets IGV jump to a region without reading the whole file. Galaxy keeps the index as metadata of the BAM dataset; when downloading, take both and keep the names matching (`sample.bam` + `sample.bam.bai`).
 
 bigWig files are indexed internally: one file is enough. They are much lighter than BAMs: the right format to browse signal genome-wide.
 
-The "display with IGV" link sends the dataset URL to the IGV running on your laptop (port 60151). If nothing happens: IGV not open, port not enabled, or a firewall.
+The **Visualize → IGV** choice sends the dataset URL to the IGV running on your laptop (port 60151). If nothing happens: IGV not open, port not enabled, or a firewall.
 :::
 
 ## Navigating IGV
@@ -600,7 +606,7 @@ Group autoscale = same scale, following the visible maximum; Set Data Range = fi
 The scale only makes sense if the tracks are normalized the same way: our bigWigs are all CPM (previous hands-on).
 :::
 
-## ✋ Look at your BAM in IGV {background-color="#f8f8f2" .smaller}
+## ✋ Look at your BAM in IGV {background-color="#f8f8f2"}
 
 Open IGV, genome **Mouse (mm10)**. Load, for **WT rep1**: the **MarkDuplicates** BAM and the **clean** BAM (with their indexes)
 

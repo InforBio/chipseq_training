@@ -44,7 +44,7 @@ Their role ended at defining the regions.
 The same matrix serves both purposes: PCA and clustering to check the replicates behave, then the per-region test.
 :::
 
-## ✋ Differential binding with DiffBind {background-color="#f8f8f2" .smaller}
+## ✋ Differential binding with DiffBind (1/2) {background-color="#f8f8f2"}
 
 **Hormad1WT vs. Iho1KO**, 2 replicates each. Run [**DiffBind**](https://bioconductor.org/packages/release/bioc/html/DiffBind.html), one **Group** per genotype:
 
@@ -56,6 +56,9 @@ The same matrix serves both purposes: PCA and clustering to check the replicates
   - **Peak files** → Iho1KO rep1, rep2 narrowPeak (q 0.05, session 3)
   - **Read BAM files** → Iho1KO rep1, rep2 clean BAMs, **same order** as the peaks
   - **Control BAM files** → leave empty
+
+## ✋ Differential binding with DiffBind (2/2) {background-color="#f8f8f2"}
+
 - **Only include peaks in at least this many peaksets in the main binding matrix** → 2 (default): a site must be a peak in ≥ 2 of the 4 samples
 - **Underlying method…** → DESeq2 (default); **FDR Threshold** → 0.05 (default)
 - **Output Options** → **Output Format**: Tabular; **Visualising the analysis results** → Yes (PCA, MA, heatmap)
@@ -170,13 +173,15 @@ place the narrow/broad contrast shows up.
 On the command line, mode is a required subcommand (`computeMatrix reference-point …`); the Galaxy form preselects scale-regions, so it has to be changed for peaks.
 :::
 
-## ✋ Signal at the lost sites: computeMatrix {background-color="#f8f8f2" .smaller}
+## ✋ Signal at the lost sites: computeMatrix (1/2) {background-color="#f8f8f2"}
 
 Where HORMAD1 drops in Iho1KO (DiffBind): **gone, or only reduced?**
 
 1. make the DiffBind output a BED: 
     - `Remove beginning of a file`: **Remove first** → 1 line
     - `Cut`: **Cut columns** → `c1-c6`; when the output is ready, clic the pencil icon ("Edit attributes") of the dataset, select "Datatypes", set "New Type" to *bed*. Rename the dataset to *DiffBind.bed* (or similar) for clarity.
+
+## ✋ Signal at the lost sites: computeMatrix (2/2) {background-color="#f8f8f2"}
 
 2. Run [**computeMatrix**](https://deeptools.readthedocs.io/en/stable/content/tools/computeMatrix.html):
 
@@ -209,7 +214,7 @@ Optional, a stronger figure: add a second **Select regions** with the unchanged 
 Command-line equivalent: `computeMatrix reference-point --referencePoint center -b 3000 -a 3000 -R diffbind.bed -S WT_1.bw … Iho1KO_2.bw --samplesLabel WT_1 … --missingDataAsZero -o matrix.gz`.
 :::
 
-## ✋ Plot it: plotHeatmap (+ plotProfile) {background-color="#f8f8f2" .smaller}
+## ✋ Plot it: plotHeatmap (+ plotProfile) (1/2) {background-color="#f8f8f2"}
 
 Both read the same matrix, **Matrix file from the computeMatrix tool** → the computeMatrix output.
 
@@ -227,6 +232,7 @@ Both read the same matrix, **Matrix file from the computeMatrix tool** → the c
       - **Make one plot per group of regions** → Yes (all 6 samples on one panel)
       - **Label shown in the plot for the reference-point** → summit
 
+## ✋ Plot it: plotHeatmap (+ plotProfile) (2/2) {background-color="#f8f8f2"}
 
 **Questions:**
 
@@ -269,7 +275,7 @@ ChIPseeker takes a peak set and a GTF<sup>*</sup> annotation file, and reports w
 GTF (General Transfer Format) is a standard annotation format with one line per feature and 9 columns of feature information, can be downloaded from databases such as Ensembl, UCSC, or GENCODE.
 :::
 
-## ✋ Where are the lost sites? ChIPseeker {background-color="#f8f8f2" .smaller}
+## ✋ Where are the lost sites? ChIPseeker {background-color="#f8f8f2"}
 
 1. Get the gene annotation: **Upload** → **Paste/Fetch data** → paste the GTF link, then **Type** → gtf, **Genome** → mm10
 

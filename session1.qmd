@@ -254,16 +254,19 @@ Three panels: **tools** (left), **work area** (centre: tool forms, results), **h
 ::: {.notes}
 Datatype: Galaxy uses it to decide which tools can read the dataset (Bowtie2 only accepts `fastqsanger*`). A wrong datatype is the most common reason why a dataset does not show up in a tool form.
 
-Database build (dbkey): the genome assembly the coordinates refer to. Needed for the genome browsers (session 2 and 3: IGV and "display at UCSC" use it). Bowtie2 sets it from the reference genome chosen; downstream tools inherit it.
+Database build (dbkey): the genome assembly the coordinates refer to. Needed for the genome browsers (session 2 and 3: the "Visualize" choices IGV and UCSC use it). Bowtie2 sets it from the reference genome chosen; downstream tools inherit it.
 
 Collections: our 6 samples are paired-end, so a "list of pairs" (list:paired) = 6 elements, each with a forward and a reverse FASTQ. One click runs FastQC, Cutadapt, Bowtie2 on all 6 samples, and keeps R1 and R2 together.
 :::
 
-## ✋ Getting started with Galaxy {background-color="#f8f8f2" .smaller}
+## ✋ Getting started with Galaxy (1/2) {background-color="#f8f8f2"}
 
 1. **Log in** to [ARTbio Galaxy](https://artbio.snv.jussieu.fr) with the account you received
 2. **History**: create a new history (**+** at the top of the history panel), rename it `ChIP-seq training` (click its name)
 3. **Import the data** from the shared library: **Libraries** → [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/F475d5fe0447e4322) → select all FASTQ → **Add to History** → **as a Collection** → **List of Paired Datasets** → name it `FASTQ raw`
+
+## ✋ Getting started with Galaxy (2/2) {background-color="#f8f8f2"}
+
 4. **Collections**: click `FASTQ raw` to open it: 6 samples, each with a forward and a reverse file; **<** to go back
 5. **Datasets**: open one FASTQ and click its title to expand it: size, **datatype**, **database build**, a preview
     - ![](images/galaxy_dataset_details.png){style="height:1.5em; margin:0; vertical-align:middle;"} **Dataset details**: how it was made, and the **Edit** button (name, datatype, build)
@@ -460,6 +463,42 @@ Why adapters end up in the reads is on the "From library to reads" slide.
 AGATCGGAAGAG is the start of the TruSeq adapter, shared by the Read 1 and Read 2 adapters, hence the same sequence for both.
 :::
 
+## How aligners work
+
+:::: {.columns}
+::: {.column width="45%"}
+1. **Index** the genome, **once** per build: a compressed, searchable copy of the sequence (Galaxy: "built-in index")
+2. **Seed**: look up short exact pieces of the read in the index → candidate positions
+3. **Extend**: align the whole read at each candidate, with mismatches and gaps → **best hit + score** (MAPQ)
+:::
+
+::: {.column width="55%"}
+| Data | Aligners | Why |
+|---|---|---|
+| **DNA**, short reads (ChIP-seq, ATAC, WGS) | **Bowtie2**, BWA-MEM | the read is one continuous piece of the genome |
+| **RNA**-seq | **STAR**, HISAT2 | **spliced**: a read can span an intron |
+| Long reads (Nanopore, PacBio) | minimap2 | long, error-prone reads |
+:::
+::::
+
+::: {.callout}
+Use the aligner made for your data: a spliced aligner on ChIP-seq invents introns; a DNA aligner on RNA-seq loses every read that crosses an exon junction.
+:::
+
+::: {.notes}
+Why an index: searching 3 billion bases (2.7 Gb for mouse) for each of millions of reads one by one would take forever. The index is built once and reused for every sample aligned to that build: the same idea as the index of a book.
+
+Index types: Bowtie2, BWA and HISAT2 use an FM-index (Burrows-Wheeler transform): small in memory (~3.5 GB for mouse) but slower to build. STAR uses an uncompressed suffix array: very fast, but needs ~30 GB of RAM for a mammalian genome.
+
+An index is specific to a genome build (and to an aligner): an mm10 Bowtie2 index can't be used with STAR, nor to align to mm39. On Galaxy, built-in indexes are prepared by the server admins; with "Use a genome from the history" Galaxy builds one on the fly (slow for a whole genome).
+
+Seed and extend: most reads have an exact-match seed somewhere; the extension step (dynamic programming, like Smith-Waterman) scores mismatches and gaps. End-to-end mode (Bowtie2 default) aligns the whole read; local mode may clip the ends (soft-clipping, `S` in the CIGAR).
+
+Pseudo-aligners (Salmon, kallisto) only assign RNA-seq reads to transcripts for quantification: no genomic positions, so no BAM to browse. Not for ChIP-seq.
+
+BLAST (seen on the next slide's notes) is not an NGS aligner: built for a few sequences against a database, too slow for millions of reads.
+:::
+
 ## Align the reads
 
 [Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) aligns each read to a known *reference genome*, fast enough for millions of short reads.
@@ -482,7 +521,7 @@ BLAST is used for a small number of short sequences to find where they come from
 Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (in the bioinformatics pipeline section) for exactly this."
 :::
 
-## ✋ Alignment {background-color="#f8f8f2" .smaller}
+## ✋ Alignment (1/2) {background-color="#f8f8f2"}
 
 Input: the **trimmed** FASTQ collection (Cutadapt output). Run **[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/manual.shtml)** → one BAM per sample
 
@@ -491,6 +530,9 @@ Input: the **trimmed** FASTQ collection (Cutadapt output). Run **[Bowtie2](https
       - **Set the minimum fragment length for valid paired-end alignments** → `100`
       - **Set the maximum fragment length for valid paired-end alignments** → `1000`
 2. **Will you select a reference genome from your history or use a built-in index?** → Use a built-in genome index; **Select reference genome** → `mm10`
+
+## ✋ Alignment (2/2) {background-color="#f8f8f2"}
+
 3. **Select analysis mode** → 2: Full parameter list
     - **Do you want to tweak alignment options?** → Yes
       - **Set the number of mismatches to be allowed in a seed alignment during multiseed alignment** → `1`
