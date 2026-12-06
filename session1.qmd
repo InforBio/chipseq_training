@@ -100,7 +100,7 @@ When do you need more biological replicates?
 - **Depth** (ENCODE [TF](https://www.encodeproject.org/chip-seq/transcription_factor/) / [histone](https://www.encodeproject.org/chip-seq/histone/) standards): ≥ 20 M usable fragments per replicate for TFs and narrow marks, ≥ 45 M for broad marks
 
 :::{.notes}
-Depth: our training data are down-sampled to keep Galaxy jobs short, so they fall well below these numbers on purpose; don't judge depth from them.
+Depth: our training data are limited to chromosome 9 to keep Galaxy jobs short (~10 M reads per sample), so they fall well below these numbers on purpose; don't judge depth from them.
 
 More biological replicates when:
 
@@ -226,11 +226,11 @@ Visualization is not a row of the previous table, but it is part of what we add 
 - **A web platform**: tools run on remote servers, all you need is a browser
 - **Open source**, developed since 2005 by an international community
 - **Thousands of tools**, each behind a form: no installation, no command line
-- **Many servers, one software**: public ones ([usegalaxy.org](https://usegalaxy.org), [.eu](https://usegalaxy.eu), [.fr](https://usegalaxy.fr)) and institutional ones, like InforBio's [Mississippi](https://mississippi.sorbonne-universite.fr) that we use this week
+- **Many servers, one software**: public ones ([usegalaxy.org](https://usegalaxy.org), [.eu](https://usegalaxy.eu), [.fr](https://usegalaxy.fr)) and institutional ones, like InforBio's [ARTbio Galaxy](https://artbio.snv.jussieu.fr) that we use this week
 - **Keep learning**: free tutorials on the [Galaxy Training Network](https://training.galaxyproject.org)
 :::
 
-![](images/galaxy_interface_plain.png){fig-alt="The Mississippi Galaxy server's home page"}
+![](images/galaxy_interface_plain.png){fig-alt="The ARTbio Galaxy server's home page"}
 ::::
 
 :::{.notes}
@@ -253,13 +253,13 @@ General picture only, no clicking yet: the interface and its vocabulary (dataset
 
 ## What you'll analyze in Galaxy
 
-This is the design from earlier in practice: KO-ChIP as background, biological replicates, one comparative pair. Reads were randomly down-sampled from original data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001).
+This is the design from earlier in practice: KO-ChIP as background, biological replicates, one comparative pair.
 
-| ChIP target | Genotype | Role in this course | Peak-calling background | Files in Galaxy |
-|---|---|---|---|---|
-| **HORMAD1** | WT | Binding map | Hormad1KO ChIP | [TODO] |
-| HORMAD1 | Hormad1KO | Specificity check: signal should vanish | none | [TODO] |
-| HORMAD1 | Iho1KO | **Comparative condition** (cofactor KO, target still present) | Hormad1KO ChIP | [TODO] |
+| ChIP target | Genotype | Role in this course | Peak-calling background |
+|---|---|---|---|
+| **HORMAD1** | WT | Binding map | Hormad1KO ChIP |
+| HORMAD1 | Hormad1KO | Specificity check: signal should vanish | none |
+| HORMAD1 | Iho1KO | **Comparative condition** (cofactor KO, target still present) | Hormad1KO ChIP |
 
 2 biological replicates per condition · PE 150bp · mm10 · data from [Biot et al., 2024](https://doi.org/10.1016/j.molcel.2024.04.001)
 
@@ -267,12 +267,14 @@ This is the design from earlier in practice: KO-ChIP as background, biological r
 Only **WT vs. Iho1KO** is a differential question (session 4). Knocking out the ChIP target itself (Hormad1KO) tests the antibody, not the biology.
 :::
 
+For this course, the reads are limited to chromosome 9. The FASTQ files are in the Galaxy library [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/F475d5fe0447e4322).
+
 ::: {.notes}
 HORMAD1 = meiotic chromosome-axis protein, neither a TF nor a histone mark. In Biot 2024 it is enriched at DSB hotspots, CTCF sites and functional elements (promoters/enhancers), i.e. localized sites → narrow mode.
 
 Iho1KO: HORMAD1 drops at functional elements but is unchanged at CTCF sites (their Fig. 5B/C), a built-in "not everything changes the same way" result.
 
-TODO before delivery: confirm that the Iho1KO ChIP also uses Hormad1KO as background, and fill in the Galaxy file names.
+Background for every HORMAD1 ChIP, Iho1KO included: Hormad1KO. Biot et al., 2024 Methods: "a negative control was included (the corresponding knockout, except for CTCF, where input was used) to reduce background noise", i.e. the knockout of the ChIP target.
 :::
 
 # After sequencing: from reads to an aligned BAM
@@ -304,6 +306,7 @@ TODO before delivery: confirm that the Iho1KO ChIP also uses Hormad1KO as backgr
                                            ▼
                  visualization / annotation / motif / enrichment
                                            │
+                                           ▼
 [S5]                          build a reusable Galaxy workflow
 ```
 :::
