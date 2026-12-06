@@ -54,7 +54,7 @@ From immunoprecipitation to sequence: experimental design, input/IP/mock, narrow
 
 ### [Exploring ChIP-seq Data](session2.html){.stretched-link}
 
-Mark duplicates, filter the BAM, then fingerprint and replicate correlation, coverage tracks (bigWig) and a first look in IGV.
+Inside a BAM (flags, MAPQ, fragment size), mark duplicates and filter, then fingerprint and replicate correlation, coverage tracks (bigWig) and a first look in the IGV genome browser.
 :::
 
 ::: {.day-card}

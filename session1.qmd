@@ -237,17 +237,53 @@ Visualization is not a row of the previous table, but it is part of what we add 
 General picture only, no clicking yet: the interface and its vocabulary (dataset, collection, history, workflow) are taught live in the hands-on that follows.
 :::
 
-## ✋ Getting started with Galaxy {background-color="#f8f8f2"}
+## Galaxy vocabulary
 
-@Naira
+![](images/galaxy_interface_plain.png){width=45% style="float:right; margin-left:1em;" fig-alt="The ARTbio Galaxy server's home page"}
 
-- interface
-- panels
-- histories
-- tools
-- collections
-- workflows
-- datasets
+Three panels: **tools** (left), **work area** (centre: tool forms, results), **history** (right).
+
+| Word | What it is |
+|---|---|
+| **Tool** | One program behind a form (FastQC, Bowtie2…) |
+| **Dataset** | One file in your history, with a **datatype** (`fastqsanger.gz`, `bam`…) and a **database build** (`mm10`) |
+| **Collection** | Several datasets handled as one: a tool run on a collection runs on every element |
+| **History** | Your analysis notebook: every dataset, and the exact tool + parameters that made it |
+| **Workflow** | A chain of tools saved to be re-run on new data (session 5) |
+
+::: {.notes}
+Datatype: Galaxy uses it to decide which tools can read the dataset (Bowtie2 only accepts `fastqsanger*`). A wrong datatype is the most common reason why a dataset does not show up in a tool form.
+
+Database build (dbkey): the genome assembly the coordinates refer to. Needed for the genome browsers (session 2 and 3: IGV and "display at UCSC" use it). Bowtie2 sets it from the reference genome chosen; downstream tools inherit it.
+
+Collections: our 6 samples are paired-end, so a "list of pairs" (list:paired) = 6 elements, each with a forward and a reverse FASTQ. One click runs FastQC, Cutadapt, Bowtie2 on all 6 samples, and keeps R1 and R2 together.
+:::
+
+## ✋ Getting started with Galaxy {background-color="#f8f8f2" .smaller}
+
+1. **Log in** to [ARTbio Galaxy](https://artbio.snv.jussieu.fr) with the account you received
+2. **History**: create a new history (**+** at the top of the history panel), rename it `ChIP-seq training` (click its name)
+3. **Import the data** from the shared library: **Libraries** → [ChipSeq_Training](https://artbio.snv.jussieu.fr/libraries/folders/F475d5fe0447e4322) → select all FASTQ → **Add to History** → **as a Collection** → **List of Paired Datasets** → name it `FASTQ raw`
+4. **Collections**: click `FASTQ raw` to open it: 6 samples, each with a forward and a reverse file; **<** to go back
+5. **Datasets**: open one FASTQ and click its title to expand it: size, **datatype**, **database build**, a preview
+    - ![](images/galaxy_dataset_details.png){style="height:1.5em; margin:0; vertical-align:middle;"} **Dataset details**: how it was made, and the **Edit** button (name, datatype, build)
+6. **Tools**: search `Select first` in the tool panel → **Select first lines from a dataset** → 8 lines of one FASTQ → **Run**
+    - Watch the new dataset: grey (queued) → orange (running) → green (done) or red (error, click it to read why)
+    - Open it with the 👁 icon: these are 2 reads (4 lines each), the FASTQ format comes next
+
+::: {.callout}
+Everything you run stays in the history, with its parameters: in session 5 we turn it into a **workflow**.
+:::
+
+::: {.notes}
+<!-- TODO Naira: check that the library folder name and the "Add to History → as a Collection → List of Paired Datasets" path match the current ARTbio Galaxy version; if the library already contains a ready-made collection, replace step 3 by "Add to History → as Datasets". -->
+
+Step 3 is the one that matters for the week: if the pairing goes wrong (R1 paired with the wrong R2), Bowtie2 will report very low concordant alignment rates. Galaxy pairs files on their names (`_R1`/`_R2` or `_1`/`_2`): check the proposed pairs before clicking Build.
+
+Step 6 is only a pretext to run a first tool and see the job states. FastQC on the whole collection comes after the FASTQ format slides.
+
+If someone loses their history: top of the history panel → "Switch to history" lists all of them; deleted datasets can be recovered (History options → "Show deleted") until they are purged.
+:::
 
 # BREAK TIME
 
@@ -426,14 +462,14 @@ AGATCGGAAGAG is the start of the TruSeq adapter, shared by the Read 1 and Read 2
 
 ## Align the reads
 
-@Naira
-
 [Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/index.shtml) aligns each read to a known *reference genome*, fast enough for millions of short reads.
 
 - **Reference genome build** (e.g. mm10 vs. mm9): match it to your species and to any published data you'll compare against
 - Output: **SAM** (human-readable) / **BAM** (compressed)
   - keeps the FASTQ read ID
   - adds alignment coordinates, mapping quality (MAPQ), flags, etc.
+- **Paired-end**: both mates are aligned together; a **concordant** (proper) pair faces each other, within a fragment length range you set (`-I` / `-X`)
+- **Multi-mapping reads** (repeats): Bowtie2 reports one location at random, with a **low MAPQ**: filtered in session 2
 - **Alignment rate** (in the log file): healthy is **≥ 70–80%**; lower suggests missed adapter contamination, wrong genome/species, or degraded library
 
 ::: {.callout}
@@ -446,21 +482,36 @@ BLAST is used for a small number of short sequences to find where they come from
 Transition: "That's the theory of FASTQ → BAM. Now let's see how to do it in Galaxy, the tool we chose earlier (in the bioinformatics pipeline section) for exactly this."
 :::
 
-## ✋ Alignment {background-color="#f8f8f2"} 
+## ✋ Alignment {background-color="#f8f8f2" .smaller}
 
-@Naira
+Input: the **trimmed** FASTQ collection (Cutadapt output). Run **[Bowtie2](https://bowtie-bio.sourceforge.net/bowtie2/manual.shtml)** → one BAM per sample
 
-Galaxy Bowtie2 tool options:
+1. **Is this single or paired library** → Paired-end; **FASTQ Paired Dataset** → the Cutadapt collection
+    - **Do you want to set paired-end options?** → Yes
+      - **Set the minimum fragment length for valid paired-end alignments** → `100`
+      - **Set the maximum fragment length for valid paired-end alignments** → `1000`
+2. **Will you select a reference genome from your history or use a built-in index?** → Use a built-in genome index; **Select reference genome** → `mm10`
+3. **Select analysis mode** → 2: Full parameter list
+    - **Do you want to tweak alignment options?** → Yes
+      - **Set the number of mismatches to be allowed in a seed alignment during multiseed alignment** → `1`
+4. **Save the bowtie2 mapping statistics to the history** → Yes (alignment rate, read by MultiQC)
 
-- pair-end
-- Do you want to set paired-end options? -> Yes
-  - min frag length -I 100
-  - max frag length -X 1000
-- Use built-in reference genome -> mm10
-- Select analysis mode -> Full parameter list
-  - Do you want to tweak alignment options? -> Yes
-    - number of mismatches to be allowed -N 1
-- Save the bowtie2 mapping statistics to the history -> Yes
+::: {.callout}
+Read the mapping statistics: what fraction of pairs aligned **concordantly exactly 1 time**? **>1 times**? Overall alignment rate?
+:::
+
+::: {.notes}
+Why these settings:
+
+- `-I 100 -X 1000` (`--minins`/`--maxins`): a pair counts as concordant only if its fragment is 100 to 1000 bp. Default `-X` is 500: sonicated ChIP fragments can be longer, and with 2 × 150 bp reads a 500 bp cut-off would make long fragments discordant. Fragments < 100 bp are mostly adapter dimers / very short inserts after trimming. Pairs outside the range are still reported but not as "proper pairs", and the session 2 filter (`samtools view`, "Read is mapped in a proper pair") removes them.
+- `-N 1`: one mismatch allowed in the seed (default 0): slightly more sensitive, slightly slower. Useful with mouse strain polymorphisms vs. the C57BL/6 reference.
+- Built-in mm10: same build as the GENCODE annotation (session 4), the ENCODE blacklist (session 2) and Biot et al. 2024. Bowtie2 also sets the dataset's database build to mm10, which IGV/UCSC need later.
+- Galaxy's Bowtie2 returns a **coordinate-sorted BAM**, ready to index: nothing more to do before session 2.
+
+Reading the statistics: "aligned concordantly >1 times" = multi-mappers, removed by the MAPQ filter in session 2. On the chr9 subset, the overall alignment rate should be high (reads were pre-selected on chr9).
+
+Command-line equivalent: `bowtie2 -x mm10 -1 R1.fastq.gz -2 R2.fastq.gz -I 100 -X 1000 -N 1 2> stats.txt | samtools sort -o sample.bam`.
+:::
 
 
 ## Session summary

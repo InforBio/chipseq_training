@@ -264,9 +264,7 @@ Paired-end extension (`--extendReads`): counts each fragment, taken from its two
 Command-line equivalent: `plotEnrichment -b *.bam --BED *_peaks.narrowPeak --outRawCounts frip.tab -o frip.png`.
 :::
 
-# Visualizing peaks: IGV & UCSC @Naira
-
-Intro + visualisation
+# Visualizing peaks: IGV & UCSC
 
 ## Two ways to look at a locus
 
@@ -284,6 +282,149 @@ Same idea as "ChIP vs. control by eye" from session 2, now with called peaks and
 
 ::: {.notes}
 Galaxy datasets (bigWig, BED, BAM) generally carry a "display at UCSC" link once they have a recognized genome build assigned, which pushes them to the UCSC browser as custom tracks without a manual upload step.
+
+In practice: IGV for your own files and quick back-and-forth (BAM at read level), UCSC to put your peaks in the context of public annotations, and to share a view through a link.
+:::
+
+## Peaks in IGV
+
+:::: {.columns}
+::: {.column width="55%"}
+- Load the MACS2 **narrowPeak**: one interval per peak
+- **Click a peak** to read its fields:
+
+| Column | Meaning |
+|---|---|
+| `signalValue` | fold enrichment over the control |
+| `pValue` / `qValue` | −log10 p / q-value |
+| `peak` | summit, as offset from the start |
+
+:::
+
+::: {.column width="45%"}
+- **Peak to peak**: click the track name, then **Ctrl+F** (next) / **Ctrl+B** (previous)
+- **A list of loci**: *Regions > Import Regions* (a BED), then *Regions > Region Navigator*
+- Keep the bigWigs on the **same scale** (Group Autoscale)
+:::
+::::
+
+::: {.callout .warn}
+Galaxy downloads MACS2 peaks as `.bed`: rename the file to **`.narrowPeak`** before loading, so IGV reads these columns.
+:::
+
+::: {.notes}
+IGV picks the parser from the file extension. As `.bed`, a narrowPeak is read as plain BED: the peaks display, but the popup shows only name and score, not fold enrichment, q-value and summit.
+
+narrowPeak = BED6 + 4 columns (ENCODE format). Column 5 (score) is MACS2's int(−10·log10 q), capped at 1000 by some tools: use `qValue` instead.
+
+broadPeak (broad mode) has the same columns without the summit.
+
+Ctrl+F / Ctrl+B also work on the gene track (next/previous gene): handy to scan a region.
+:::
+
+## Reading a peak: a checklist
+
+1. **Enrichment vs. control**: ChIP above the Hormad1KO ChIP, on the **same scale**
+2. **Shape**: narrow, as expected for HORMAD1?
+3. **Peak-caller support**: called? fold enrichment, q-value, summit?
+4. **Read level** (BAM, zoomed in): + / − strand shift around the summit; no tower of duplicates or MAPQ 0 reads
+5. **Replicates**: there in both?
+6. **Context**: promoter, gene body, distal, repeat? (UCSC is good at this)
+
+<br>
+
+::: {.callout}
+A peak near a gene does not show that the gene is regulated by HORMAD1.
+:::
+
+::: {.notes}
+This is the visual counterpart of what the rest of the course does with statistics: 1 = MACS2 (vs. control), 5 = IDR / ChIP-R (after the break), 6 = annotation (session 4).
+
+Point 4: a strand shift is expected for a protein bound at a site (+ reads upstream, − reads downstream); a peak made of reads stacked at the exact same position on one strand is an artefact, even with a good q-value.
+:::
+
+## UCSC Genome Browser in a nutshell
+
+**[genome.ucsc.edu](https://genome.ucsc.edu/)**: a web browser for **public annotations**, on hundreds of assemblies
+
+- Assembly: **Mouse, GRCm38/mm10** (*Genomes* menu): the build of our data
+- Hundreds of tracks: genes (GENCODE, RefSeq), **RepeatMasker**, **conservation**, ENCODE regulatory elements (**cCREs**)…
+- Each track: **hide / dense / squish / pack / full**; click its name to configure it
+- Your own tracks: **custom tracks** (next slide)
+- **Sessions** (free account, *My Data > My Sessions*): save a view, share it as a link
+
+::: {.notes}
+Track groups are listed under the browser image; settings apply after "refresh". The "reset all user settings" option (Genome Browser menu) is the way out when a view becomes unreadable.
+
+mm10 vs. mm39: UCSC opens on the latest mouse assembly by default (mm39). Check the assembly name above the browser image before loading anything.
+
+ENCODE cCREs (candidate cis-regulatory elements): promoter-like, enhancer-like, CTCF-only… Useful here: Biot et al. 2024 report HORMAD1 at CTCF sites and at promoters/enhancers.
+:::
+
+## Your data at UCSC
+
+**From Galaxy** (database build `mm10`): expand the dataset → **display at UCSC main**: UCSC opens with the dataset as a custom track
+
+**By hand**: *My Data > Custom Tracks*
+
+- **BED / narrowPeak**: upload the file, with a first line `track type=narrowPeak name="WT rep1 peaks"`
+- **bigWig / BAM**: only **by URL** (`bigDataUrl=`), not by upload
+
+<br>
+
+::: {.callout .warn}
+Custom tracks are **private and temporary**: kept a limited time, and only in your browser. Save a **session** to keep or share a view.
+:::
+
+::: {.notes}
+<!-- TODO Naira: test "display at UCSC main" on ARTbio for a bigWig and for the MACS2 narrowPeak (datatype bed). If the narrowPeak fails at UCSC (its columns 7–8 are floats, not BED thickStart/thickEnd), use the by-hand route with the `track type=narrowPeak` line. -->
+
+How "display at UCSC" works: Galaxy sends UCSC a URL to the dataset; UCSC fetches it from the Galaxy server. So the Galaxy server must be reachable from the internet (ARTbio is), and the dataset must be in a recognized UCSC build (mm10).
+
+Why bigWig/BAM only by URL: UCSC reads only the part of the file it needs to draw (indexed formats), so it keeps a link instead of a copy.
+
+Custom tracks are removed after some time without use; a saved session keeps them.
+:::
+
+## ✋ Your peaks in IGV {background-color="#f8f8f2" .smaller}
+
+In IGV (genome **mm10**), load:
+
+- the bigWigs of session 2: WT rep1 & rep2, Iho1KO rep1, Hormad1KO rep1 → **Group Autoscale**
+- the MACS2 peaks (q 0.05) of WT rep1, WT rep2 and Iho1KO rep1, renamed **`.narrowPeak`**
+
+1. Go back to the session 2 loci. Is there a called peak where you saw signal? None at `chr9:21,326,548-21,409,981`?
+2. Click the WT rep1 peak track name, then **Ctrl+F** through 5 peaks. For each: fold enrichment, q-value, summit, also called in rep2? in Iho1KO?
+3. Find a bump of signal with **no called peak**, and a called peak with **weak** signal. Convincing?
+4. On one peak, load the clean WT rep1 BAM, zoom in, **color by read strand**: does the summit sit between the + and − reads?
+
+::: {.notes}
+Expected:
+
+1. Locus 1 (`chr9:43,959,115-44,018,213`): peaks in WT and Iho1KO. Locus 2: peaks in WT, weaker or missing in Iho1KO (to confirm on the q 0.05 peak sets). Locus 3: no peak, since the Hormad1KO control is high too: this is what the control is for.
+2. Strong peaks (high fold enrichment, low q-value) are usually in both replicates; replicate-specific peaks are mostly weak ones: exactly what IDR models after the break.
+3. A visible bump without a peak: signal also in the control, or not enough reads to pass q 0.05 after scaling (session 3 MACS2 notes: pooled control). A weak called peak: the q-value is a test against the local background, not a measure of how good it looks.
+4. Yes for real binding sites: the summit is where the fragments, not the reads, pile up.
+:::
+
+## ✋ Your peaks in context: UCSC {background-color="#f8f8f2" .smaller}
+
+1. In Galaxy, check that the WT rep1 bigWig and peaks have database build **mm10** (edit attributes if not)
+2. Expand the bigWig → **display at UCSC main**; same for the WT rep1 peaks (or upload them by hand, previous slide)
+3. At UCSC (check: **Mouse GRCm38/mm10**), go to `chr9:43,959,115-44,018,213`
+    - bigWig track → **full**; click its name → set a fixed **vertical viewing range**, as in IGV
+4. Turn on **GENCODE**, **RepeatMasker** and **ENCODE cCREs** (pack), then **refresh**
+    - Where do the peaks fall: promoter, CTCF-only element, distal, repeat?
+5. *(Optional)* Save a **session** and copy its link
+
+::: {.notes}
+<!-- TODO Naira: check on the course data and fill in what the trainees should see at this locus. -->
+
+What to expect from the paper: peaks at cCREs, part of them CTCF-only, consistent with Biot et al. 2024 (HORMAD1 at CTCF sites and functional elements; the CTCF-site binding is unchanged in Iho1KO, which session 4 tests formally).
+
+A systematic version of step 4 is the peak annotation of session 4 (ChIPseeker, GENCODE GTF): here we only look at a few peaks by eye.
+
+If "display at UCSC" is not offered: the dataset has no (or a non-UCSC) database build, or the datatype has no UCSC display; fall back to the by-hand route.
 :::
 
 # BREAK TIME!
