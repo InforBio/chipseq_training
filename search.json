@@ -812,6 +812,13 @@
     "text": "✋ MACS2 + IDR, the ENCODE way - output\n\n\n\n\n\n\n\n\n\n\n\nOutput\nWhat it contains\nPurpose\n\n\n\n\nSummary table\nPeak counts and reproducibility ratios\nAssess reproducibility and differences between replicates\n\n\nReproducible peaks\nGenomic regions passing the selected IDR threshold\nSelect peaks for downstream analyses\n\n\nIDR diagnostic plots\nComparison of peak ranks and scores\nVisualize agreement between replicates\n\n\n\n\n\n\nExample of the IDR output summary table"
   },
   {
+    "objectID": "session3.html#keep-only-the-reproducible-peaks",
+    "href": "session3.html#keep-only-the-reproducible-peaks",
+    "title": "Session 3: Peak Calling & Reproducibility",
+    "section": "✋ Keep only the reproducible peaks",
+    "text": "✋ Keep only the reproducible peaks\nThe reproducible peaks output lists every peak paired between the replicates, with its IDR: filter it.\n\nTool Filter (Filter data on any column using simple expressions), on the reproducible peaks of Hormad1WT\n\nWith following condition → c12 &gt;= 1.3\nNumber of header lines to skip → 0\n\nSame on the reproducible peaks of Iho1KO\nRename the outputs Hormad1WT IDR peaks and Iho1KO IDR peaks\n\n\n\n\nColumn 12 = global IDR as −log₁₀(IDR): ≥ 1.3 ⇔ IDR ≤ 0.05. How many peaks are left? Same number as Nt in the summary table?\n\n\n\n\nWhy column 12: the IDR output keeps all paired peaks, the reproducible ones and the others; each line carries its local IDR (column 11) and global IDR (column 12), both as −log10. The global IDR is the one to threshold: it is the expected rate of irreproducible peaks among all peaks at least this reproducible. −log10(0.05) = 1.30.\nSame cut with column 5: score = min(int(−125·log2(IDR)), 1000), IDR 0.05 → 540, so c5 &gt;= 540 gives the same peaks.\nThreshold choice: Biot et al. 2024 rule (previous slides). Both ratios &lt; 4 → keep Nt at IDR &lt; 0.05, which is this filter. The filtered count should match Nt in the summary table.\nThese filtered files are the reproducible peak sets of the course: the ones to load in IGV and to compare with ChIP-R."
+  },
+  {
     "objectID": "session3.html#chip-r-rank-product-on-fragments",
     "href": "session3.html#chip-r-rank-product-on-fragments",
     "title": "Session 3: Peak Calling & Reproducibility",
@@ -851,7 +858,7 @@
     "href": "session3.html#session-summary",
     "title": "Session 3: Peak Calling & Reproducibility",
     "section": "Session summary",
-    "text": "Session summary\n\nCall peaks per replicate, Hormad1WT and Iho1KO vs. Hormad1KO (MACS2, q 0.05) → FRiP (plotEnrichment)\nVisualize the peaks and bigWig tracks in IGV / UCSC\nReproducibility: MACS2 + IDR, the ENCODE way, for Hormad1WT and Iho1KO → (optional) ChIP-R on the q 0.05 peaks\n\n\nDeliverable: per-replicate peaks (q 0.05, for DiffBind) + one reproducible peak set per genotype (Hormad1WT, Iho1KO), ready for session 4."
+    "text": "Session summary\n\nCall peaks per replicate, Hormad1WT and Iho1KO vs. Hormad1KO (MACS2, q 0.05) → FRiP (plotEnrichment)\nVisualize the peaks and bigWig tracks in IGV / UCSC\nReproducibility: MACS2 + IDR, the ENCODE way, for Hormad1WT and Iho1KO → Filter (IDR ≤ 0.05, c12 &gt;= 1.3) → (optional) ChIP-R on the q 0.05 peaks\n\n\nDeliverable: per-replicate peaks (q 0.05, for DiffBind) + one reproducible peak set per genotype (Hormad1WT, Iho1KO), ready for session 4."
   },
   {
     "objectID": "index.html",
