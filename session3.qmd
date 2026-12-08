@@ -652,6 +652,30 @@ Figure based on ENCODE ChIP-seq guidelines ([Landt et al., 2012](https://doi.org
        style="display: block; width: 100%; margin: 0 auto;">
 </div>
 
+## ✋ Keep only the reproducible peaks {background-color="#f8f8f2"}
+
+The **reproducible peaks** output lists every peak paired between the replicates, with its IDR: filter it.
+
+1. Tool **Filter** (*Filter data on any column using simple expressions*), on the reproducible peaks of **Hormad1WT**
+    - **With following condition** → `c12 >= 1.3`
+    - **Number of header lines to skip** → `0`
+2. Same on the reproducible peaks of **Iho1KO**
+3. Rename the outputs `Hormad1WT IDR peaks` and `Iho1KO IDR peaks`
+
+::: {.callout}
+Column 12 = global IDR as −log₁₀(IDR): `≥ 1.3` ⇔ **IDR ≤ 0.05**. How many peaks are left? Same number as **Nt** in the summary table?
+:::
+
+::: {.notes}
+Why column 12: the IDR output keeps all paired peaks, the reproducible ones and the others; each line carries its local IDR (column 11) and global IDR (column 12), both as −log10. The global IDR is the one to threshold: it is the expected rate of irreproducible peaks among all peaks at least this reproducible. −log10(0.05) = 1.30.
+
+Same cut with column 5: score = min(int(−125·log2(IDR)), 1000), IDR 0.05 → 540, so `c5 >= 540` gives the same peaks.
+
+Threshold choice: Biot et al. 2024 rule (previous slides). Both ratios < 4 → keep Nt at IDR < 0.05, which is this filter. The filtered count should match Nt in the summary table.
+
+These filtered files are the reproducible peak sets of the course: the ones to load in IGV and to compare with ChIP-R.
+:::
+
 ## ChIP-R: rank product on fragments
 
 How does it work?
@@ -772,7 +796,7 @@ To compare them, use matched peak counts (top *N* from each) rather than matched
 
 - Call peaks per replicate, Hormad1WT and Iho1KO vs. Hormad1KO (`MACS2`, q 0.05) → FRiP (`plotEnrichment`)
 - Visualize the peaks and bigWig tracks in IGV / UCSC
-- Reproducibility: `MACS2 + IDR`, the ENCODE way, for Hormad1WT and Iho1KO → *(optional)* `ChIP-R` on the q 0.05 peaks
+- Reproducibility: `MACS2 + IDR`, the ENCODE way, for Hormad1WT and Iho1KO → `Filter` (IDR ≤ 0.05, `c12 >= 1.3`) → *(optional)* `ChIP-R` on the q 0.05 peaks
 
 <br>
 
